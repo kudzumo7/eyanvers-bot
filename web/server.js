@@ -42,21 +42,35 @@ function sessionsDirSafe(env) {
 /* ---------- util .env ---------- */
 function parseEnv() {
   const out = {};
-  for (const line of fs.readFileSync(ENV, 'utf8').split('\n')) {
+  /* Di hosting (Railway/Render/Fly) .env sering tidak ada — semua lewat env
+     variabel. Dulu readFileSync melempar dan seluruh dashboard ikut mati. */
+  let isi = '';
+  try { isi = fs.readFileSync(ENV, 'utf8'); } catch (_) {
+    for (const [k, v] of Object.entries(process.env)) if (/^[A-Z0-9_]+$/.test(k)) out[k] = String(v);
+    return out;
+  }
+  for (const line of isi.split('\n')) {
     const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
     if (m) out[m[1]] = m[2];
   }
   return out;
 }
 function saveEnv(updates) {
-  let s = fs.readFileSync(ENV, 'utf8');
+  /* .env bisa read-only di hosting: jangan sampai pairing gagal gara-gara ini.
+     Nilai tetap dipakai proses lewat process.env. */
+  let s;
+  try { s = fs.readFileSync(ENV, 'utf8'); } catch (_) { s = ''; }
+  const tulis = (teks) => {
+    try { fs.writeFileSync(ENV, teks); return true; } catch (_) { return false; }
+  };
   for (const [k, v] of Object.entries(updates)) {
     if (v === undefined || v === null) continue;
     const re = new RegExp('^' + k + '=.*$', 'm');
     if (re.test(s)) s = s.replace(re, k + '=' + String(v).replace(/\n/g, ''));
     else s += '\n' + k + '=' + String(v).replace(/\n/g, '');
+    process.env[k] = String(v);            /* selalu berlaku walau berkas read-only */
   }
-  fs.writeFileSync(ENV, s);
+  tulis(s);
 }
 function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json' });
@@ -175,6 +189,7 @@ function html(cfg, st) {
       <label>Nomor WhatsApp yang akan jadi bot</label>
       <input id="pairNum" placeholder="628xxxxxxxxxx" value="${val('PAIRING_NUMBER')}">
       <button class="btn-blue" onclick="pair()">⚡ Buat Kode Pairing</button>
+      <a href="/pair" target="_blank" style="display:inline-block;margin-left:8px;font-size:13px;color:#0369a1;font-weight:600;text-decoration:none">🔗 Halaman pairing khusus HP →</a>
       <div class="kode" id="kodeBox"></div>
       <div class="note">
         <b>⚠️ PENTING — kode hanya berlaku ±2 MENIT!</b><br>
@@ -294,8 +309,23 @@ try {
   console.error('[PANEL-AGENT] tidak aktif:', String((e && e.message) || e).slice(0, 120));
 }
 
+/* Panel pairing publik (/pair) — sengaja TIDAK di belakang Basic Auth supaya
+   bisa dibuka dari HP; API-nya tetap dijaga token. */
+let panelPairing = null;
+try {
+  const { buatPanelPairing } = require('../lib/panel-pairing');
+  panelPairing = buatPanelPairing({ nomorAwal: () => (process.env.PAIRING_NUMBER || parseEnv().PAIRING_NUMBER || '') });
+} catch (e) {
+  console.error('[PANEL-PAIRING] tidak aktif:', String((e && e.message) || e).slice(0, 120));
+}
+
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
+
+  /* ---- /pair: halaman penautan WhatsApp (publik, API-nya bertoken) ---- */
+  if (panelPairing) {
+    try { if (panelPairing(req, res, u)) return; } catch (_) {}
+  }
 
   /* ---- /health: dipakai healthcheck Railway/uptime monitor ----
      Tanpa Basic Auth supaya pemantau bisa mengecek tanpa kredensial;
@@ -351,7 +381,10 @@ const server = http.createServer(async (req, res) => {
     return req.method === 'HEAD' ? res.end() : res.end(badan);
   }
 
-  if (!bertoken(req)) {
+  const pakaiTokenPair = (() => {
+    try { return require('../lib/panel-pairing').tokenSah(req, u); } catch (_) { return false; }
+  })();
+  if (!bertoken(req) && !pakaiTokenPair) {
     res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="EYANVERS"' });
     return res.end('Akses ditolak — isi username/password dashboard.');
   }
@@ -413,6 +446,14 @@ const server = http.createServer(async (req, res) => {
         const num = String(number || '').replace(/[^0-9]/g, '');
         if (num.length < 8) return json(res, 400, { ok: false, message: 'Nomor tidak valid' });
         saveEnv({ PAIRING_NUMBER: num });
+
+        /* PAIR_UJI=1 dipakai tools/uji-panel-pairing.js: kembalikan kode palsu
+           tanpa membuka koneksi WhatsApp sungguhan. Tidak pernah aktif di
+           produksi (tidak ada di .env.example). */
+        if (process.env.PAIR_UJI === '1') {
+          pairState = { phase: 'menunggu-tautan', code: 'UJIK-1234', number: num, since: Date.now() };
+          return json(res, 200, { ok: true, code: 'UJIK-1234', linked: false, uji: true });
+        }
 
         const epoch = ++pairEpoch;
 

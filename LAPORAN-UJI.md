@@ -561,3 +561,37 @@ Uji:
   model dengan benar, dan tanpa kunci penyedia **tidak dipanggil sama sekali**)
 - `npm run uji:cari-alternatif` → **10 lulus · 0 gagal** (bentuk permintaan tiap sumber,
   satu sumber gagal tidak menggagalkan lainnya, Jina menolak URL tidak sah, hasil seragam)
+
+### 7m. Halaman web penautan WhatsApp (`/pair`)
+
+Permintaan: "saya butuh web untuk menghubungkan kode pairing-nya". Dashboard lama
+memang punya kartu pairing, tapi penuh setelan `.env` — berat dibuka dari HP.
+
+**Yang dibuat:** `lib/panel-pairing.js` (baru) + rute `/pair` (juga `/tautkan`) di
+`web/server.js`.
+
+- Halaman **publik tanpa Basic Auth** (dibuka dari HP), 3 langkah bernomor, kotak kode
+  besar (monospace 33px) + tombol salin, panduan "Perangkat tertaut → Tautkan dengan
+  nomor telepon", pemantau status tiap **3 detik**, tombol reset sesi, dan peringatan
+  keamanan.
+- API tetap dijaga: `POST /api/pair`, `GET /api/pair/status`, `POST /api/reset-session`
+  menerima **Basic Auth ATAU `x-pair-token`/`?token=`** = `PAIR_TOKEN` → `STATUS_TOKEN`
+  → `DASHBOARD_PASS`.
+- Token di URL langsung disimpan ke `localStorage` lalu **dihapus dari address bar**
+  (`history.replaceState`) supaya tidak tertinggal di riwayat/tangkapan layar.
+- Nomor di-escape sebelum masuk HTML (anti-XSS).
+
+**Bug hosting yang sekalian diperbaiki:** `parseEnv()` dulu `readFileSync('.env')`
+tanpa try/catch — di Railway/Render/Fly yang `.env`-nya tidak ada, seluruh dashboard
+mati. Sekarang jatuh ke `process.env`. `saveEnv()` juga tidak lagi melempar saat
+`.env` read-only (nilai tetap berlaku lewat `process.env`).
+
+Uji **nyata** (server dijalankan di port acak, diakses lewat HTTP, `PAIR_UJI=1` supaya
+tidak menyentuh nomor sungguhan): `npm run uji:panel-pairing` → **14 lulus · 0 gagal**
+— termasuk `/pair` 200 tanpa auth, `/` dan `/api/config` tetap 401, API 401 tanpa token
+dan 200 dengan token (header maupun `?token=`), nomor invalid 400, kode kembali
+`XXXX-XXXX`, reset sesi, `/health` publik, anti-XSS, dan urutan token.
+
+`npm run cek:deploy` → **42 lulus · 0 gagal** (4 cek baru: panel terpasang di titik
+masuk hosting, API dijaga token, `parseEnv` tahan `.env` hilang, panduan menyebut
+`PAIR_TOKEN`).

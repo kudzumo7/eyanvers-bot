@@ -121,3 +121,40 @@ Railway. Kalau ingin di dalam container: `railway ssh` lalu jalankan perintahnya
 command ada di `package.json`, healthcheck `/health`) dan `nixpacks.toml` (paket font
 tidak terhapus). Uji tambahan: `PORT` dari Railway dipakai `web/server.js` dan `/health`
 benar-benar membalas `{ok:true}`.
+
+---
+
+## 7. Tautkan WhatsApp lewat web (`/pair`)
+
+Setelah web hidup di domain Railway, penautan **tidak perlu terminal**:
+
+1. Buat token sekali:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(16).toString('hex'))"
+   ```
+2. Isi di Railway → **Variables**:
+   - `PAIR_TOKEN` = hasil perintah di atas
+   - `DASHBOARD_USER` + `DASHBOARD_PASS` (password dashboard admin)
+   - `SESSION_DIR=/data/sessions` (volume `/data` — supaya sesi tidak hilang saat redeploy)
+3. Buka:
+   ```
+   https://<domain-railway>/pair?token=<PAIR_TOKEN>
+   ```
+4. Isi nomor bot (format `62…`) → **Buat Kode Pairing** → kode `XXXX-XXXX` muncul di layar.
+5. Di HP: **WhatsApp → ⋮ → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon** → ketik kode.
+6. Halaman memantau status tiap 3 detik; kalau hijau, bot aktif.
+
+**Kenapa `/pair` boleh dibuka tanpa password dashboard, tapi tetap aman:**
+halaman itu publik (enak dibuka dari HP), tetapi **API-nya wajib token** — tanpa
+`x-pair-token` yang benar, permintaan membuat kode ditolak `401`. Kode pairing
+tidak pernah dikirim ke pemanggil tanpa token, dan nomor yang diketik di-escape
+sebelum masuk HTML.
+
+Kalau lupa token: buka `https://<domain>/` (dashboard, pakai `DASHBOARD_USER`/`DASHBOARD_PASS`)
+lalu klik **Halaman pairing khusus HP**. Atau set `PAIR_TOKEN` baru dan redeploy.
+
+Kode tidak muncul / gagal terus:
+- pastikan container bisa **internet keluar** ke `web.whatsapp.com:443`
+- **1 replika saja** — dua replika = dua sesi saling tendang
+- klik **Reset sesi** di halaman `/pair`, lalu buat kode baru
+- pastikan jam server benar (kode pairing tergantung waktu)

@@ -50,7 +50,8 @@
     "uji:diagnosa": "node tools/uji-diagnosa.js",
     "uji:agent": "node tools/uji-agent.js",
     "uji:panel-agent": "node tools/uji-panel-agent.js",
-    "uji:cari-alternatif": "node tools/uji-cari-alternatif.js"
+    "uji:cari-alternatif": "node tools/uji-cari-alternatif.js",
+    "uji:panel-pairing": "node tools/uji-panel-pairing.js"
   },
   "engines": {
     "node": ">=20.0.0"

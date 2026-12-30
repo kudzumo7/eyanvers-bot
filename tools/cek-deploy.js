@@ -126,6 +126,13 @@ cek('panduan Heroku ada', dok.length > 500);
 cek('panduan jujur soal sesi hilang di Heroku', /sesi.*hilang|hilang.*sesi/i.test(dok) || /tidak bertahan/i.test(dok));
 cek('panduan menyebut alternatif volume (Railway /data)', /\/data/.test(dok));
 
+/* ------------------- halaman pairing di titik masuk hosting -------------- */
+const srv = baca('web/server.js');
+cek('web/server.js memasang panel pairing /pair', /buatPanelPairing/.test(srv));
+cek('API pairing dijaga token (bukan terbuka)', /tokenSah\(req, u\)/.test(srv));
+cek('parseEnv tahan .env tidak ada (hosting pakai env var)', /catch \(_\) \{[\s\S]{0,120}process\.env/.test(srv));
+cek('panduan hosting menyebut PAIR_TOKEN', /PAIR_TOKEN/.test(baca('RAILWAY.md')));
+
 console.log('\n=================================================');
 console.log(` LULUS ${lulus} · GAGAL ${gagal}`);
 console.log('=================================================');
