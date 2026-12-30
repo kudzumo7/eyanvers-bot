@@ -162,6 +162,29 @@ Empat kemungkinan hasil:
 
 Kalau ketiganya cocok, itu bukti — bukan klaim saya.
 
+
+## Label perangkat: "Chrome (Ubuntu)" → "Hermes (Ubuntu)"
+
+Di HP, WhatsApp → **Perangkat tertaut** menampilkan `<app> (<platform>)`. Default lama
+adalah "Chrome (Ubuntu)" karena `index.js` memakai `Browsers.ubuntu('Chrome')` — itu
+**cuma nama tampilan**, bukan sistem yang dipakai bot (bot di Heroku pun tertulis Ubuntu).
+
+Sekarang bisa diatur:
+
+```bash
+DEVICE_APP=Hermes      # nama yang tampil
+DEVICE_OS=Ubuntu       # hanya: Ubuntu | Mac OS | Windows | Baileys
+```
+
+Hasil di HP: **"Hermes (Ubuntu)"**. Platform di luar empat itu otomatis dikembalikan
+ke Ubuntu, karena platform asing membuat WhatsApp menolak/menahan pairing.
+
+Dua hal yang perlu Anda tahu:
+
+- Label ditentukan **saat pairing**. Sesi lama tetap memakai label lamanya, jadi
+  perubahan ini baru terlihat kalau Anda pairing ulang (atau saat bot pairing baru).
+- Label **tidak** memengaruhi fungsi apa pun: pesan, grup, status, semua sama.
+
 ## Keamanan — ini penting
 
 - Dokumen `creds` + kunci di MongoDB **setara kendali penuh atas akun WhatsApp**

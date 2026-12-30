@@ -41,7 +41,9 @@
     "migrasi:sesi": "node tools/migrasi-sesi-mongo.js",
     "uji:mongo-nyata": "node tools/uji-mongo-nyata.js",
     "status:sesi": "node tools/status-sesi.js",
-    "uji:jejak": "node tools/uji-jejak.js"
+    "uji:jejak": "node tools/uji-jejak.js",
+    "pasang:hermes": "bash hermes-pack/pasang-hermes-ubuntu.sh",
+    "uji:hermes-ubuntu": "node tools/uji-hermes-ubuntu.js"
   },
   "engines": {
     "node": ">=20.0.0"

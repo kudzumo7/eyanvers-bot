@@ -203,3 +203,33 @@ node tools/bersih-lama.js --terapkan
 Kode usang dihapus (masih ada di riwayat git), dokumen lama dipindah ke
 `dokumen-lama/`, sampah runtime (`tmp/`, pratinjau) dibuang. Aset bot
 (`assets/`, `data/`, `sessions/`, `database/`, `voices/`) tidak disentuh.
+
+## Pasang Hermes di Ubuntu/Debian — satu perintah
+
+```bash
+bash hermes-pack/pasang-hermes-ubuntu.sh     # atau: npm run pasang:hermes
+```
+
+Yang dilakukan skrip (aman diulang, tidak menghapus pemasangan lama):
+
+1. memeriksa `python3` ≥ 3.9 dan modul `venv` (kalau kurang, coba pasang `python3-venv`)
+2. membuat virtualenv di `$HOME/.hermes/venv`
+3. memasang `hermes-agent` versi terpin (default `0.19.0`)
+4. **memverifikasi dengan menjalankan `hermes --version`** — bukan hanya percaya "pip selesai"
+5. menyiapkan `HERMES_HOME` + menambahkan PATH ke `~/.bashrc` (sekali saja, ada penanda)
+6. mencetak langkah berikutnya
+
+| Variabel | Arti |
+|---|---|
+| `HERMES_VERSION` | versi paket (default `0.19.0`) |
+| `HERMES_DIR` | lokasi pemasangan (default `$HOME/.hermes`) |
+| `TANPA_APT=1` | jangan menyentuh apt (bukan root / offline) |
+| `TANPA_RC=1` | jangan mengubah `~/.bashrc` |
+
+Diuji: `npm run uji:hermes-ubuntu` (9 cek; versi palsu harus **ditolak**) dan
+`node tools/uji-hermes-ubuntu.js --penuh` (10 cek; pemasangan **sungguhan** +
+pengulangan tidak menduplikasi `~/.bashrc`).
+
+Penting: **Hermes tidak diperlukan untuk koneksi WhatsApp.** Bot tersambung lewat sesi
+(MongoDB/folder); Hermes hanya otak AI-nya. Tanpa Hermes bot tetap jalan memakai rantai
+fallback di `hermes-pack/ALTERNATIF.md`.

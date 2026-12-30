@@ -404,3 +404,21 @@ Uji: `npm run uji:jejak` → **9 lulus · 0 gagal**
 Ditambah di uji MongoDB sungguhan (`uji:mongo-nyata`, sekarang **7 lulus · 0 gagal**):
 creds + jejak benar-benar tersimpan di database, lalu `status:sesi` membaca keduanya
 dan menyebut nomor + nama akun yang tertaut.
+
+### 7f. Skrip pasang Hermes untuk Ubuntu + label perangkat
+
+- **`hermes-pack/pasang-hermes-ubuntu.sh`** (baru): pemasangan satu perintah — venv,
+  `hermes-agent` terpin, verifikasi `hermes --version` (bukan percaya "pip selesai"),
+  `HERMES_HOME`, PATH ke `~/.bashrc` dengan penanda anti-duplikat, opsi
+  `TANPA_APT`/`TANPA_RC`/`HERMES_DIR`/`HERMES_VERSION`.
+- `npm run uji:hermes-ubuntu` → **9 lulus · 0 gagal**; dengan `--penuh` → **10 lulus ·
+  0 gagal**, termasuk pemasangan **sungguhan** ke folder sementara lalu diulang
+  (`~/.bashrc` tetap satu blok, `hermes --version` benar-benar dijalankan).
+- Bukti perilaku gagal: `HERMES_VERSION=99.99.99` → skrip berhenti dengan pesan jelas
+  dan **tidak** mencetak "SELESAI"; saat disk sandbox penuh → berhenti dengan
+  `pip gagal memasang…`, bukan mengaku berhasil.
+- **Label perangkat** kini diatur `DEVICE_APP`/`DEVICE_OS` → tampil "Hermes (Ubuntu)"
+  di WhatsApp → Perangkat tertaut. Diuji: default mengikuti `BOT_NAME`, platform asing
+  ("Kali Linux") dikembalikan ke Ubuntu, nama >24 karakter dipotong, dan `index.js`
+  tidak lagi memakai hard-code `Browsers.ubuntu('Chrome')`.
+  Jujur: label baru terlihat saat **pairing berikutnya**; sesi lama tetap label lama.

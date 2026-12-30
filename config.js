@@ -5,6 +5,16 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const cfg = {
   botName: process.env.BOT_NAME || 'EYANVERS',
+  /* Label perangkat yang muncul di WhatsApp → Pengaturan → Perangkat tertaut.
+     WhatsApp menampilkan "<app> (<os>)" — default lama: "Chrome (Ubuntu)".
+     DEVICE_APP  : nama yang tampil (mis. Hermes) → "Hermes (Ubuntu)"
+     DEVICE_OS   : platform; dibatasi ke label yang dikenal WhatsApp karena
+                   platform asing bisa ditolak / memicu pengecekan ulang.
+     Berlaku pada PAIRING berikutnya; sesi lama tetap memakai label lamanya. */
+  deviceApp: String(process.env.DEVICE_APP || process.env.BOT_NAME || 'EYANVERS').slice(0, 24),
+  deviceOs: (['Ubuntu', 'Mac OS', 'Windows', 'Baileys'].includes(process.env.DEVICE_OS)
+    ? process.env.DEVICE_OS
+    : 'Ubuntu'),
   ownerName: process.env.OWNER_NAME || 'Eyan',
   ownerNumber: (process.env.OWNER_NUMBER || '6285783678277').replace(/[^0-9]/g, ''),
   pairingNumber: (process.env.PAIRING_NUMBER || '6283179900300').replace(/[^0-9]/g, ''),

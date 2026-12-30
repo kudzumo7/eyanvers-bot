@@ -147,7 +147,8 @@ async function startBot() {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger)
     },
-    browser: Browsers.ubuntu('Chrome'),
+    /* label di WhatsApp → Perangkat tertaut: "<deviceApp> (<deviceOs>)" */
+    browser: [cfg.deviceOs || 'Ubuntu', cfg.deviceApp || cfg.botName || 'EYANVERS', '1.0.0'],
     markOnlineOnConnect: true,
     generateHighQualityLinkPreview: true,
     syncFullHistory: false,
