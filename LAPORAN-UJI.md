@@ -534,3 +534,30 @@ Uji: `npm run uji:agent` → **18 lulus · 0 gagal** (3 cek baru: batas default/
 `tanyaParalel` benar-benar memotong jumlah model, dan `nvidia`/`ollama` terdaftar dengan
 syarat kuncinya). `npm run uji:panel-agent` → **15 lulus · 0 gagal** (status memuat
 `maksModel` dan jumlah penyedia).
+
+### 7l. Semua alternatif dimasukkan ke kode
+
+Pemilik bot bertanya kenapa alternatif di `ALTERNATIF.md` tidak dimasukkan. Sekarang
+semua yang API-nya nyata sudah masuk:
+
+**AI — 15 penyedia** (`lib/ai.js` + `lib/kolektif.js`): `hermes, gemini, groq,
+openrouter, nvidia, cerebras, cloudflare, mistral, together, deepseek, azure,
+pollinations, kilo, ollama, arena`. Tambahan baru: `cerebras`, `together`, `deepseek`
+(lewat satu pembuat `openaiKompatibel`), `azure` (endpoint+deployment, kunci `api-key`),
+`cloudflare` (Workers AI). Syarat kunci bisa berupa **daftar** — Azure wajib punya
+key + endpoint + deployment sekaligus.
+
+**Pencarian — 5 sumber** (`lib/cari-alternatif.js`, baru): Tavily, Brave resmi,
+SearXNG, Firecrawl, Jina Reader. Disambungkan ke `cari-web.js` sebagai sumber
+tambahan yang dibungkus try/catch, jadi kalau tidak ada kunci pencarian lama tetap
+jalan seperti sebelumnya.
+
+**Yang jujur TIDAK bisa dimasukkan:** Copilot Student (tidak ada API chat publik) dan
+GitHub Models (dihentikan 30 Jul 2026).
+
+Uji:
+- `npm run uji:agent` → **22 lulus · 0 gagal** (4 cek baru: ke-15 penyedia terdaftar,
+  syarat daftar untuk azure/cloudflare, pembuat OpenAI-kompatibel membentuk URL+header+
+  model dengan benar, dan tanpa kunci penyedia **tidak dipanggil sama sekali**)
+- `npm run uji:cari-alternatif` → **10 lulus · 0 gagal** (bentuk permintaan tiap sumber,
+  satu sumber gagal tidak menggagalkan lainnya, Jina menolak URL tidak sah, hasil seragam)

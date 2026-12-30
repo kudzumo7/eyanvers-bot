@@ -202,7 +202,7 @@ console.log('='.repeat(68));
     assert.deepEqual(kolektif.daftarTersedia(penyedia, env), ['hermes', 'gemini', 'groq', 'openrouter']);
   });
 
-  await cek('batas model: default 4, bisa diubah, dibatasi 10', () => {
+  await cek('batas model: default 4, bisa diubah, dibatasi BATAS_MAKS', () => {
     const lama = process.env.AGENT_MAKS_MODEL;
     try {
       delete process.env.AGENT_MAKS_MODEL;
@@ -210,7 +210,7 @@ console.log('='.repeat(68));
       process.env.AGENT_MAKS_MODEL = '6';
       assert.equal(kolektif.maksModel(), 6);
       process.env.AGENT_MAKS_MODEL = '999';
-      assert.equal(kolektif.maksModel(), 10);
+      assert.equal(kolektif.maksModel(), kolektif.BATAS_MAKS, 'harus dibatasi BATAS_MAKS');
       process.env.AGENT_MAKS_MODEL = '0';
       assert.equal(kolektif.maksModel(), 4, 'nilai tidak masuk akal harus kembali ke 4');
     } finally {
@@ -234,7 +234,51 @@ console.log('='.repeat(68));
     const ai = require(path.join(AKAR, 'lib', 'ai.js'));
     assert.ok(typeof ai.penyedia.nvidia === 'function', 'nvidia tidak ada di peta penyedia');
     assert.ok(typeof ai.penyedia.ollama === 'function', 'ollama tidak ada di peta penyedia');
-    assert.equal(Object.keys(ai.penyedia).length, 10, 'jumlah penyedia berubah');
+    assert.equal(Object.keys(ai.penyedia).length, 15, 'jumlah penyedia berubah');
+  });
+
+  await cek('SEMUA alternatif AI di ALTERNATIF.md terdaftar (15 penyedia)', () => {
+    const ai = require(path.join(AKAR, 'lib', 'ai.js'));
+    const harus = ['hermes', 'gemini', 'groq', 'openrouter', 'nvidia', 'cerebras', 'cloudflare',
+      'mistral', 'together', 'deepseek', 'azure', 'pollinations', 'kilo', 'ollama', 'arena'];
+    for (const nama of harus) {
+      assert.ok(typeof ai.penyedia[nama] === 'function', `${nama} tidak ada di peta penyedia`);
+      assert.ok(kolektif.URUTAN.includes(nama), `${nama} tidak ada di urutan prioritas`);
+    }
+    assert.equal(kolektif.BATAS_MAKS, 15);
+  });
+
+  await cek('syarat kunci: azure & cloudflare butuh SEMUA variabelnya', () => {
+    assert.deepEqual(kolektif.SYARAT.azure, ['AZURE_OPENAI_KEY', 'AZURE_OPENAI_ENDPOINT', 'AZURE_OPENAI_DEPLOYMENT']);
+    assert.deepEqual(kolektif.SYARAT.cloudflare, ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']);
+    const ai = require(path.join(AKAR, 'lib', 'ai.js'));
+    const env = { AZURE_OPENAI_KEY: 'kunci-panjang', AZURE_OPENAI_ENDPOINT: 'https://x.openai.azure.com' };
+    assert.ok(!kolektif.daftarTersedia(ai.penyedia, env).includes('azure'), 'azure dianggap siap padahal deployment kosong');
+  });
+
+  await cek('pembuat penyedia OpenAI-kompatibel: URL, header & model benar', async () => {
+    const ai = require(path.join(AKAR, 'lib', 'ai.js'));
+    let tangkap = null;
+    const kirim = async (url, opsi) => { tangkap = { url, opsi }; return { ok: true, status: 200, json: { choices: [{ message: { content: 'halo dari cerebras' } }] } }; };
+    process.env.CEREBRAS_API_KEY = 'kunci-cerebras-uji';
+    const fn = ai.openaiKompatibel({ nama: 'cerebras', url: 'https://api.cerebras.ai/v1/chat/completions', keyEnv: 'CEREBRAS_API_KEY', modelEnv: 'CEREBRAS_MODEL', modelDefault: 'llama-3.3-70b', kirim });
+    const hasil = await fn([{ role: 'user', content: 'hai' }], 64);
+    assert.equal(hasil, 'halo dari cerebras');
+    assert.equal(tangkap.url, 'https://api.cerebras.ai/v1/chat/completions');
+    assert.equal(tangkap.opsi.headers.Authorization, 'Bearer kunci-cerebras-uji');
+    const badan = JSON.parse(tangkap.opsi.body);
+    assert.equal(badan.model, 'llama-3.3-70b');
+    assert.equal(badan.max_tokens, 64);
+    delete process.env.CEREBRAS_API_KEY;
+  });
+
+  await cek('tanpa kunci, penyedia OpenAI-kompatibel tidak dipanggil sama sekali', async () => {
+    const ai = require(path.join(AKAR, 'lib', 'ai.js'));
+    let dipanggil = 0;
+    const fn = ai.openaiKompatibel({ nama: 'x', url: 'https://contoh', keyEnv: 'KUNCI_TIDAK_ADA_XYZ', modelDefault: 'm', kirim: async () => { dipanggil += 1; return { ok: true, json: {} }; } });
+    delete process.env.KUNCI_TIDAK_ADA_XYZ;
+    assert.equal(await fn([{ role: 'user', content: 'hai' }]), null);
+    assert.equal(dipanggil, 0);
   });
 
   console.log('\n=================================================');

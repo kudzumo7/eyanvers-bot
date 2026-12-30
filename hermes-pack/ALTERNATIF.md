@@ -12,6 +12,12 @@ limit adalah yang jalan di mesin sendiri.
 
 ## A. Model AI — cadangan berlapis
 
+> **Sudah masuk kode (Des 2026):** 15 penyedia di `lib/ai.js` + `lib/kolektif.js`
+> (`hermes, gemini, groq, openrouter, nvidia, cerebras, cloudflare, mistral, together,
+> deepseek, azure, pollinations, kilo, ollama, arena`). Sumber pencarian di bagian D
+> juga sudah: `lib/cari-alternatif.js`. Yang **tidak** bisa: Copilot Student (tanpa API
+> publik) dan GitHub Models (sudah dihentikan).
+
 | Lapis | Layanan | Batas nyata (Des 2026) | Kartu? | Akses ID | Plugin Hermes |
 |---|---|---|---|---|---|
 | 1 | **NVIDIA NIM** | ±40 rpm, tanpa batas bulanan yang dipublikasi | tidak | ya | `nvidia-provider` |

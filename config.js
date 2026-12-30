@@ -156,7 +156,7 @@ const cfg = {
     grup: String(process.env.AGENT_GRUP || '0') === '1',
     batasMs: Number(process.env.AGENT_BATAS_MS || 25000),
     tampilkanSumber: String(process.env.AGENT_SUMBER || '1') !== '0',
-    maksModel: Math.min(Math.max(Number(process.env.AGENT_MAKS_MODEL || 4) || 4, 1), 10),
+    maksModel: Math.min(Math.max(Number(process.env.AGENT_MAKS_MODEL || 4) || 4, 1), 15),
   },
 
   version: process.env.BOT_VERSION || '1.1.0',

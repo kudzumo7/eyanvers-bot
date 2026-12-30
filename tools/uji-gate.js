@@ -29,6 +29,7 @@ const GATE = [
   ['tombol audit',       'audit-tombol.js', 180],
   ['mode agent',         'uji-agent.js', 120],
   ['panel agent',        'uji-panel-agent.js', 120],
+  ['cari alternatif',    'uji-cari-alternatif.js', 90],
   ['konteks pesan',      'uji-konteks.js', 90],
   ['menu lengkap',       'cek-menu-lengkap.js', 300],
   ['arena',              'uji-arena.js', 240],

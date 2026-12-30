@@ -43,7 +43,7 @@ fitur lama yang hilang.
 
 ## Berapa model yang benar-benar bekerja sama
 
-Ada **10 penyedia** yang dikenal kode (8 lama + 2 baru):
+Ada **15 penyedia** yang dikenal kode — semua isi `ALTERNATIF.md` yang API-nya nyata:
 
 | Penyedia | Syarat | Catatan |
 |---|---|---|
@@ -56,9 +56,14 @@ Ada **10 penyedia** yang dikenal kode (8 lama + 2 baru):
 | `pollinations` | — | tanpa kunci |
 | `kilo` | — | tanpa kunci |
 | `ollama` | `OLLAMA_URL` | **baru** — model lokal, tanpa kuota |
+| `cerebras` | `CEREBRAS_API_KEY` | **baru** — gratis, cepat |
+| `together` | `TOGETHER_API_KEY` | **baru** — ada model gratis |
+| `deepseek` | `DEEPSEEK_API_KEY` | **baru** — murah/berbayar |
+| `azure` | `AZURE_OPENAI_KEY` + `AZURE_OPENAI_ENDPOINT` + `AZURE_OPENAI_DEPLOYMENT` | **baru** — Azure Foundry (kredit edu $100) |
+| `cloudflare` | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` | **baru** — Workers AI |
 | `arena` | — | tanpa kunci |
 
-**Tapi satu pertanyaan tidak dikirim ke semua 10**, hanya ke **4 model teratas yang
+**Tapi satu pertanyaan tidak dikirim ke semua 15**, hanya ke **4 model teratas yang
 siap** (default). Alasannya nyata: tiap model tambahan memakai kuota, dan kuota gratis
 punya batas (Groq 8.000 token/menit). Mengirim ke 10 sekaligus = cepat kena `429` dan
 jawaban malah kosong.
@@ -66,15 +71,36 @@ jawaban malah kosong.
 Kalau Anda ingin lebih banyak, atur:
 
 ```env
-AGENT_MAKS_MODEL=6      # 1–10
+AGENT_MAKS_MODEL=6      # 1–15
 ```
 
 Panel `/agent` menampilkan `Model per permintaan: 4 dari 7 siap · 10 terdaftar`
 supaya kelihatan berapa yang benar-benar dipakai.
 
-Sebelumnya hanya ada 8 penyedia di kode — daftar panjang di `hermes-pack/ALTERNATIF.md`
-adalah **rencana**, bukan yang sudah terpasang. Sekarang `nvidia` dan `ollama` sudah
-benar-benar ada di kode (bukan lagi hanya catatan).
+**Yang TIDAK bisa dimasukkan, dan alasannya (jujur):**
+
+| Alternatif | Kenapa tidak ada di kode |
+|---|---|
+| **Copilot Student** | tidak punya API chat publik — hanya dipakai di dalam aplikasi editor; memanggilnya di luar itu melanggar aturan |
+| **GitHub Models** | sudah dihentikan (30 Jul 2026) |
+| **OpenRouter berbayar / GLM / Kimi** | tetap bisa — lewat `OPENROUTER_API_KEY`, tidak perlu kode sendiri |
+
+### Pencarian web: sumber cadangan juga sudah masuk kode
+
+`lib/cari-alternatif.js` (baru) mengimplementasikan sumber dari `ALTERNATIF.md`
+bagian D dan **otomatis dipakai** kalau kuncinya diisi — hasilnya digabung dengan
+sumber lama (Google News / Bing / Brave / Wikipedia):
+
+| Sumber | Variabel | Catatan |
+|---|---|---|
+| Tavily | `TAVILY_API_KEY` | 4.000 kredit/bln (Student Pack) |
+| Brave Search resmi | `BRAVE_API_KEY` | ±2.000 query/bln |
+| SearXNG | `SEARXNG_URL` | self-host, tanpa batas |
+| Firecrawl | `FIRECRAWL_API_KEY` | kredit terbatas |
+| Jina Reader | — (tanpa kunci) | `jinaBaca(url)` untuk mengambil **isi** halaman |
+
+Uji: `npm run uji:cari-alternatif` → **10 lulus · 0 gagal** (bentuk permintaan tiap
+sumber, header, badan; satu sumber gagal tidak menggagalkan yang lain).
 
 Kalau tidak ada satu pun kunci, bot **tidak diam**: ia menjawab dengan arahan `menu`.
 
