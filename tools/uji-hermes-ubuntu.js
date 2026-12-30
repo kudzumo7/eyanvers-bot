@@ -129,15 +129,15 @@ console.log('='.repeat(70));
   }
 
   /* ------------------------------ label perangkat ------------------------------ */
-  await cek('label default = BOT_NAME (platform Ubuntu)', () => {
+  await cek('label default sekarang "Hermes (Ubuntu)" (tanpa set env apa pun)', () => {
     const cfg = muatConfigBaru({ DEVICE_APP: '', DEVICE_OS: '', BOT_NAME: 'EYANVERS' });
-    assert.equal(cfg.deviceApp, 'EYANVERS');
+    assert.equal(cfg.deviceApp, 'Hermes', `default masih ${cfg.deviceApp}`);
     assert.equal(cfg.deviceOs, 'Ubuntu');
   });
 
-  await cek('DEVICE_APP=Hermes → tampil "Hermes (Ubuntu)"', () => {
-    const cfg = muatConfigBaru({ DEVICE_APP: 'Hermes', DEVICE_OS: '', BOT_NAME: 'EYANVERS' });
-    assert.equal(cfg.deviceApp, 'Hermes');
+  await cek('DEVICE_APP bisa diganti sesuka hati', () => {
+    const cfg = muatConfigBaru({ DEVICE_APP: 'EYANVERS', DEVICE_OS: '', BOT_NAME: 'X' });
+    assert.equal(cfg.deviceApp, 'EYANVERS');
     assert.equal(cfg.deviceOs, 'Ubuntu');
   });
 

@@ -11,7 +11,7 @@ const cfg = {
      DEVICE_OS   : platform; dibatasi ke label yang dikenal WhatsApp karena
                    platform asing bisa ditolak / memicu pengecekan ulang.
      Berlaku pada PAIRING berikutnya; sesi lama tetap memakai label lamanya. */
-  deviceApp: String(process.env.DEVICE_APP || process.env.BOT_NAME || 'EYANVERS').slice(0, 24),
+  deviceApp: String(process.env.DEVICE_APP || 'Hermes').slice(0, 24),
   deviceOs: (['Ubuntu', 'Mac OS', 'Windows', 'Baileys'].includes(process.env.DEVICE_OS)
     ? process.env.DEVICE_OS
     : 'Ubuntu'),

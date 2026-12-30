@@ -163,27 +163,37 @@ Empat kemungkinan hasil:
 Kalau ketiganya cocok, itu bukti — bukan klaim saya.
 
 
-## Label perangkat: "Chrome (Ubuntu)" → "Hermes (Ubuntu)"
+## Label perangkat: sekarang "Hermes (Ubuntu)" (bawaan)
 
-Di HP, WhatsApp → **Perangkat tertaut** menampilkan `<app> (<platform>)`. Default lama
-adalah "Chrome (Ubuntu)" karena `index.js` memakai `Browsers.ubuntu('Chrome')` — itu
-**cuma nama tampilan**, bukan sistem yang dipakai bot (bot di Heroku pun tertulis Ubuntu).
+Di HP, WhatsApp → **Perangkat tertaut** menampilkan `<app> (<platform>)`. Dulu bot
+memakai hard-code `Browsers.ubuntu('Chrome')` sehingga tertulis **"Chrome (Ubuntu)"**
+— itu cuma nama tampilan, bukan sistem yang dipakai bot.
 
-Sekarang bisa diatur:
+**Bawaannya sekarang `Hermes (Ubuntu)`** (tanpa set variabel apa pun). Bisa diganti:
 
 ```bash
-DEVICE_APP=Hermes      # nama yang tampil
-DEVICE_OS=Ubuntu       # hanya: Ubuntu | Mac OS | Windows | Baileys
+DEVICE_APP=EYANVERS     # nama yang tampil
+DEVICE_OS=Ubuntu        # hanya: Ubuntu | Mac OS | Windows | Baileys
 ```
 
-Hasil di HP: **"Hermes (Ubuntu)"**. Platform di luar empat itu otomatis dikembalikan
-ke Ubuntu, karena platform asing membuat WhatsApp menolak/menahan pairing.
+Platform di luar empat itu otomatis dikembalikan ke Ubuntu, karena platform asing
+membuat WhatsApp menolak/menahan pairing. Nama >24 karakter dipotong.
 
-Dua hal yang perlu Anda tahu:
+### Kenapa di HP Anda mungkin masih "Chrome (Ubuntu)"
 
-- Label ditentukan **saat pairing**. Sesi lama tetap memakai label lamanya, jadi
-  perubahan ini baru terlihat kalau Anda pairing ulang (atau saat bot pairing baru).
-- Label **tidak** memengaruhi fungsi apa pun: pesan, grup, status, semua sama.
+Nama perangkat **dikunci saat pairing** dan tidak bisa diubah dari sesi lama — tidak
+ada API WhatsApp untuk mengganti nama perangkat tertaut. Jadi perubahan ini baru
+terlihat setelah bot **pairing ulang sekali**:
+
+1. Pastikan kode terbaru yang jalan: log memuat `[SESI]` dan `[CONNECTED]`.
+2. HP → WhatsApp → **Pengaturan → Perangkat tertaut** → pilih perangkat bot → **Log keluar**.
+3. Bot akan mencetak `[LOGGED OUT]` lalu menghapus sesi dan siap pairing baru.
+4. Buka **halaman status bot** (`http://server-anda:PORT`) → klik **Minta kode**.
+5. Di HP: **Tautkan perangkat → Tautkan dengan nomor telepon** → masukkan kode.
+6. Setelah `[CONNECTED]`, daftar perangkat tertaut akan menampilkan **"Hermes (Ubuntu)"**.
+
+Kalau Anda tidak mau pairing ulang sekarang: biarkan saja. Label lama **tidak**
+memengaruhi fungsi apa pun — pesan, grup, status, semua tetap sama.
 
 ## Keamanan — ini penting
 

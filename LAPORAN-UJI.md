@@ -418,7 +418,8 @@ dan menyebut nomor + nama akun yang tertaut.
   dan **tidak** mencetak "SELESAI"; saat disk sandbox penuh → berhenti dengan
   `pip gagal memasang…`, bukan mengaku berhasil.
 - **Label perangkat** kini diatur `DEVICE_APP`/`DEVICE_OS` → tampil "Hermes (Ubuntu)"
-  di WhatsApp → Perangkat tertaut. Diuji: default mengikuti `BOT_NAME`, platform asing
-  ("Kali Linux") dikembalikan ke Ubuntu, nama >24 karakter dipotong, dan `index.js`
-  tidak lagi memakai hard-code `Browsers.ubuntu('Chrome')`.
+  di WhatsApp → Perangkat tertaut. **Bawaan sekarang `Hermes (Ubuntu)`** (sebelumnya
+  mengikuti `BOT_NAME`). Diuji: default tanpa env = "Hermes", `DEVICE_APP` bisa
+  diganti, platform asing ("Kali Linux") dikembalikan ke Ubuntu, nama >24 karakter
+  dipotong, dan `index.js` tidak lagi memakai hard-code `Browsers.ubuntu('Chrome')`.
   Jujur: label baru terlihat saat **pairing berikutnya**; sesi lama tetap label lama.
