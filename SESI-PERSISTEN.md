@@ -195,6 +195,54 @@ terlihat setelah bot **pairing ulang sekali**:
 Kalau Anda tidak mau pairing ulang sekarang: biarkan saja. Label lama **tidak**
 memengaruhi fungsi apa pun — pesan, grup, status, semua tetap sama.
 
+
+## Panel untuk minta kode pairing — di mana?
+
+Halaman itu **dibuat oleh bot itu sendiri**, dari `lib/statuspage.js`, di
+`PORT` (default **8080**). Bukan situs di internet — alamatnya tergantung tempat
+bot dijalankan:
+
+| Bot dijalankan di | Alamat panel |
+|---|---|
+| Ubuntu VPS / server sendiri | `http://IP-SERVER:8080` (atau `http://localhost:8080` kalau dari server itu) |
+| Termux (bot di HP Android) | `http://127.0.0.1:8080` di browser HP yang sama |
+| Heroku | `https://nama-app-anda.herokuapp.com` (Heroku memberi `PORT` sendiri; jangan pakai :8080) |
+| Railway / Render | alamat publik yang diberikan, biasanya `https://xxx.up.railway.app` |
+| Docker | `http://IP-SERVER:8080` (pastikan `-p 8080:8080`) |
+
+Kalau halaman tidak terbuka di VPS: buka portnya —
+```bash
+sudo ufw allow 8080/tcp
+```
+dan kalau di belakang router, teruskan port 8080 ke IP server.
+
+### Langkah pairing (di HP)
+
+1. Buka panel di atas **dari HP atau PC**.
+2. Klik **Minta kode** → muncul kode 8 digit (mis. `ABCD-1234`).
+3. WhatsApp nomor bot → **Perangkat Tertaut → Tautkan Perangkat** →
+   pilih **"Tautkan dengan nomor telepon"**.
+4. Masukkan kode itu (tanpa tanda hubung).
+5. Panel berubah jadi "Bot sudah terhubung"; log mencetak `[CONNECTED]`.
+
+Aturan penting: **jangan minta kode berulang kali**. Kode baru membatalkan kode
+lama, dan WhatsApp membatasi permintaan per nomor (bisa terkunci 30–60 menit).
+
+### KEAMANAN — tolong dibaca
+
+Tanpa pengaman, siapa pun yang bisa membuka port itu bisa melihat **nomor bot**
+dan **meminta kode pairing**. Kode itu bisa dipakai menautkan perangkat lain ke
+akun WhatsApp bot Anda. Karena itu sekarang ada `STATUS_TOKEN`:
+
+```bash
+STATUS_TOKEN=kata-sandi-panjang-anda
+```
+
+Kalau diisi, panel meminta token sebelum menampilkan nomor/kode; permintaan API
+tanpa token dijawab `401`. Kalau port hanya diakses dari localhost (Termux), token
+tidak wajib. Diuji di `npm run uji:panel` (9 cek, termasuk token salah → 401 dan
+kode **tidak** ikut diminta).
+
 ## Keamanan — ini penting
 
 - Dokumen `creds` + kunci di MongoDB **setara kendali penuh atas akun WhatsApp**

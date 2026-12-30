@@ -73,11 +73,15 @@ let wantCode = 0;
 let sockReady = false;
 let magick = null; // null = belum dicek
 require('child_process').execFile('convert', ['-version'], (e) => { magick = !e; });
-require('./lib/statuspage').start({
+const panel = require('./lib/statuspage').start({
   port: process.env.PORT || 8080,
   state: () => ({ connected, code: pairingCode, codeAt: pairingAt, number: cfg.pairingNumber, busy: pairBusy || !!wantCode, error: wantCode && Date.now() - wantCode > 60000 ? (wantCode = 0, pairError = 'Koneksi ke WhatsApp belum siap. Klik Minta kode lagi.') : pairError, magick }),
   requestCode: () => requestPairingNow(true)
 });
+if (panel && !panel.terkunci) {
+  console.log(`\x1b[33m[STATUS]\x1b[0m Panel pairing terbuka di port ${panel.port} TANPA token. ` +
+    'Kalau port ini bisa diakses dari internet, set STATUS_TOKEN supaya nomor & kode pairing tidak dilihat orang lain.');
+}
 
 /* ---------------- ANTI-MATI: WATCHDOG KONEKSI ----------------
    Perbaikan "kenapa bot mati": bila koneksi WA putus tapi event 'close'

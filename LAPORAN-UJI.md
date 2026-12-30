@@ -423,3 +423,23 @@ dan menyebut nomor + nama akun yang tertaut.
   diganti, platform asing ("Kali Linux") dikembalikan ke Ubuntu, nama >24 karakter
   dipotong, dan `index.js` tidak lagi memakai hard-code `Browsers.ubuntu('Chrome')`.
   Jujur: label baru terlihat saat **pairing berikutnya**; sesi lama tetap label lama.
+
+### 7g. Panel pairing (`lib/statuspage.js`)
+
+Halaman untuk **minta kode pairing** ada di `PORT` (default 8080) dan dibuat bot
+sendiri. Ditambahkan pengaman `STATUS_TOKEN`: tanpa token, siapa pun yang bisa
+membuka port tersebut bisa melihat nomor bot dan meminta kode pairing — kode itu
+bisa dipakai menautkan perangkat lain ke akun WhatsApp bot.
+
+Uji `npm run uji:panel` → **9 lulus · 0 gagal** (server sungguhan di port acak,
+permintaan HTTP sungguhan):
+- `GET /` memuat tombol **Minta kode** + instruksi "Tautkan dengan nomor telepon"
+- `GET /api/status` mengembalikan nomor & keadaan bot
+- `POST /api/request-code` benar-benar memanggil fungsi peminta kode
+- `/health` ok
+- dengan token: tanpa token → **401**; token salah → 401 **dan kode tidak diminta**;
+  token benar → 200; `?token=` juga diterima untuk dibuka di browser
+- halaman utama tetap tampil saat terkunci supaya kotak token bisa diisi
+
+Ada juga `npm run demo:panel` (panel contoh, kode `DEMO-1234`) untuk melihat
+tampilannya tanpa bot sungguhan.

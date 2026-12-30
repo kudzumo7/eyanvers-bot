@@ -43,7 +43,9 @@
     "status:sesi": "node tools/status-sesi.js",
     "uji:jejak": "node tools/uji-jejak.js",
     "pasang:hermes": "bash hermes-pack/pasang-hermes-ubuntu.sh",
-    "uji:hermes-ubuntu": "node tools/uji-hermes-ubuntu.js"
+    "uji:hermes-ubuntu": "node tools/uji-hermes-ubuntu.js",
+    "demo:panel": "node tools/demo-panel.js",
+    "uji:panel": "node tools/uji-statuspage.js"
   },
   "engines": {
     "node": ">=20.0.0"
