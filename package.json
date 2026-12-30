@@ -38,7 +38,8 @@
     "uji:pasang": "node tools/uji-pasang-skill.js",
     "cek:sesi": "node tools/cek-sesi.js",
     "uji:sesi": "node tools/uji-sesi-mongo.js",
-    "migrasi:sesi": "node tools/migrasi-sesi-mongo.js"
+    "migrasi:sesi": "node tools/migrasi-sesi-mongo.js",
+    "uji:mongo-nyata": "node tools/uji-mongo-nyata.js"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -59,5 +60,8 @@
     "stockfish": "^19.0.1"
   },
   "author": "Eyanvers",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "mongodb-memory-server": "^12.1.0"
+  }
 }

@@ -34,7 +34,7 @@ const cek = async (nama, fn) => {
   }
 };
 
-const Baileys = require('@whiskeysockets/baileys');
+const Baileys = require(path.join(__dirname, 'tenang')).requireTenang('@whiskeysockets/baileys');
 const { buatStateMongo, adapterMemori } = require(path.join(AKAR, 'lib', 'sesi-mongo'));
 const { parseNamaBerkas, migrasikan, verifikasi } = require(path.join(AKAR, 'tools', 'migrasi-sesi-mongo'));
 

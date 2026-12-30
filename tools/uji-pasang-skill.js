@@ -27,6 +27,10 @@ const nilai = (k) => { const i = arg.indexOf(`--${k}`); return i >= 0 ? arg[i + 
 const KATEGORI = nilai('kategori');
 const LANJUT = arg.includes('--lanjut');
 const CADANGAN = arg.includes('--cadangan');
+/* Skill yang memang HANYA berlaku di dalam image Docker Hermes (metadata
+   `environments: [s6]`). Di mesin/CI biasa Hermes menolaknya — itu perilaku
+   benar, jadi dicatat "cadangan" (tidak dipasang), bukan gagal. */
+const KHUSUS_DOCKER = new Set(['hermes-s6-container-supervision']);
 
 function adaHermes() {
   try { execFileSync('hermes', ['--version'], { stdio: 'pipe', timeout: 30000 }); return true; } catch (_) { return false; }
@@ -117,6 +121,10 @@ for (const s of daftar) {
     }
   }
   let keadaan = r.ok ? (catatan ? 'cadangan' : (r.sudah ? 'sudah' : 'terpasang')) : 'gagal';
+  if (keadaan === 'gagal' && KHUSUS_DOCKER.has(s.nama)) {
+    keadaan = 'cadangan';
+    r.pesan = 'khusus image Docker s6 — tidak berlaku di luar itu (bukan gagal)';
+  }
   if (keadaan === 'gagal') {
     /* Sebagian skill ditolak Hermes karena isi repo resmi (symlink / berkas rujukan
        hilang) lalu dipasang manual ke folder skill. Kalau SKILL.md-nya sudah ada,

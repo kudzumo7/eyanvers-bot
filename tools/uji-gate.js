@@ -49,6 +49,7 @@ const GATE = [
   ['sesi persisten',     'uji-sesi-mongo.js', 120],
   ['cek sesi',           'cek-sesi.js', 60],
   ['migrasi sesi',       'uji-migrasi-sesi.js', 120],
+  ['mongo sungguhan',    'uji-mongo-nyata.js', 300],
   /* sampel cepat supaya gate tetap ~3 menit; 142 id penuh (±9 menit) saat --penuh */
   ['id skill (hermes)',  'cek-id-skill.js', 300, ['--contoh', '16']],
   /* uji pasang nyata, satu kategori saja supaya gate tetap cepat */
@@ -117,8 +118,17 @@ for (const [nama, berkas, batas, argsTambahan] of GATE) {
   else if (!angka) status = 'TANPA ANGKA';
   else status = 'LULUS';
 
-  hasil.push({ nama, berkas, status, detik, label: angka ? angka.label : (lewat ? `> ${batas} dtk` : 'ringkasan tidak dikenali') });
+  /* simpan baris kegagalan supaya kelakian (flaky) bisa langsung ditunjuk,
+     bukan cuma "1 gagal" tanpa nama pemeriksaan */
+  const rincianGagal = (keluaran.match(/^.*❌.*$/gm) || []).slice(0, 3).map((t) => t.trim());
+  hasil.push({
+    nama, berkas, status, detik, rincianGagal,
+    label: angka ? angka.label : (lewat ? `> ${batas} dtk` : 'ringkasan tidak dikenali'),
+  });
   console.log(` ${status.padEnd(11)} ${nama.padEnd(20)} ${String(detik).padStart(6)} dtk  ${hasil[hasil.length - 1].label}`);
+  if (status === 'GAGAL' && rincianGagal.length) {
+    for (const baris of rincianGagal) console.log(`             ↳ ${baris.slice(0, 150)}`);
+  }
 }
 
 const gagal = hasil.filter((h) => ['GAGAL', 'TIMEOUT', 'TANPA ANGKA'].includes(h.status));

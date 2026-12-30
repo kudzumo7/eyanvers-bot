@@ -137,7 +137,17 @@ sengaja dibuat begitu — terbukti gagal kalau perbaikan dicabut.
 - pemilih mode: URI+paket → mongo; tanpa paket → folder; `SESI_MODE` memaksa
 - mode folder: `saveCreds()` benar-benar menulis `creds.json`, `hapusSesi()` membersihkan
 - mode mongo gagal sambung → jatuh ke folder tanpa crash
+- (`uji:mongo-nyata`, 6 cek) server MongoDB sungguhan: creds + kunci tertulis lalu
+  terbaca oleh proses "baru" (restart), migrasi folder → database isinya sama
+  persis, `hapusSesi` mengosongkan database, Mongo mati → jatuh ke folder
 
-Yang **belum** diuji: sambungan ke MongoDB sungguhan (butuh connection string
-Anda) — itulah gunanya `npm run cek:sesi`, yang menulis, membaca, lalu menghapus
-satu dokumen uji.
+Yang **belum** diuji di berkas uji itu: sambungan ke MongoDB sungguhan — itulah
+gunanya `npm run cek:sesi`, yang menulis, membaca, lalu menghapus satu dokumen uji.
+Ada juga uji khusus server nyata: `npm run uji:mongo-nyata` (6 cek, memakai mongod
+lokal dari paket dev `mongodb-memory-server`).
+
+### Contoh keluaran yang benar & daftar kegagalan umum
+
+Lihat **`CONTOH-KELUARAN.md`** — isinya keluaran asli yang saya jalankan terhadap
+server MongoDB sungguhan (berhasil, ditolak, gagal sambung, dry-run), plus tabel
+"kalau keluaran Anda berbeda artinya apa".

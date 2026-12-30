@@ -25,6 +25,7 @@
  * ========================================================================== */
 const fs = require('fs');
 const path = require('path');
+const { requireTenang } = require('./tenang');
 
 /* kategori kunci Baileys, terpanjang dulu supaya `app-state-sync-key`
    tidak salah terbaca sebagai `app-state-sync` */
@@ -230,7 +231,7 @@ async function utama() {
     }
 
     /* baru butuh Baileys di sini — supaya `--dry-run` tidak mencetak bannernya */
-    const Baileys = require('@whiskeysockets/baileys');
+    const Baileys = requireTenang('@whiskeysockets/baileys');
     const cek = await verifikasi({ adapter, folder, BufferJSON: Baileys.BufferJSON });
     console.log('\n VERIFIKASI BACA-BALIK');
     console.log(` creds cocok        : ${cek.credsCocok === null ? '(tidak ada creds di folder)' : cek.credsCocok ? 'YA' : 'TIDAK'}`);

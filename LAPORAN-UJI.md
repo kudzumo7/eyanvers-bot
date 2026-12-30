@@ -25,7 +25,7 @@ Hasil uji pemasangan nyata:
 waktu masing-masing, membaca angka ringkasannya, dan gagal kalau ada yang tidak lulus:
 
 ```
-LULUS 29 · GAGAL 0 · DILEWATI 0 · total 29 skrip   (±2 menit)
+LULUS 31 · GAGAL 0 · DILEWATI 0 · total 31 skrip   (±2 menit)
 ```
 
 Di gate cepat, `cek:id-skill` memeriksa **sampel 24 id** (78 dtk). Pemeriksaan
@@ -353,3 +353,35 @@ mengubahnya menjadi `AppStateSyncKeyData` (proto). Uji lama tidak menangkapnya
 karena hanya menguji nilai umum. Sekarang `keys.get` melakukan konversi yang sama,
 dan uji `app-state-sync-key kembali sebagai objek proto` **terbukti gagal** kalau
 perbaikan dicabut (sudah saya coba: 10 lulus · 1 gagal).
+
+### 7c. Uji di MongoDB sungguhan (`tools/uji-mongo-nyata.js`)
+
+Sebelumnya saya menyatakan jujur bahwa sambungan ke MongoDB nyata belum diuji.
+Sekarang sudah: `mongod` dijalankan lokal (paket dev `mongodb-memory-server`) dan
+diuji lewat driver `mongodb` asli — **6 lulus · 0 gagal**:
+
+1. tersambung ke server, `info()` melaporkan jumlah dokumen & versi driver;
+2. `siapkanSesi` memilih mode **mongo** saat `MONGODB_URI` diisi;
+3. creds + kunci ditulis proses pertama, lalu dibaca proses kedua (simulasi
+   restart) — `registrationId`, `me`, pre-key (Buffer), session semuanya utuh;
+4. migrasi folder Baileys → MongoDB nyata, isi sama persis, `app-state-sync-key`
+   kembali sebagai proto;
+5. `hapusSesi` (logged out) mengosongkan koleksi;
+6. Mongo mati → bot jatuh ke folder, tidak crash, ada peringatan.
+
+Keluaran nyata dari CLI (`cek:sesi`, `migrasi:sesi`, kasus gagal) direkam di
+**`CONTOH-KELUARAN.md`** supaya bisa dibandingkan dengan hasil di mesin Anda.
+
+### 7d. Dua perbaikan yang ikut ketemu saat sesi terakhir
+
+1. **Gate kini menyebut pemeriksaan yang gagal.** Sebelumnya gate hanya mencetak
+   "1 gagal" tanpa nama pemeriksaan, sehingga kelakian (flaky) sulit dilacak.
+   Sekarang baris `❌` dari skrip yang gagal ikut dicetak.
+   Catatan jujur: `uji-arena` pernah sekali gagal di dalam gate (181 lulus · 1 gagal)
+   tetapi lulus 182/0 saat diulang 30× berturut-turut — jadi itu kelakian
+   lingkungan, bukan bug yang bisa saya tunjuk. Sekarang kalau terulang, nama
+   pemeriksaannya akan muncul.
+2. **`devops/hermes-s6-container-supervision` tidak lagi dihitung gagal** di
+   `uji-pasang-skill.js`. Skill itu hanya berlaku di dalam image Docker Hermes
+   (`environments: [s6]`), jadi di mesin biasa Hermes memang menolaknya. Kini
+   dicatat **cadangan**, sesuai keterangan di `KATALOG-RESMI.md`.
