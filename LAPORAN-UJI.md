@@ -385,3 +385,22 @@ Keluaran nyata dari CLI (`cek:sesi`, `migrasi:sesi`, kasus gagal) direkam di
    `uji-pasang-skill.js`. Skill itu hanya berlaku di dalam image Docker Hermes
    (`environments: [s6]`), jadi di mesin biasa Hermes memang menolaknya. Kini
    dicatat **cadangan**, sesuai keterangan di `KATALOG-RESMI.md`.
+
+### 7e. Bukti koneksi (`lib/sesi.js` jejak + `tools/status-sesi.js`)
+
+Pertanyaan "apakah bot benar terhubung?" tidak bisa saya jawab dari sandbox — jadi
+bot dibuat **membuktikan sendiri**: pada setiap `connection === 'open'` ia menulis
+jejak `{terhubung, jid, nama, waktu, mode, uptime}` dan memperbaruinya tiap 2 menit.
+`npm run status:sesi` membacanya dan memberi kesimpulan + exit code.
+
+Uji: `npm run uji:jejak` → **9 lulus · 0 gagal**
+- jejak ditulis & dibaca utuh, dan **kunci rahasia tidak ikut tersimpan**
+- penilaian jejak: segar → TERHUBUNG; basi 20 menit → TIDAK PASTI; terputus; tanpa jejak
+- mode folder: `jejak.json` benar-benar dibuat dan dibersihkan `hapusSesi`
+- CLI: exit 0 + "TERHUBUNG" saat segar; exit 1 saat basi; exit 1 saat tanpa bukti
+- CLI tidak mencetak kunci privat (`noiseKey` dll.) — diuji dengan menyisipkan kunci
+  asli lalu memastikan potongan base64-nya tidak muncul
+
+Ditambah di uji MongoDB sungguhan (`uji:mongo-nyata`, sekarang **7 lulus · 0 gagal**):
+creds + jejak benar-benar tersimpan di database, lalu `status:sesi` membaca keduanya
+dan menyebut nomor + nama akun yang tertaut.

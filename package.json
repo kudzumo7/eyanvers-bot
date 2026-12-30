@@ -39,7 +39,9 @@
     "cek:sesi": "node tools/cek-sesi.js",
     "uji:sesi": "node tools/uji-sesi-mongo.js",
     "migrasi:sesi": "node tools/migrasi-sesi-mongo.js",
-    "uji:mongo-nyata": "node tools/uji-mongo-nyata.js"
+    "uji:mongo-nyata": "node tools/uji-mongo-nyata.js",
+    "status:sesi": "node tools/status-sesi.js",
+    "uji:jejak": "node tools/uji-jejak.js"
   },
   "engines": {
     "node": ">=20.0.0"

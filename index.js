@@ -129,6 +129,14 @@ async function startBot() {
   const { state, saveCreds } = sesi;
   console.log(`\x1b[36m[SESI]\x1b[0m ${sesi.keterangan}`);
   for (const p of sesi.peringatan || []) console.log(`\x1b[33m[SESI]\x1b[0m ${p}`);
+
+  /* JEJAK = bukti koneksi yang ditulis bot sendiri (dibaca `npm run status:sesi`).
+     Tujuannya supaya "bot terhubung atau tidak" bisa DIBUKTIKAN, bukan ditebak. */
+  const tulisJejak = async (data) => {
+    try {
+      if (sesi.jejak) await sesi.jejak.tulis({ ...data, mode: sesi.jenis, uptimeDetik: process.uptime() });
+    } catch (_) { /* jejak tidak boleh mematikan bot */ }
+  };
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: [2, 3000, 0] }));
 
   sock = makeWASocket({
@@ -196,6 +204,20 @@ async function startBot() {
       lastOpenAt = Date.now();
       pairingCode = '';
       console.log('\x1b[32m[CONNECTED]\x1b[0m 🌸 EYANVERS terhubung ke WhatsApp!');
+      await tulisJejak({
+        terhubung: true,
+        peristiwa: 'terhubung',
+        jid: state.creds?.me?.id || null,
+        nama: state.creds?.me?.name || null,
+      });
+      /* heartbeat tiap 2 menit: kalau bot mati, jejak jadi basi dan status:sesi
+         akan bilang TIDAK PASTI — bukan terus mengaku terhubung. */
+      if (sock._jejakTimer) clearInterval(sock._jejakTimer);
+      sock._jejakTimer = setInterval(() => {
+        if (!connected) return;
+        tulisJejak({ terhubung: true, peristiwa: 'heartbeat', jid: state.creds?.me?.id || null, nama: state.creds?.me?.name || null });
+      }, 2 * 60 * 1000);
+      if (sock._jejakTimer.unref) sock._jejakTimer.unref();
       try {
         await sock.sendPresenceUpdate('available');
       } catch (_) {}
@@ -222,6 +244,14 @@ async function startBot() {
       connected = false;
       lastOpenAt = Date.now();
       console.log(`\x1b[31m[DISCONNECT]\x1b[0m Kode: ${code}`);
+      if (sock._jejakTimer) { clearInterval(sock._jejakTimer); sock._jejakTimer = null; }
+      await tulisJejak({
+        terhubung: false,
+        peristiwa: code === DisconnectReason.loggedOut ? 'keluar (logged out)' : 'terputus',
+        kode: code != null ? code : null,
+        jid: state.creds?.me?.id || null,
+        nama: state.creds?.me?.name || null,
+      });
       if (code !== DisconnectReason.loggedOut && !restarting) {
         console.log('[RECONNECT] Menghubungkan ulang dalam 3 detik...');
         await sleep(3000);

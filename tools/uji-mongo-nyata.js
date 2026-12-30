@@ -17,6 +17,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const AKAR = path.resolve(__dirname, '..');
 let lulus = 0;
@@ -161,6 +162,31 @@ try { ({ MongoMemoryServer } = require('mongodb-memory-server')); } catch (_) { 
       await sesi.hapusSesi();
       assert.equal((await adapter.info()).dokumen, 0, 'database tidak kosong setelah hapusSesi');
       await sesi.tutup();
+      await adapter.tutup();
+    });
+
+    await cek('jejak koneksi tersimpan di MongoDB & dibaca `status:sesi`', async () => {
+      const adapter = await adapterBaru();
+      await adapter.hapusSemua();
+      /* jalur yang persis dipakai bot: siapkanSesi → creds → jejak */
+      const sesi = await siapkanSesi({ sessionDir: folderSementara, mongoUri: uri, mongoDb: namaDb, mongoTimeout: 8000 });
+      sesi.state.creds = Baileys.initAuthCreds();
+      sesi.state.creds.me = { id: '628999@s.whatsapp.net', name: 'Bot Mongo' };
+      sesi.state.creds.registered = true;
+      await sesi.saveCreds();
+      await sesi.jejak.tulis({ terhubung: true, peristiwa: 'terhubung', jid: '628999@s.whatsapp.net', nama: 'Bot Mongo', mode: sesi.jenis });
+      await sesi.tutup();
+
+      const keluaran = execFileSync(process.execPath, [path.join('tools', 'status-sesi.js')], {
+        cwd: AKAR, encoding: 'utf8', stdio: 'pipe',
+        env: { ...process.env, MONGODB_URI: uri, MONGODB_DB: namaDb, SESI_MODE: 'mongo', SESSION_DIR: folderSementara },
+      });
+      assert.match(keluaran, /TERHUBUNG/, 'status:sesi tidak bilang TERHUBUNG');
+      assert.match(keluaran, /628999@s\.whatsapp\.net/, 'nomor akun tidak terbaca');
+      assert.match(keluaran, /Bot Mongo/, 'nama akun tidak terbaca');
+
+      const juga = await adapter.info();
+      assert.ok(juga.dokumen >= 2, 'creds + jejak tidak tersimpan');
       await adapter.tutup();
     });
 

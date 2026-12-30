@@ -49,6 +49,7 @@ const GATE = [
   ['sesi persisten',     'uji-sesi-mongo.js', 120],
   ['cek sesi',           'cek-sesi.js', 60],
   ['migrasi sesi',       'uji-migrasi-sesi.js', 120],
+  ['jejak koneksi',      'uji-jejak.js', 120],
   ['mongo sungguhan',    'uji-mongo-nyata.js', 300],
   /* sampel cepat supaya gate tetap ~3 menit; 142 id penuh (±9 menit) saat --penuh */
   ['id skill (hermes)',  'cek-id-skill.js', 300, ['--contoh', '16']],

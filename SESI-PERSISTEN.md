@@ -63,6 +63,7 @@ Setelah bot pairing sekali, restart tidak akan meminta pairing lagi. Cek dengan
 | Variabel | Arti |
 |---|---|
 | `MONGODB_URI` | connection string. Kosong = mode folder. |
+| — | `npm run status:sesi` membaca jejak koneksi (bukti bot benar-benar tersambung) |
 | `MONGODB_DB` | nama database (default `eyanvers`) |
 | `MONGODB_TIMEOUT_MS` | batas waktu sambung (default `8000`) |
 | `SESI_MODE` | paksa `mongo` / `volume` / `berkas` |
@@ -114,6 +115,52 @@ biasa, padahal Baileys versi folder mengubahnya jadi objek protobuf
 (`AppStateSyncKeyData.fromObject`). Uji lama tidak menangkapnya karena hanya menguji
 nilai umum. Sudah diperbaiki di `lib/sesi-mongo.js`, dan sekarang ada uji yang
 sengaja dibuat begitu — terbukti gagal kalau perbaikan dicabut.
+
+
+## Membuktikan bot benar-benar terhubung (`npm run status:sesi`)
+
+Saya tidak bisa "melihat" server Anda dari sini — jadi buktinya harus datang dari
+bot Anda sendiri. Karena itu bot sekarang **menulis jejak koneksi** ke tempat sesi
+disimpan (MongoDB atau folder), dan ada alat untuk membacanya:
+
+```bash
+npm run status:sesi        # di Heroku: heroku run npm run status:sesi
+```
+
+Keluaran saat benar-benar terhubung:
+
+```
+ mode sesi      : MONGO
+ akun tertaut   : 6281234567890:12@s.whatsapp.net (Eyan)   ← dari creds.me
+ keadaan        : TERHUBUNG — heartbeat 34 dtk lalu
+ jejak terakhir : terhubung · 2026-12-30T12:40:11.000Z
+ dicatat oleh   : mode mongo · bot hidup 3 jam 12 menit
+ ✅ BUKTI: bot menulis heartbeat baru-baru ini memakai sesi ini.
+```
+
+Cara kerjanya: setiap `connection === 'open'` bot menulis `{terhubung, jid, nama,
+waktu, mode, uptime}` lalu memperbaruinya **tiap 2 menit** (heartbeat). Kalau bot
+mati, heartbeat berhenti dan status berubah jadi **TIDAK PASTI** — bukan terus
+mengaku terhubung. Jejak **tidak** berisi kunci rahasia (ada uji khusus untuk itu).
+
+Empat kemungkinan hasil:
+
+| Keadaan | Arti |
+|---|---|
+| `TERHUBUNG` (exit 0) | bukti kuat: bot hidup dan menulis heartbeat baru |
+| `TIDAK PASTI` (exit 1) | ada sesi, heartbeat basi → bot mati, atau kode lama belum punya fitur jejak |
+| `TERPUTUS` (exit 1) | bot mencatat putus terakhir kali (kode ditampilkan) |
+| `TIDAK ADA BUKTI` (exit 1) | belum ada jejak; kalau creds ada berarti bot belum jalan dengan kode ini |
+
+### Tiga bukti yang saling menguatkan
+
+1. **Heartbeat** di atas (dari bot sendiri).
+2. **Log**: `heroku logs -n 200 | grep -E "\[SESI\]|\[CONNECTED\]"` → harus ada
+   `[CONNECTED] 🌸 EYANVERS terhubung ke WhatsApp!`.
+3. **WhatsApp di HP**: Pengaturan → **Perangkat tertaut** → ada perangkat bot
+   dengan waktu aktif baru.
+
+Kalau ketiganya cocok, itu bukti — bukan klaim saya.
 
 ## Keamanan — ini penting
 
