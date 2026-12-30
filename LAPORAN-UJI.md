@@ -511,3 +511,26 @@ Uji `npm run uji:panel-agent` → **15 lulus · 0 gagal** (server HTTP sungguhan
 Integrasi nyata (bukan hanya uji): `node web/server.js` dijalankan, lalu
 `curl /agent` → 200, `/api/agent/status` → JSON berisi penyedia (groq/gemini/openrouter),
 `/health` → `{"ok":true}`.
+
+### 7k. Koreksi jumlah model AI (pertanyaan pemilik bot)
+
+Pemilik bot merasa "tadi model AI-nya banyak yang gratis, kok sekarang diambil sedikit".
+Penyebabnya dua, dan keduanya sudah saya perbaiki/dokumentasikan:
+
+1. **Hanya 4 model dipanggil per pertanyaan** — dulu angka `4` ditulis langsung di
+   `lib/kolektif.js` (`slice(0, 4)`) tanpa bisa diubah, dan tidak ditampilkan di mana
+   pun. Sekarang: `AGENT_MAKS_MODEL` (1–10, default tetap 4) dan panel `/agent`
+   menampilkan `Model per permintaan: N dari M siap · 10 terdaftar`.
+2. **Penyedia yang "banyak" itu ternyata baru rencana** — `nvidia` (NVIDIA NIM) dan
+   `ollama` (model lokal) hanya ada di `ALTERNATIF.md`, belum ada di kode. Sekarang
+   keduanya benar-benar diimplementasikan di `lib/ai.js` dan terdaftar di kolektif
+   (dengan syarat kunci: `NVIDIA_API_KEY`, `OLLAMA_URL`). Total penyedia: **10**.
+
+Kenapa tidak semua 10 dipakai sekaligus: setiap model = kuota terpakai. Groq gratis
+8.000 token/menit; mengirim ke 10 model membuat `429` muncul cepat dan jawaban kosong.
+4 model sudah cukup beragam; naikkan bila kuota Anda longgar.
+
+Uji: `npm run uji:agent` → **18 lulus · 0 gagal** (3 cek baru: batas default/ubah/dibatasi,
+`tanyaParalel` benar-benar memotong jumlah model, dan `nvidia`/`ollama` terdaftar dengan
+syarat kuncinya). `npm run uji:panel-agent` → **15 lulus · 0 gagal** (status memuat
+`maksModel` dan jumlah penyedia).

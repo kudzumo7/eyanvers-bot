@@ -202,6 +202,41 @@ console.log('='.repeat(68));
     assert.deepEqual(kolektif.daftarTersedia(penyedia, env), ['hermes', 'gemini', 'groq', 'openrouter']);
   });
 
+  await cek('batas model: default 4, bisa diubah, dibatasi 10', () => {
+    const lama = process.env.AGENT_MAKS_MODEL;
+    try {
+      delete process.env.AGENT_MAKS_MODEL;
+      assert.equal(kolektif.maksModel(), 4);
+      process.env.AGENT_MAKS_MODEL = '6';
+      assert.equal(kolektif.maksModel(), 6);
+      process.env.AGENT_MAKS_MODEL = '999';
+      assert.equal(kolektif.maksModel(), 10);
+      process.env.AGENT_MAKS_MODEL = '0';
+      assert.equal(kolektif.maksModel(), 4, 'nilai tidak masuk akal harus kembali ke 4');
+    } finally {
+      if (lama == null) delete process.env.AGENT_MAKS_MODEL; else process.env.AGENT_MAKS_MODEL = lama;
+    }
+  });
+
+  await cek('tanyaParalel benar-benar memotong jumlah model sesuai batas', async () => {
+    const dipanggil = [];
+    const penyedia = {};
+    for (const n of ['a', 'b', 'c', 'd', 'e', 'f']) penyedia[n] = async () => { dipanggil.push(n); return 'ok ' + n; };
+    await kolektif.tanyaParalel({ penyedia, daftar: ['a', 'b', 'c', 'd', 'e', 'f'], messages: [], maks: 2, batasMs: 1000 });
+    assert.deepEqual(dipanggil.sort(), ['a', 'b'], `dipanggil: ${dipanggil.join(',')}`);
+  });
+
+  await cek('penyedia baru (nvidia, ollama) terdaftar & punya syarat kunci', () => {
+    assert.ok(kolektif.URUTAN.includes('nvidia'));
+    assert.ok(kolektif.URUTAN.includes('ollama'));
+    assert.equal(kolektif.SYARAT.nvidia, 'NVIDIA_API_KEY');
+    assert.equal(kolektif.SYARAT.ollama, 'OLLAMA_URL');
+    const ai = require(path.join(AKAR, 'lib', 'ai.js'));
+    assert.ok(typeof ai.penyedia.nvidia === 'function', 'nvidia tidak ada di peta penyedia');
+    assert.ok(typeof ai.penyedia.ollama === 'function', 'ollama tidak ada di peta penyedia');
+    assert.equal(Object.keys(ai.penyedia).length, 10, 'jumlah penyedia berubah');
+  });
+
   console.log('\n=================================================');
   console.log(` LULUS ${lulus} · GAGAL ${gagal}`);
   console.log('=================================================');

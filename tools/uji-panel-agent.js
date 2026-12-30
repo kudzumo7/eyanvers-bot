@@ -115,6 +115,8 @@ console.log('='.repeat(70));
     assert.deepEqual(j.penyedia.map((p) => p.nama).sort(), ['groq', 'pollinations']);
     assert.ok(j.penyedia.every((p) => typeof p.kunci === 'boolean'));
     assert.equal(j.ingatan.giliran, 0);
+    assert.ok(j.agent.maksModel >= 1, 'maksModel tidak dilaporkan');
+    assert.equal(j.agent.modelTotal, j.penyedia.length);
   });
 
   await cek('POST /api/agent/uji → benar-benar memanggil penyedia', async () => {

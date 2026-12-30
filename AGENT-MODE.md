@@ -41,10 +41,42 @@ fitur lama yang hilang.
 | `AGENT_BATAS_MS` | batas waktu tiap model | `25000` |
 | `AGENT_SUMBER` | `0` sembunyikan keterangan model di akhir jawaban | `1` |
 
-Kunci model yang dipakai (semua gratis, lihat `hermes-pack/ALTERNATIF.md`):
-`HERMES_URL`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`,
-plus penyedia tanpa kunci (pollinations/kilo). Kalau tidak ada satu pun, bot **tidak
-diam**: ia menjawab dengan arahan `menu`.
+## Berapa model yang benar-benar bekerja sama
+
+Ada **10 penyedia** yang dikenal kode (8 lama + 2 baru):
+
+| Penyedia | Syarat | Catatan |
+|---|---|---|
+| `hermes` | `HERMES_URL` | prioritas utama kalau dipasang |
+| `gemini` | `GEMINI_API_KEY` | gratis |
+| `groq` | `GROQ_API_KEY` | gratis, ~30 permintaan/menit |
+| `openrouter` | `OPENROUTER_API_KEY` | model `:free` |
+| `nvidia` | `NVIDIA_API_KEY` | **baru** — NVIDIA NIM gratis (build.nvidia.com) |
+| `mistral` | `MISTRAL_API_KEY` | gratis |
+| `pollinations` | — | tanpa kunci |
+| `kilo` | — | tanpa kunci |
+| `ollama` | `OLLAMA_URL` | **baru** — model lokal, tanpa kuota |
+| `arena` | — | tanpa kunci |
+
+**Tapi satu pertanyaan tidak dikirim ke semua 10**, hanya ke **4 model teratas yang
+siap** (default). Alasannya nyata: tiap model tambahan memakai kuota, dan kuota gratis
+punya batas (Groq 8.000 token/menit). Mengirim ke 10 sekaligus = cepat kena `429` dan
+jawaban malah kosong.
+
+Kalau Anda ingin lebih banyak, atur:
+
+```env
+AGENT_MAKS_MODEL=6      # 1–10
+```
+
+Panel `/agent` menampilkan `Model per permintaan: 4 dari 7 siap · 10 terdaftar`
+supaya kelihatan berapa yang benar-benar dipakai.
+
+Sebelumnya hanya ada 8 penyedia di kode — daftar panjang di `hermes-pack/ALTERNATIF.md`
+adalah **rencana**, bukan yang sudah terpasang. Sekarang `nvidia` dan `ollama` sudah
+benar-benar ada di kode (bukan lagi hanya catatan).
+
+Kalau tidak ada satu pun kunci, bot **tidak diam**: ia menjawab dengan arahan `menu`.
 
 ## Panel web `/agent` (opsi 3C)
 
