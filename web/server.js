@@ -14,7 +14,9 @@ let pairEpoch = 0;
 
 const ROOT = path.join(__dirname, '..');
 const ENV = path.join(ROOT, '.env');
-const PORT = process.env.WEB_PORT || 8080;
+/* Railway (dan sebagian PaaS lain) memberi port lewat PORT. Tanpa ini, domain
+   publik Railway tidak bisa menemukan server meski prosesnya hidup. */
+const PORT = process.env.PORT || process.env.WEB_PORT || 8080;
 let botChild = null;
 let botLog = [];
 const DASH_USER = process.env.DASHBOARD_USER || '';
@@ -279,6 +281,14 @@ muat();
 /* ---------- server ---------- */
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
+
+  /* ---- /health: dipakai healthcheck Railway/uptime monitor ----
+     Tanpa Basic Auth supaya pemantau bisa mengecek tanpa kredensial;
+     isinya hanya "hidup", tidak membocorkan data apa pun. */
+  if (u.pathname === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()) }));
+  }
 
   /* ---- HTML MINI: halaman yang dibuat bot (tombol open_webview) ----
      Publik (tanpa Basic Auth) karena dibuka dari WhatsApp pengguna.

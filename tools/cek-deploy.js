@@ -87,6 +87,29 @@ if (ada('nixpacks.toml')) {
   cek('nixpacks start command masuk akal', /cmd\s*=/.test(nix));
 }
 
+/* ------------------------------ railway ---------------------------------- */
+let railway = null;
+try { railway = JSON.parse(baca('railway.json')); } catch (_) { railway = null; }
+cek('railway.json ada & JSON valid', !!railway);
+cek('railway.json memakai NIXPACKS', railway?.build?.builder === 'NIXPACKS', JSON.stringify(railway?.build));
+cek('railway start command memakai script yang ada',
+  !!railway?.deploy?.startCommand && (() => {
+    const m = /npm run ([a-z0-9:_-]+)/.exec(railway.deploy.startCommand);
+    const pkg = JSON.parse(baca('package.json'));
+    return m && !!pkg.scripts[m[1]];
+  })(), railway?.deploy?.startCommand);
+cek('railway healthcheck /health', railway?.deploy?.healthcheckPath === '/health');
+cek('railway hanya 1 replika (hindari konflik sesi WA)',
+  !railway?.deploy?.numReplicas || railway.deploy.numReplicas === 1, String(railway?.deploy?.numReplicas));
+cek('nixpacks.toml tidak menghapus paket font',
+  /dejavu_fonts/.test(baca('nixpacks.toml')) && /fontconfig/.test(baca('nixpacks.toml')));
+cek('web/server.js memakai PORT dari PaaS (Railway)',
+  /process\.env\.PORT/.test(baca('web/server.js')));
+cek('web/server.js punya rute /health',
+  /u\.pathname === '\/health'/.test(baca('web/server.js')));
+cek('panduan RAILWAY.md memuat volume /data + STATUS_TOKEN + 1 replika',
+  /\/data/.test(baca('RAILWAY.md')) && /STATUS_TOKEN/.test(baca('RAILWAY.md')) && /Satu replika|1 replika/i.test(baca('RAILWAY.md')));
+
 /* -------------------------- sesi persisten ------------------------------- */
 cek('paket mongodb terpasang', (() => { try { require.resolve('mongodb'); return true; } catch (_) { return false; } })());
 cek('config.js membaca MONGODB_URI', /MONGODB_URI/.test(baca('config.js')));
