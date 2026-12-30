@@ -243,6 +243,47 @@ tanpa token dijawab `401`. Kalau port hanya diakses dari localhost (Termux), tok
 tidak wajib. Diuji di `npm run uji:panel` (9 cek, termasuk token salah → 401 dan
 kode **tidak** ikut diminta).
 
+
+## Bot tidak menjawab chat pribadi? Jalankan `npm run diagnosa`
+
+Perintah ini **hanya membaca** keadaan yang dipakai bot (tidak menyambung ke
+WhatsApp, tidak mengubah apa pun), lalu menyebut penyebab yang paling mungkin:
+
+```bash
+npm run diagnosa
+```
+
+Yang diperiksa: sesi/creds dan heartbeat koneksi, `botMati`, `public`, ban,
+prefix, kunci model AI, ada/tidaknya Hermes, dan jumlah perintah di `commands/`.
+
+### Empat sebab paling sering "chat pribadi tidak direspon"
+
+| Sebab | Tanda | Perbaikan |
+|---|---|---|
+| Bot belum tersambung | `npm run status:sesi` → TIDAK ADA BUKTI / TIDAK PASTI | jalankan bot, pairing lewat panel |
+| `settings.public = false` | semua perintah dari nomor selain `OWNER_NUMBER` **diabaikan tanpa balasan** | kirim `.public on` dari nomor owner, atau ubah `settings.public` |
+| Bot sedang `.mati` | `botMati: true` di database | kirim `.hidup` **dari nomor owner** |
+| Chat tanpa prefix | bot hanya menjawab perintah berprefix (`.` `!` `#` `/`); chat biasa baru dijawab AI kalau kunci model ada | kirim `.menu`, bukan "halo" |
+
+Aturan `public` itu nyata di kode, `index.js`:
+```js
+if (!settings.public && !ownerMode && m.prefix) return;   // diabaikan TANPA balasan
+```
+Jadi kalau Anda chat dari nomor yang bukan `OWNER_NUMBER` dan bot sedang tidak
+public, bot **diam total** — bukan rusak, hanya tidak melayani.
+
+### Soal menu: apakah "agent/Hermes" ada di menu?
+
+Isi menu di WhatsApp berasal dari **kode yang sedang berjalan di server**, bukan
+dari repo ini. Cara memastikan dari HP:
+
+- `.menu` → cari kategori yang memuat perintah agent/AI
+- `.hermes` → status Hermes (khusus owner): aktif, url, model, sehat
+- `.hermes tes` → satu permintaan **sungguhan** ke Hermes + waktu respons
+
+Kalau `.hermes` menjawab bahwa Hermes mati, itu bukan masalah WhatsApp — bot tetap
+tersambung; yang belum siap hanya otak AI-nya (lihat `hermes-pack/pasang-hermes-ubuntu.sh`).
+
 ## Keamanan — ini penting
 
 - Dokumen `creds` + kunci di MongoDB **setara kendali penuh atas akun WhatsApp**

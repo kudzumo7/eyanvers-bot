@@ -49,6 +49,7 @@ const GATE = [
   ['sesi persisten',     'uji-sesi-mongo.js', 120],
   ['cek sesi',           'cek-sesi.js', 60],
   ['panel pairing',      'uji-statuspage.js', 90],
+  ['diagnosa bot',       'uji-diagnosa.js', 180],
   ['migrasi sesi',       'uji-migrasi-sesi.js', 120],
   ['jejak koneksi',      'uji-jejak.js', 120],
   ['skrip hermes ubuntu','uji-hermes-ubuntu.js', 300],

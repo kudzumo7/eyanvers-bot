@@ -443,3 +443,24 @@ permintaan HTTP sungguhan):
 
 Ada juga `npm run demo:panel` (panel contoh, kode `DEMO-1234`) untuk melihat
 tampilannya tanpa bot sungguhan.
+
+### 7h. Diagnosa "bot tidak menjawab" (`tools/diagnosa-bot.js`)
+
+Alat baca-saja: menyambung tidak ke WhatsApp, hanya membaca sesi, `database/db.json`,
+env kunci model, keberadaan `hermes`, dan jumlah perintah. Menyimpulkan
+BLOCKER/PERHATIAN + langkah perbaikan.
+
+Temuan nyata saat membuatnya (dari kode, bukan dugaan): di `index.js` ada aturan
+```js
+if (!settings.public && !ownerMode && m.prefix) return;   // tanpa balasan apa pun
+```
+Artinya kalau `settings.public = false` dan pengirim bukan `OWNER_NUMBER`, semua
+perintah **diabaikan diam-diam** — penyebab paling sering "chat tidak direspon".
+Selain itu `isOwner` hanya membandingkan dengan `cfg.ownerNumber` (env
+`OWNER_NUMBER`), jadi kalau nomor Anda bukan itu, Anda bukan owner dan `.hidup`
+tidak bisa dijalankan.
+
+Uji `npm run uji:diagnosa` → **6 lulus · 0 gagal**: sesi kosong → "TIDAK ADA creds"
+(exit 1), `botMati` → BLOCKER, `public=false` → BLOCKER yang menyebut "diabaikan
+TANPA balasan", jejak segar → "TERHUBUNG", dan **kunci privat tidak ikut tercetak**
+(diuji dengan menyisipkan kunci asli lalu memeriksa potongan base64-nya).
