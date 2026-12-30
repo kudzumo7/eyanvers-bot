@@ -28,7 +28,8 @@
     "hermes:pack:memori": "node tools/pasang-hermes-pack.js --memori --terapkan",
     "cek:katalog": "node tools/cek-katalog-resmi.js",
     "uji:semua": "node tools/uji-gate.js",
-    "cek:id-skill": "node tools/cek-id-skill.js"
+    "cek:id-skill": "node tools/cek-id-skill.js",
+    "push": "node tools/push-aman.js"
   },
   "engines": {
     "node": ">=20.0.0"
