@@ -29,7 +29,10 @@
     "cek:katalog": "node tools/cek-katalog-resmi.js",
     "uji:semua": "node tools/uji-gate.js",
     "cek:id-skill": "node tools/cek-id-skill.js",
-    "push": "node tools/push-aman.js"
+    "push": "node tools/push-aman.js",
+    "plugin": "node tools/plugin-hermes.js",
+    "cek:plugin": "node tools/plugin-hermes.js --periksa",
+    "cek:edu": "node tools/cek-kunci-edu.js"
   },
   "engines": {
     "node": ">=20.0.0"

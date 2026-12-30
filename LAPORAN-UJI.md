@@ -25,7 +25,7 @@ Hasil uji pemasangan nyata:
 waktu masing-masing, membaca angka ringkasannya, dan gagal kalau ada yang tidak lulus:
 
 ```
-LULUS 24 · GAGAL 0 · DILEWATI 0 · total 24 skrip   (±2 menit)
+LULUS 25 · GAGAL 0 · DILEWATI 0 · total 25 skrip   (±2 menit)
 ```
 
 Di gate cepat, `cek:id-skill` memeriksa **sampel 24 id** (78 dtk). Pemeriksaan
@@ -34,7 +34,7 @@ lewat `npm run uji:semua -- --penuh`.
 
 | Perintah | Hasil |
 |---|---|
-| `npm run uji:pack` (`uji-hermes-pack`) | **59 lulus · 0 gagal** |
+| `npm run uji:pack` (`uji-hermes-pack`) | **80 lulus · 0 gagal** |
 | `uji-hermes` | 60 · 0 |
 | `uji-migrasi-hermes` | 38 · 0 |
 | `cek-kode-bersih` | 53 · 0 |
@@ -151,3 +151,58 @@ hermes skills inspect official/mlops/training/axolotl
 hermes skills install official/mlops/training/axolotl --yes
 yes | hermes skills uninstall axolotl     # tanpa --yes, pakai pipa
 ```
+
+## 5. Putaran 3 — pindah akun, plugin, dan akun edu
+
+### a. Repo pindah ke akun baru
+`main` sekarang ada di **`github.com/kudzumo7/eyanvers-bot`** (privat→publik sesuai
+pilihan Anda saat membuat repo). Commit terakhir yang dipush saat laporan ini ditulis:
+lihat `git log -1`. Riwayat penuh (287 commit) ikut terbawa.
+
+Dua masalah nyata yang muncul dan sudah dibereskan:
+
+| Masalah | Sebab | Solusi |
+|---|---|---|
+| `git push` ditolak: *did not receive expected object* | repo lokal adalah **shallow clone** (`.git/shallow`), commit akar punya induk yang tidak ada di lokal | `git fetch --unshallow` dari remote lama, lalu push ulang → berhasil |
+| push pertama ditolak *non-fast-forward* | repo baru sudah punya "Initial commit" (README) | merge `--allow-unrelated-histories`, README proyek dipakai |
+
+Alat baru `tools/push-aman.js` (`npm run push`) dipakai untuk semua push: remote
+diatur ke tujuan, token dipakai sekali di URL, keluaran disaring, lalu remote
+dikembalikan bersih + `.git/config` diperiksa ulang (**0 kemunculan token**).
+
+### b. Plugin: 82 plugin bawaan, 59 tanpa kunci
+Ternyata plugin **tidak perlu dipasang** — 82 sudah bundled, semua berstatus
+`not enabled`. Diuji aktif 4 plugin (`web-ddgs`, `disk-cleanup`,
+`security-guidance`, `whatsapp-platform`) → keempatnya `✓ enabled`.
+
+Perangkat barunya:
+
+- `hermes-pack/katalog-plugin.json` + `KATALOG-PLUGIN.md` — 82 plugin, dikelompokkan,
+  ditandai butuh kunci atau tidak, sumbernya `hermes plugins list --json` asli.
+- `hermes-pack/pasang-plugin.sh` — aktifkan 4 plugin aman tanpa kunci (`bash -n` OK).
+- `npm run plugin` untuk melihat daftar; `npm run cek:plugin` membandingkan katalog
+  dengan instalasi nyata (**82 lokal · 82 di Hermes · 0 hilang**).
+
+### c. Akun edu
+`hermes-pack/AKUN-EDU.md` — manfaat GitHub Student Pack yang relevan (NVIDIA NIM,
+Azure $100/tahun, Tavily Student, Heroku $13/bln × 24, domain, 1Password, MongoDB),
+daftar yang **sudah mati** (DigitalOcean $200, Copilot Pro gratis, GitHub Models),
+dan perintah pasangnya. Nama variabel (`NVIDIA_API_KEY`, `TAVILY_API_KEY`,
+`AZURE_FOUNDRY_API_KEY`, …) dibaca dari kode Hermes yang terpasang, bukan tebakan.
+
+`npm run cek:edu` memeriksa 15 kunci: mana yang sudah ada, plugin apa yang tinggal
+diaktifkan. Diuji: kunci tiruan **tidak pernah dicetak utuh** (hanya 6 karakter).
+
+### d. Bug di alat uji saya sendiri (lagi)
+- `uji-gate` menyuntikkan `SESSION_DIR=./.sesi-gate` ke semua uji → `uji-arena`
+  jadi flaky (181 lulus · 1 gagal). Env tiruan itu dihapus; arena kembali 182 · 0.
+- Gate menandai `cek:id-skill` TIMEOUT karena `GITHUB_TOKEN` tidak ikut terbawa →
+  tanpa token GitHub membatasi 60 permintaan/jam. Sekarang gate menampilkan
+  status token di awal, dan sampel diperkecil ke 16 id (48–52 dtk).
+
+### e. Masih belum beres
+- Uji pasang **142 skill** belum dijalankan semua (baru 15 skill yang benar-benar
+  dipasang). Bisa dijalankan kalau diminta.
+- Manfaat edu yang butuh akun (Azure, Heroku, Tavily, NVIDIA) **belum diuji
+  pemakaiannya** — hanya nama kunci & plugin-nya yang sudah diverifikasi.
+- `segment-anything-model` tetap gagal `install` di sisi Hermes (pakai cara manual).

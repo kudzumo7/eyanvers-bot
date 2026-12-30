@@ -1,85 +1,100 @@
-# Plugin & memori gratis untuk Hermes (yang layak dipasang)
+# Plugin & memori gratis untuk Hermes
 
-Semua di bawah **diinstal lewat katalog resmi** (`hermes plugins install <nama>`),
-yang berarti commit-nya di-pin dan sudah ditinjau — jauh lebih aman daripada
-`hermes plugins install owner/repo` mentah. **Install ≠ aktif**: sesudah install
-jalankan `hermes plugins enable <nama>` (atau `--enable` sekali jalan).
+Ditulis ulang **10 Des 2026** setelah Hermes Agent 0.19.0 benar-benar dipasang dan
+diperiksa. Angka di bawah bukan dari dokumentasi, tapi dari
+`hermes plugins list --json` dan `hermes memory status` pada instalasi nyata.
 
-> Aturan penting: plugin berjalan dengan hak akses Hermes — termasuk tool
-> terminal. Jangan pasang plugin yang tidak kamu baca manifest-nya. Untuk plugin
-> komunitas, cek `plugin.yaml` (tool, hook, capability, env yang diminta).
+## Yang penting dulu: plugin tidak perlu dipasang
 
-## Memori (pilih SATU; memori bawaan MEMORY.md tetap aktif)
-| Provider | Perintah | Biaya | Catatan |
-|---|---|---|---|
-| bawaan Hermes | (tidak perlu apa pun) | gratis | `~/.hermes/MEMORY.md` + `USER.md`; sudah cukup untuk kebanyakan orang |
-| OpenViking | `hermes plugins install openviking` → `hermes memory setup` | gratis (AGPL-3.0, self-host) | perlu server OpenViking berjalan |
-| Munin | `hermes plugins install bacnh85/hermes-plugins/munin` → `hermes config set memory.provider munin` | gratis | long-term memory E2EE + GraphRAG, REST stdlib |
-| Mem0 | `hermes plugins install mem0` → `hermes memory setup` | gratis kalau self-host/OSS | butuh vector store + LLM |
-| Supermemory / Honcho / Hindsight / Holographic / RetainDB / ByteRover | `hermes plugins install <nama>` → `hermes memory setup` | gratis untuk self-host, berbayar untuk cloud | paling cepat dicoba lewat katalog |
-Cek keadaan: `hermes memory status`. Matikan: `hermes memory off`.
+**82 plugin sudah ikut di setiap instalasi Hermes** (`Source: bundled`).
+Status awalnya semua **not enabled** — jadi tidak ada yang perlu
+`hermes plugins install`. Cukup aktifkan:
 
-## Skill (gratis, tanpa risiko eksekusi kode)
-Skill hanyalah markdown — tidak menjalankan apa pun sampai dipakai.
-- Cari: `hermes skills search <topik>` · lihat: `hermes skills browse`
-- Inspect dulu: `hermes skills inspect <identifier>`
-- Pasang: `hermes skills install <identifier>` (atau `official/<kategori>/<nama>`)
-- Dari GitHub: `hermes skills install owner/repo/skills/<nama-skill>`
-- Skill buatan sendiri: taruh folder + `SKILL.md` di `~/.hermes/skills/<kategori>/<nama>/`
-💡 Cara paling aman & paling relevan: pakai **pack lokal** di folder ini
-(`hermes-pack/skills/`) — sudah disesuaikan dengan bot WhatsApp kamu dan tidak
-butuh unduh apa pun:
 ```bash
-node tools/pasang-hermes-pack.js --terapkan
+hermes plugins list                    # lihat 82 plugin + statusnya
+hermes plugins enable whatsapp-platform
+hermes plugins disable <nama>          # matikan tanpa menghapus
+bash hermes-pack/pasang-plugin.sh      # aktifkan sekaligus yang aman tanpa kunci
 ```
 
-## Plugin kategori lain yang aman dimulai
-| Kategori | Contoh katalog | Kenapa |
+Katalog lengkapnya (nama, kelompok, butuh kunci atau tidak): **`KATALOG-PLUGIN.md`**.
+
+## Ringkasan 82 plugin
+
+| Kelompok | Jumlah | Contoh |
 |---|---|---|
-| `tools` | `hermes plugins search file` / `search shell` | menambah tool berkas/terminal yang lebih rapi |
-| `web` | `hermes plugins search browser` / `search fetch` | ambil halaman & riset web |
-| `automation` | `hermes plugins search cron` | tugas terjadwal (ingat: cron butuh izin) |
-| `voice` | `hermes plugins search tts` / `search stt` | suara masuk/keluar |
-| `platforms` | `hermes plugins search whatsapp` | bridge WhatsApp — **wajib pakai nomor berbeda**, kalau nomor sama akan konflik sesi dengan bot Node |
+| `provider` (model AI) | 30 | `deepseek-provider`, `openrouter-provider`, `ollama-cloud-provider`, `nous-provider`, `nvidia-provider` |
+| `platform` (kanal chat) | 17 | `whatsapp-platform`, `telegram-platform`, `discord-platform`, `slack-platform`, `email-platform`, `sms-platform`, `irc-platform`, `matrix-platform` |
+| `browser` | 3 | `browser-browser-use`, `browser-browserbase`, `browser-firecrawl` |
+| `web` (pencarian) | 8 | `web-ddgs` (gratis), `web-brave-free`, `web-searxng`, `web-tavily` |
+| `dashboard` | 4 | `basic`, `drain`, `nous`, `self-hosted` |
+| `lainnya` | 20 | `disk-cleanup`, `security-guidance`, `chronos`, `spotify`, `langfuse` |
 
-## Yang saya sarankan TIDAK dipasang dulu
-- Plugin `platforms/whatsapp` pada nomor yang sama dengan bot EYANVERS → konflik
-  sesi (lihat `skills/whatsapp/handover-nomor`).
-- Plugin `model-providers/*` yang di-install lewat CLI native: direktori
-  penemuannya berbeda (`~/.hermes/plugins/model-providers/`) sehingga sering
-  muncul "enabled" tapi tidak terpakai.
-- Plugin ber-hook `pre_tool_call` / `transform_*` dari repo yang tidak kamu kenal.
+**59 dari 82** bisa dipakai tanpa kunci API. Sisanya butuh kunci/akun — keterangannya
+menyebut nama variabelnya (`FIRECRAWL_API_KEY`, `TAVILY_API_KEY`, `XAI_API_KEY`, …),
+dan katalog menandainya ⚠️.
 
-## Memori: kapan pakai apa (ringkas)
+### Empat yang saya aktifkan di uji (aman, tanpa kunci)
 
-| Situasi | Pilihan | Alasan |
-|---|---|---|
-| Bot kecil, satu owner | memori bawaan (`MEMORY.md`, `USER.md`) | gratis, tanpa dependensi, mudah dibaca |
-| Ingin pencarian semantik mandiri | OpenViking (AGPL, self-host) | data tetap di server sendiri |
-| Butuh graf hubungan antar-fakta | Munin (`bacnh85/hermes-plugins/munin`) | E2EE + GraphRAG, stdlib |
-| Sudah pakai Mem0 di proyek lain | Mem0 (OSS) | konsisten dengan tooling lain |
-| Tim/perusahaan | Supermemory / Honcho | kolaborasi & API stabil |
-| Butuh jejak audit panjang | RetainDB / Hindsight | riwayat & pemulihan |
+```bash
+hermes plugins enable web-ddgs            # pencarian web gratis (DuckDuckGo)
+hermes plugins enable disk-cleanup        # bersihkan disk
+hermes plugins enable security-guidance   # pengingat sebelum aksi berbahaya
+hermes plugins enable whatsapp-platform   # jalur WhatsApp resmi Hermes
+```
 
-Aturan: **satu provider aktif** pada satu waktu. Menggabung dua provider memori
-hanya membuat konteks ganda dan biaya naik. Sebelum mengganti, ekspor memori lama
-(catat manual ke `MEMORY.md`) supaya tidak hilang.
+Hasil uji: keempatnya `✓ enabled` dan langsung muncul di `hermes plugins list`
+(berlaku pada sesi berikutnya). Bot ini tetap memakai Baileys untuk WhatsApp —
+plugin `whatsapp-platform` hanya opsi kalau nanti mau jalur resmi Hermes.
 
-## Cara menilai plugin sebelum enable
+## Plugin dari luar (GitHub)
 
-1. **Sumber**: repo aktif, ada commit terakhir 6 bulan, lisensi jelas.
-2. **Izin**: butuh akses berkas? eksekusi perintah? jaringan ke mana?
-3. **Ukuran**: satu plugin kecil (< 2000 baris) lebih mudah ditinjau.
-4. **Konflik**: jangan dua plugin untuk hal yang sama (dua bridge WA, dua memori).
-5. **Uji**: `HERMES_HOME=/tmp/uji hermes plugins install <nama>` dulu.
-6. **Catat**: nama, versi, izin, cara melepas (`disable`/hapus folder).
+Kalau butuh yang tidak ada di 82 itu, Hermes bisa memasang dari repo Git:
 
-## Jangan dipasang dulu (dan kenapa)
+```bash
+hermes plugins install anpicasso/hermes-plugin-chrome-profiles   # contoh dari --help
+hermes plugins install <owner>/<repo> --enable                   # langsung aktif
+hermes plugins update <nama>                                     # tarik perubahan
+hermes plugins remove <nama>
+```
 
-| Plugin/jenis | Alasan |
-|---|---|
-| bridge WhatsApp kedua | konflik sesi dengan bot Node di nomor yang sama |
-| `model-provider` via CLI native | dipasang ke folder yang salah → gagal senyap |
-| plugin yang membuka tool terminal tanpa batas | siapa pun yang chat bisa menjalankan perintah |
-| plugin "auto-post" ke media sosial | risiko spam & pelanggaran ToS |
-| apa pun yang meminta kunci utama bot | kunci harus tetap di `.env`, terpisah per layanan |
+⚠️ Plugin berjalan dengan hak akses Hermes, **termasuk tool terminal**. Baca
+`plugin.yaml` sebelum memasang (tool, hook, capability, env yang diminta).
+Plugin bundled sudah ditinjau; plugin GitHub belum tentu.
+
+## Memori (pilih paling banyak satu tambahan)
+
+Dari `hermes memory status`, provider yang tersedia: **honcho, openviking, mem0,
+hindsight, holographic, retaindb, byterover**. Memori bawaan
+(`~/.hermes/MEMORY.md` + `USER.md`) **selalu aktif** dan menurut saya sudah cukup.
+
+```bash
+hermes memory setup     # pilih provider (interaktif)
+hermes memory status    # cek keadaan
+hermes memory off       # kembali ke bawaan saja
+hermes memory reset     # hapus MEMORY.md/USER.md
+```
+
+Yang gratis penuh (self-host, tanpa kunci): `openviking`, `holographic`.
+Yang "gratis kalau self-host": `mem0`, `honcho`, `hindsight`, `retaindb`, `byterover`.
+
+Penanda di `hermes memory status` adalah `(API key / local)` atau `(local)` —
+yang `(local)` tidak butuh kunci.
+
+## Skill gratis (bukan plugin)
+
+Skill hanya markdown, tidak menjalankan apa pun sampai dipakai:
+
+```bash
+hermes skills browse                      # semua sumber
+hermes skills search <topik>
+hermes skills inspect official/<kategori>/[<sub>/]<nama>
+hermes skills install official/<kategori>/[<sub>/]<nama> --yes
+```
+
+**Yang resmi sudah lengkap 142 opsional + 43 bundled** — daftarnya di
+`KATALOG-RESMI.md`, dan semuanya sudah diuji dikenali Hermes
+(`npm run cek:id-skill` → 142/142). Jadi tidak perlu berburu skill komunitas
+untuk kebutuhan umum; skill komunitas (ClawHub, skills.sh) justru berisiko —
+pernah kejadian id pendek `official/mlops/axolotl` malah memasang skill komunitas
+"Axolotl dating for AI agents".

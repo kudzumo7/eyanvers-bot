@@ -21,22 +21,32 @@ Sumber katalog (diambil 10 Des 2026):
 <https://hermesagent.com/docs/reference/optional-skills-catalog> ·
 <https://hermesagent.com/docs/user-guide/features/skills>
 
-## Kenapa saya tidak bisa memasangnya dari sini
+## Hermes bisa dipasang — dan sudah diuji dari sini
 
-Hermes **tidak ada di sandbox** ini. Hasil pengecekan agen (semua dijalankan, bukan dugaan):
+Dulu bagian ini berisi "Hermes tidak ada di sandbox". Itu **sudah tidak berlaku**:
+Hermes Agent **0.19.0** bisa dipasang dari pip dan dipakai untuk menguji pack ini.
 
-| Yang dicek | Hasil |
+```bash
+python3 -m venv /tmp/hv && /tmp/hv/bin/pip install hermes-agent
+export HERMES_HOME=/tmp/hh GITHUB_TOKEN=<token-github-anda>
+export PATH=/tmp/hv/bin:$PATH
+hermes skills list
+```
+
+Yang diuji dengan instalasi nyata itu (10 Des 2026):
+
+| Uji | Hasil |
 |---|---|
-| `command -v hermes` / `hermes-agent` / `hermes-cli` / `hctl` | tidak ada |
-| `~/.hermes` | tidak ada |
-| `pip list \| grep hermes` | 0 paket |
-| `npm ls -g \| grep hermes` | 0 paket |
-| proses `hermes` berjalan | 0 |
-| port 8642 (API server Hermes) | tidak ada listener |
+| `hermes skills inspect` untuk 142 id opsional | **142/142 dikenali**, sumber `official` |
+| `hermes skills install` 8 skill lintas kategori | 8/8 terpasang |
+| `hermes skills install` 7 skill mlops id bertingkat | 6 langsung + 1 manual = 7 |
+| `hermes plugins list --json` | **82 plugin bundled**, semua `not enabled` |
+| `hermes plugins enable` (4 plugin tanpa kunci) | 4/4 aktif |
 
-Jadi **`hermes skills install`, `hermes plugins install`, `hermes memory setup` tidak
-bisa dijalankan dari sini.** Repo ini juga tidak pernah memanggil perintah `hermes`
-(ada uji otomatis yang memastikan itu).
+Perintah `hermes` **tidak dipanggil** oleh alat produksi repo ini — hanya oleh alat
+uji opsional (`tools/cek-id-skill.js`, `tools/plugin-hermes.js --periksa`) yang
+melewati dirinya sendiri kalau `hermes` tidak ada di PATH.
+
 
 ## Cara pasang di mesin Anda
 
@@ -132,6 +142,17 @@ Catatan lain dari uji nyata:
   gagal upstream ("Could not fetch … from any source") padahal berkasnya ada di repo.
   Cadangannya (salin manual dengan `curl`) sudah ditulis di `pasang-skill-resmi.sh`.
 - `hermes skills install` butuh `GITHUB_TOKEN` (tanpa itu kena rate limit GitHub 60/jam).
+
+## Akun edu: apa yang bisa dipakai
+
+Kalau punya akun GitHub Student (edu), ada manfaat yang lebih berguna daripada
+"gratis untuk semua": NVIDIA NIM, Azure $100/tahun, Tavily Student, Heroku 24 bulan,
+domain 1 tahun, 1Password 2 tahun, MongoDB $50. Rincian + perintah pasangnya:
+**`hermes-pack/AKUN-EDU.md`**. Cek kunci mana yang sudah terpasang:
+
+```bash
+node tools/cek-kunci-edu.js        # atau: npm run cek:edu
+```
 
 ## Verifikasi katalog — dua lapis
 

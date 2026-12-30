@@ -44,8 +44,9 @@ const GATE = [
   ['menu kartu',         'uji-menu-kartu.js', 90],
   ['mabar',              'uji-mabar.js', 90],
   ['katalog resmi',      'cek-katalog-resmi.js', 120],
+  ['katalog plugin',     'plugin-hermes.js', 120, ['--periksa']],
   /* sampel cepat supaya gate tetap ~3 menit; 142 id penuh (±9 menit) saat --penuh */
-  ['id skill (hermes)',  'cek-id-skill.js', 180, ['--contoh', '24']],
+  ['id skill (hermes)',  'cek-id-skill.js', 300, ['--contoh', '16']],
 ];
 if (PENUH) {
   GATE.push(['id skill penuh', 'cek-id-skill.js', 1200, []]);
@@ -60,6 +61,7 @@ const POLA = [
   /SAMA dengan dokumentasi resmi/i,
   /HASIL: (\d+) perbedaan/i,
   /(\d+) id diperiksa · (\d+) tidak dikenali/i,
+  /plugin lokal (\d+) · plugin di Hermes (\d+) · hilang (\d+)/i,
 ];
 
 function bacaAngka(keluaran) {
@@ -69,6 +71,7 @@ function bacaAngka(keluaran) {
     if (pola.source.includes('TOTAL FITUR')) return { utama: Number(m[1]), gagal: 0, label: `${m[1]} fitur` };
     if (pola.source.includes('mati')) return { utama: Number(m[1]), gagal: Number(m[1]) + Number(m[2]), label: `${m[1]} mati / ${m[2]} rusak` };
     if (pola.source.includes('SAMA dengan')) return { utama: 1, gagal: 0, label: 'sama dengan dokumentasi resmi' };
+    if (pola.source.includes('plugin lokal')) return { utama: Number(m[1]), gagal: Number(m[3]), label: `${m[1]} plugin · ${m[3]} hilang` };
     if (pola.source.includes('id diperiksa')) return { utama: Number(m[1]), gagal: Number(m[2]), label: `${m[1]} id · ${m[2]} salah` };
     if (pola.source.includes('perbedaan')) return { utama: 0, gagal: Number(m[1]), label: `${m[1]} perbedaan` };
     return { utama: Number(m[1]), gagal: Number(m[2]), label: `${m[1]} lulus · ${m[2]} gagal` };
@@ -79,6 +82,7 @@ function bacaAngka(keluaran) {
 const hasil = [];
 console.log('='.repeat(72));
 console.log(' UJI GATE' + (PENUH ? ' (penuh)' : '') + ` — ${GATE.length} skrip`);
+console.log(` GITHUB_TOKEN: ${process.env.GITHUB_TOKEN ? 'ada' : 'TIDAK ADA — cek id skill bisa gagal karena batas GitHub 60/jam'}`);
 console.log('='.repeat(72));
 
 for (const [nama, berkas, batas, argsTambahan] of GATE) {
@@ -87,7 +91,7 @@ for (const [nama, berkas, batas, argsTambahan] of GATE) {
   try {
     keluaran = execFileSync(process.execPath, [path.join('tools', berkas), ...(argsTambahan || [])], {
       cwd: AKAR, encoding: 'utf8', timeout: batas * 1000, stdio: 'pipe',
-      env: { ...process.env, SESSION_DIR: process.env.SESSION_DIR || './.sesi-gate' },
+      env: { ...process.env }, /* jangan menimpa env: SESSION_DIR tiruan pernah bikin uji arena flaky */
     });
   } catch (e) {
     kode = typeof e.status === 'number' ? e.status : 1;

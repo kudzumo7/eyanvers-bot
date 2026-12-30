@@ -276,8 +276,71 @@ const semua = kat.semuaSkill(katalog);
   cek('alat repo tidak mengunduh apa pun', !/\bfetch\(|require\('https?'\)\.get/.test(alat));
 
   const dok = fs.readFileSync('PACK-HERMES.md', 'utf8');
-  cek('dokumen menyatakan hermes tidak ada di sandbox', /tidak ada di sandbox|tidak tersedia di sandbox/i.test(dok));
+  cek('dokumen menjelaskan cara memasang Hermes untuk uji', /pip install hermes-agent/.test(dok));
+  cek('dokumen tidak lagi mengklaim Hermes tak bisa dipasang', !/Hermes \*\*tidak ada di sandbox\*\*/.test(dok));
   cek('dokumen menyebut perintah pasang resmi', /hermes skills install official\//.test(dok));
+}
+
+/* ---------------- 7. plugin bundled ----------------------------------- */
+{
+  const katalogPlugin = JSON.parse(fs.readFileSync(path.join(kat.AKAR_PACK, 'katalog-plugin.json'), 'utf8'));
+  const plugin = katalogPlugin.plugin;
+  cek('katalog plugin terbaca', plugin.length > 50, `${plugin.length} plugin`);
+  cek('nama plugin unik', new Set(plugin.map((p) => p.nama)).size === plugin.length);
+  cek('setiap plugin punya kelompok & keterangan',
+    plugin.every((p) => p.kelompok && String(p.keterangan || '').length > 5));
+  cek('semua plugin bersumber bundled (tidak perlu install)',
+    /bundled/.test(katalogPlugin.catatan) && plugin.every((p) => !/^install$/.test(p.cara || '')));
+  cek('plugin tanpa kunci tercatat mayoritas', plugin.filter((p) => !p.butuh_kunci).length >= 40,
+    `${plugin.filter((p) => !p.butuh_kunci).length} tanpa kunci`);
+  cek('plugin yang disarankan ada di katalog',
+    ['web-ddgs', 'disk-cleanup', 'security-guidance', 'whatsapp-platform']
+      .every((n) => plugin.some((p) => p.nama === n && p.saran_aktif)));
+
+  const skripPlugin = fs.readFileSync(path.join(kat.AKAR_PACK, 'pasang-plugin.sh'), 'utf8');
+  cek('skrip plugin memeriksa hermes lebih dulu', /command -v hermes/.test(skripPlugin));
+  cek('skrip plugin hanya memakai enable (bukan install)',
+    /hermes plugins enable /.test(skripPlugin) && !/^\s*hermes plugins install/m.test(skripPlugin));
+  const namaDiSkrip = [...skripPlugin.matchAll(/^hermes plugins enable (\S+)/gm)].map((m) => m[1]);
+  cek('setiap plugin yang diaktifkan ada di katalog',
+    namaDiSkrip.length > 0 && namaDiSkrip.every((n) => plugin.some((p) => p.nama === n)),
+    namaDiSkrip.join(', '));
+
+  const mdPlugin = fs.readFileSync(path.join(kat.AKAR_PACK, 'KATALOG-PLUGIN.md'), 'utf8');
+  cek('KATALOG-PLUGIN.md memuat semua plugin',
+    plugin.every((p) => mdPlugin.includes(`\`${p.nama}\``)));
+  cek('dokumen plugin gratis tidak lagi menyuruh install plugin bundled',
+    !/hermes plugins install openviking/.test(fs.readFileSync(path.join(kat.AKAR_PACK, 'plugins-gratis.md'), 'utf8')));
+}
+
+/* ---------------- 8. panduan akun edu ---------------------------------- */
+{
+  const edu = fs.readFileSync(path.join(kat.AKAR_PACK, 'AKUN-EDU.md'), 'utf8');
+  cek('panduan edu ada dan cukup isi', edu.length > 3000);
+  cek('panduan edu memakai nama variabel yang benar',
+    ['NVIDIA_API_KEY', 'TAVILY_API_KEY', 'AZURE_FOUNDRY_API_KEY', 'AZURE_FOUNDRY_BASE_URL', 'GEMINI_API_KEY', 'OPENROUTER_API_KEY']
+      .every((k) => edu.includes(k)));
+  cek('panduan edu menyebut manfaat yang sudah tidak ada',
+    /DigitalOcean/.test(edu) && /pensiun|tidak ada|keluar/i.test(edu));
+  cek('panduan edu memperingatkan lisensi non-komersial', /non-komersial/i.test(edu));
+  cek('panduan edu menautkan alat pemeriksa kunci', /cek-kunci-edu/.test(edu));
+
+  /* alat pemeriksa: nama kunci di alat harus sama dengan yang ada di dokumen */
+  const alatEdu = fs.readFileSync(path.resolve(__dirname, 'cek-kunci-edu.js'), 'utf8');
+  const kunciAlat = [...alatEdu.matchAll(/kunci: '([A-Z0-9_]+)'/g)].map((m) => m[1]);
+  cek('setiap kunci di alat dicantumkan di panduan', kunciAlat.every((k) => edu.includes(k)), kunciAlat.join(', '));
+  cek('alat edu tidak menghubungi internet', !/https?\.request|fetch\(|axios/.test(alatEdu));
+
+  /* jangan pernah mencetak nilai kunci utuh */
+  let keluaran = '';
+  try {
+    keluaran = require('child_process').execFileSync(process.execPath, [path.join('tools', 'cek-kunci-edu.js')], {
+      encoding: 'utf8', cwd: path.resolve(__dirname, '..'), timeout: 60000,
+      env: { ...process.env, NVIDIA_API_KEY: 'nvapi-RAHASIA-JANGAN-CETAK' },
+    });
+  } catch (e) { keluaran = String(e.stdout || ''); }
+  cek('alat edu tidak membocorkan nilai kunci', !/RAHASIA-JANGAN-CETAK/.test(keluaran));
+  cek('alat edu melaporkan kunci yang ada', /NVIDIA_API_KEY\s+ADA/.test(keluaran));
 }
 
 console.log('\n=================================================');
