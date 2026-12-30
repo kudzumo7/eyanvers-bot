@@ -464,3 +464,24 @@ Uji `npm run uji:diagnosa` → **6 lulus · 0 gagal**: sesi kosong → "TIDAK AD
 (exit 1), `botMati` → BLOCKER, `public=false` → BLOCKER yang menyebut "diabaikan
 TANPA balasan", jejak segar → "TERHUBUNG", dan **kunci privat tidak ikut tercetak**
 (diuji dengan menyisipkan kunci asli lalu memeriksa potongan base64-nya).
+
+### 7i. Mode agent + kolektif AI (rombak sesuai pilihan 1A / 2A / 3A)
+
+Keputusan yang dipakai: **agent penuh di japri**, **grup tetap prefix**, **banyak model
+menjawab lalu digabung**, dan **tampilan menu diubah**. Prefix lama tidak dihapus.
+
+Berkas baru: `lib/agent.js`, `lib/kolektif.js`, `AGENT-MODE.md`; patch `index.js`
+(satu blok sebelum dispatch), `config.js` (`agent.*`), `lib/ai.js` (ekspor `penyedia`),
+`commands/menu.js` (judul "AGENT", sapaan & target diubah).
+
+Uji `npm run uji:agent` → **15 lulus · 0 gagal** (tanpa internet, tanpa kunci API):
+perintah tanpa prefix dijalankan tanpa memanggil AI; kalimat biasa dijawab AI dan
+menyebut model yang menjawab; `JALANKAN: menu game` dari AI → perintah `menu` dengan
+argumen `game` dijalankan dan baris aksinya **tidak** terkirim; perintah karangan
+diabaikan; semua model gagal → balasan jelas berisi arahan `menu`; kolektif paralel
+dengan batas waktu (penyedia lambat dipotong, yang error dicatat); juri dipakai bila
+ada, heuristik bila juri gagal; hanya penyedia berkunci yang dipakai.
+
+Batas yang saya akui: penggabungan jawaban adalah **juri praktis**, bukan konsensus
+riset — kalau semua model salah, hasilnya tetap salah. Di grup jawaban otomatis bisa
+dianggap spam karena itu `AGENT_GRUP` default `0`.

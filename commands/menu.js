@@ -290,8 +290,8 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
          punya glif titik -> tampil '▞▞▞'. Sekarang pakai f.jam = null dan
          f.target = teks biasa, jadi dirender dengan font normal. */
     judul: 'MENU UTAMA',
-    nama: `${cfg.botName.toUpperCase()} BOT`,
-    sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}, mau dibantu apa hari ini?`,
+    nama: `${cfg.botName.toUpperCase()} AGENT`,
+    sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}, tanya saja langsung — atau ketik nomor untuk buka kategori`,
     owner: cfg.ownerName,
     group: meta.public ? 'PUBLIC' : 'SELF',
     ping,
@@ -300,7 +300,7 @@ async function kirimKartuMenu(sock, m, registry, sudahLive = false) {
     runtime: runtime(process.uptime()),
     cuaca,
     jam: null,                    // lihat catatan di atas: font MONO bikin '▞▞▞'
-    target: 'Siap 24 jam • ketik nomor untuk buka kategori',
+    target: 'Chat bebas tanpa prefix • siap 24 jam',
     hari: tanggal().split(',')[0],
     tanggal: tanggal().split(', ')[1] || tanggal(),
     kategori: [],                 // tabel kategori DIHAPUS dari gambar (dulu penuh & angka tak cocok)
@@ -497,7 +497,7 @@ async function kirimKartuKategori(sock, m, targetCat, cmds, meta) {
     const buf = await kartuLib.kartuMenuPro({
       banner: null,
       judul: String(meta.title || targetCat).toUpperCase(),
-      nama: `${cfg.botName.toUpperCase()} BOT`,
+      nama: `${cfg.botName.toUpperCase()} AGENT`,
       sapaan: `${cmds.length} perintah di kategori ini`,
       owner: cfg.ownerName,
       group: (db.settings().public ? 'PUBLIC' : 'SELF'),
@@ -1042,7 +1042,7 @@ module.exports = {
               const kartuMenuBuf = await kartuLib.kartuMenuPro({
                 banner: bannerBuf,
                 judul: 'MENU UTAMA',
-                nama: `${cfg.botName.toUpperCase()} BOT`,
+                nama: `${cfg.botName.toUpperCase()} AGENT`,
                 sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}!`,
                 owner: cfg.ownerName,
                 group: (db.settings().public ? 'PUBLIC' : 'SELF'),
@@ -1215,7 +1215,7 @@ module.exports = {
             kartuBuf = await kartuLib.kartuMenuPro({
               banner: bannerBuf,
               judul: 'MENU UTAMA',
-              nama: `${cfg.botName.toUpperCase()} BOT`,
+              nama: `${cfg.botName.toUpperCase()} AGENT`,
               sapaan: `Halo ${String(m.pushName || 'kak').split(' ')[0]}!`,
               owner: cfg.ownerName,
               group: (db.settings().public ? 'PUBLIC' : 'SELF'),
@@ -1349,7 +1349,7 @@ module.exports = {
             const kartuKat = await kartuKatLib.kartuMenuPro({
               banner: bannerKat,
               judul: metaKat.title,
-              nama: `${cfg.botName.toUpperCase()} BOT`,
+              nama: `${cfg.botName.toUpperCase()} AGENT`,
               sapaan: `${cmdsKat.length} perintah di kategori ini`,
               owner: cfg.ownerName,
               group: (db.settings().public ? 'PUBLIC' : 'SELF'),

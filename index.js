@@ -1214,6 +1214,25 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     } catch (_) {}
   }
 
+  /* ===== MODE AGENT (tanpa prefix) =====
+     Japri: kalimat biasa dijawab AI kolektif (beberapa model sekaligus).
+     Grup : hanya kalau AGENT_GRUP=1, karena bot bisa dianggap spam.
+     Perintah tanpa titik ("menu", "stiker 2") DIJALANKAN sebagai perintah —
+     lib/agent.js yang memutuskan; baris ini tidak mengubah jalur prefix lama. */
+  if (cfg.agent && cfg.agent.aktif && !m.command && String(m.text || '').trim() && (cfg.agent.grup || !m.isGroup)) {
+    try {
+      const hasilAgent = await require('./lib/agent').tangani({
+        m, registry, cfg,
+        kolektif: require('./lib/kolektif'),
+        aiLib,
+        kirim: (isi) => m.reply(isi),
+      });
+      if (hasilAgent.ditangani) return;
+    } catch (e) {
+      console.error('[AGENT]', String((e && e.message) || e).slice(0, 140));
+    }
+  }
+
   /* ---- dispatch command ---- */
   if (m.prefix && m.command) {
     /* ===== PENEGAKAN SETELAN (.banuser & .slowmode) =====

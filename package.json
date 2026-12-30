@@ -47,7 +47,8 @@
     "demo:panel": "node tools/demo-panel.js",
     "uji:panel": "node tools/uji-statuspage.js",
     "diagnosa": "node tools/diagnosa-bot.js",
-    "uji:diagnosa": "node tools/uji-diagnosa.js"
+    "uji:diagnosa": "node tools/uji-diagnosa.js",
+    "uji:agent": "node tools/uji-agent.js"
   },
   "engines": {
     "node": ">=20.0.0"

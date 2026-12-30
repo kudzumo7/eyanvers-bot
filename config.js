@@ -142,6 +142,22 @@ const cfg = {
     tmp: path.join(__dirname, 'tmp')
   },
 
+
+  /* ===== MODE AGENT =====
+     Bot tidak lagi mewajibkan prefix. Di japri, kalimat biasa dijawab AI
+     (beberapa model sekaligus, lihat lib/kolektif.js). Di grup tetap prefix
+     supaya bot tidak menjawab obrolan member.
+       AGENT_MODE=0     matikan mode agent (kembali 100% prefix)
+       AGENT_GRUP=1     aktifkan juga di grup (risiko dianggap spam)
+       AGENT_SUMBER=0   jangan tampilkan "— groq + gemini" di akhir jawaban
+       AGENT_BATAS_MS   batas waktu tiap model (default 25000) */
+  agent: {
+    aktif: String(process.env.AGENT_MODE || '1') !== '0',
+    grup: String(process.env.AGENT_GRUP || '0') === '1',
+    batasMs: Number(process.env.AGENT_BATAS_MS || 25000),
+    tampilkanSumber: String(process.env.AGENT_SUMBER || '1') !== '0',
+  },
+
   version: process.env.BOT_VERSION || '1.1.0',
   edition: process.env.BOT_EDITION || 'Desember 2026'
 };
