@@ -68,6 +68,53 @@ Setelah bot pairing sekali, restart tidak akan meminta pairing lagi. Cek dengan
 | `SESI_MODE` | paksa `mongo` / `volume` / `berkas` |
 | `SESSION_DIR` | folder sesi untuk mode folder |
 
+
+## Memindahkan sesi lama tanpa pairing ulang (`tools/migrasi-sesi-mongo.js`)
+
+Kalau bot lama masih punya folder `sessions/` yang sah, **jangan logout** — pindahkan
+sesinya. Bot baru akan memakai perangkat tertaut yang sama.
+
+```bash
+# 1. lihat dulu apa isinya (tidak menulis apa pun, tidak butuh database)
+node tools/migrasi-sesi-mongo.js --dari ./sessions --dry-run
+
+# 2. salin ke MongoDB
+MONGODB_URI='mongodb+srv://…' node tools/migrasi-sesi-mongo.js --dari ./sessions
+
+# 3. matikan bot lama, lalu jalankan bot ini dengan MONGODB_URI yang sama
+```
+
+Opsi: `--timpa` (timpa `creds` yang sudah ada di database), `--dari <folder>`
+(default `./sessions`, atau `SESSION_DIR`).
+
+### Kenapa aman, dan batas jujurnya
+
+- Isi berkas sesi Baileys **sudah** berbentuk `JSON.stringify(data, BufferJSON.replacer)`
+  — persis bentuk yang disimpan di MongoDB. Alat ini **menyalin teks apa adanya**,
+  tidak mengurai lalu menyusun ulang.
+- Nama berkas Baileys bersifat **lossy**: `:` → `-` dan `/` → `__`. Id asli tidak
+  selalu bisa dipulihkan secara unik. Karena itu tiap kunci ditulis ke **semua bentuk
+  id yang masuk akal** (mis. `6281234-12@…` **dan** `6281234:12@…`), dan Baileys
+  akan meminta salah satunya. Akibatnya jumlah dokumen bisa 2–3× jumlah berkas —
+  ratusan dokumen kecil, tidak masalah.
+- Setelah menulis, alat **membaca balik** dari database dan membandingkan dengan
+  berkas asli (`creds cocok: YA`, `kunci contoh cocok: 11/11`).
+- Yang **belum** diuji: migrasi ke MongoDB sungguhan (butuh connection string Anda).
+  Yang sudah diuji otomatis (`npm run uji:migrasi`, 11 cek): folder yang ditulis
+  `useMultiFileAuthState` **asli** Baileys → migrasi → dibaca lewat `buatStateMongo`,
+  hasil `keys.get()` dan `creds` **sama persis** dengan pembacaan dari folder,
+  termasuk id ber-`:` dan ber-`/`.
+- Kalau bot lama sudah mati dan foldernya hilang, migrasi tidak mungkin — pairing
+  sekali di bot baru, lalu sesi permanen.
+
+### Bug yang ketangkap saat membuat alat ini
+
+Versi pertama `lib/sesi-mongo.js` mengembalikan `app-state-sync-key` sebagai objek
+biasa, padahal Baileys versi folder mengubahnya jadi objek protobuf
+(`AppStateSyncKeyData.fromObject`). Uji lama tidak menangkapnya karena hanya menguji
+nilai umum. Sudah diperbaiki di `lib/sesi-mongo.js`, dan sekarang ada uji yang
+sengaja dibuat begitu — terbukti gagal kalau perbaikan dicabut.
+
 ## Keamanan — ini penting
 
 - Dokumen `creds` + kunci di MongoDB **setara kendali penuh atas akun WhatsApp**

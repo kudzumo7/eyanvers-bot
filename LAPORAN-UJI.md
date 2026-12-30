@@ -329,3 +329,27 @@ bot **tidak mati** — kembali ke folder dengan peringatan.
   itu tugas `npm run cek:sesi`, yang benar-benar menulis/membaca/menghapus dokumen.
 - Kunci sesi lama di folder tidak dimigrasi otomatis ke MongoDB; setelah mengisi
   `MONGODB_URI`, bot butuh **satu kali** pairing baru, setelah itu permanen.
+
+### 7b. Migrasi sesi lama → MongoDB (`tools/migrasi-sesi-mongo.js`)
+
+Dipakai kalau Anda ingin **tidak pairing ulang** sama sekali: sesi folder lama
+disalin ke database, bot baru memakai perangkat tertaut yang sama (tidak makan slot
+perangkat, tidak perlu logout).
+
+- `npm run uji:migrasi` → **11 lulus · 0 gagal**. Folder ditulis oleh
+  `useMultiFileAuthState` **asli Baileys**, dimigrasi, lalu dibaca lewat
+  `buatStateMongo`: `creds` dan `keys.get()` **sama persis** dengan hasil baca dari
+  folder — termasuk id yang mengandung `:` dan `/` (yang di nama berkas berubah
+  jadi `-` dan `__`).
+- Juga diuji: `--dry-run` tidak menulis apa pun, creds lama tidak ditimpa tanpa
+  `--timpa`, migrasi dua kali tidak menggandakan creds, folder tidak ada → pesan
+  jelas, folder kosong → laporan jujur.
+- CLI: `--dry-run` tanpa `MONGODB_URI` jalan; tanpa `--dry-run` dan tanpa URI
+  menolak dengan pesan + exit code 1.
+
+**Bug nyata yang ditemukan & diperbaiki:** `lib/sesi-mongo.js` mengembalikan
+`app-state-sync-key` sebagai objek biasa, sedangkan Baileys versi folder
+mengubahnya menjadi `AppStateSyncKeyData` (proto). Uji lama tidak menangkapnya
+karena hanya menguji nilai umum. Sekarang `keys.get` melakukan konversi yang sama,
+dan uji `app-state-sync-key kembali sebagai objek proto` **terbukti gagal** kalau
+perbaikan dicabut (sudah saya coba: 10 lulus · 1 gagal).

@@ -17,7 +17,7 @@
     "cek:hermes-wa": "node tools/cek-hermes-wa.js",
     "hermes:ke": "node tools/migrasi-ke-hermes.js",
     "hermes:balik": "node tools/pulihkan-dari-hermes.js",
-    "uji:migrasi": "node tools/uji-migrasi-hermes.js",
+    "uji:migrasi": "node tools/uji-migrasi-sesi.js",
     "hermes:pack": "node tools/pasang-hermes-pack.js",
     "hermes:pack:pasang": "node tools/pasang-hermes-pack.js --terapkan",
     "uji:pack": "node tools/uji-hermes-pack.js",
@@ -37,7 +37,8 @@
     "rekap:pasang": "node tools/rekap-pasang-skill.js",
     "uji:pasang": "node tools/uji-pasang-skill.js",
     "cek:sesi": "node tools/cek-sesi.js",
-    "uji:sesi": "node tools/uji-sesi-mongo.js"
+    "uji:sesi": "node tools/uji-sesi-mongo.js",
+    "migrasi:sesi": "node tools/migrasi-sesi-mongo.js"
   },
   "engines": {
     "node": ">=20.0.0"
