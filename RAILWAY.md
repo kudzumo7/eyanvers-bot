@@ -65,6 +65,8 @@ Service → **Settings → Networking → Generate Domain**. Hasilnya
 `web/server.js` sudah memakai `process.env.PORT` (dulu hanya `WEB_PORT` sehingga domain
 tidak pernah nyambung — sudah diperbaiki).
 
+Panel agent (model aktif, hasil terakhir, memori): `https://nama-service.up.railway.app/agent`
+
 Cek cepat:
 
 ```bash

@@ -485,3 +485,29 @@ ada, heuristik bila juri gagal; hanya penyedia berkunci yang dipakai.
 Batas yang saya akui: penggabungan jawaban adalah **juri praktis**, bukan konsensus
 riset — kalau semua model salah, hasilnya tetap salah. Di grup jawaban otomatis bisa
 dianggap spam karena itu `AGENT_GRUP` default `0`.
+
+### 7j. Panel web agent + memori percakapan (opsi 3C)
+
+Berkas baru: `lib/panel-agent.js` (halaman + API), `lib/ingatan.js` (memori per chat),
+`tools/uji-panel-agent.js`. Dipasang di **dua tempat**: `web/server.js` (dashboard,
+di balik `DASHBOARD_USER/PASS`) dan `lib/statuspage.js` (panel pairing, di balik
+`STATUS_TOKEN`) — jadi selalu bisa dibuka, baik di Railway maupun di VPS.
+
+Isi panel `/agent`: keadaan agent, daftar penyedia (kunci ada/tidak, hasil terakhir,
+durasi), tombol **Uji** per penyedia (permintaan sungguhan), dan pengelola memori.
+
+Uji `npm run uji:panel-agent` → **15 lulus · 0 gagal** (server HTTP sungguhan):
+- halaman `/agent` tampil; `/api/agent/status` mengembalikan penyedia + keadaan agent
+- tombol uji benar-benar memanggil penyedia (dihitung), durasi dicatat
+- uji gagal (`429`) dan jawaban kosong dilaporkan **gagal**, bukan selalu "ok"
+- penyedia tak dikenal → `400`, bukan crash
+- hasil uji tercatat sebagai "hasil terakhir" di status
+- memori: tambah/lihat/hapus satu chat/kosongkan; **tersimpan ke berkas** (dimuat ulang
+  tetap ada); dibatasi 6 giliran walau ditambah 20 kali
+- token: tanpa token `401`, dan penyedia **tidak** dipanggil saat token salah; halaman
+  tetap terbuka supaya token bisa diisi
+- agent benar-benar mengirim **riwayat** percakapan ke model dan menyimpan giliran baru
+
+Integrasi nyata (bukan hanya uji): `node web/server.js` dijalankan, lalu
+`curl /agent` → 200, `/api/agent/status` → JSON berisi penyedia (groq/gemini/openrouter),
+`/health` → `{"ok":true}`.

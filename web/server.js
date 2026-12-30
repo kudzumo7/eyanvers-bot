@@ -279,7 +279,22 @@ muat();
 }
 
 /* ---------- server ---------- */
-const server = http.createServer((req, res) => {
+/* Panel agent (model aktif, hasil terakhir, memori). Dibuat sekali saja. */
+let panelAgent = null;
+try {
+  const { buatPanelAgent } = require('../lib/panel-agent');
+  const { buatIngatan, letakBerkas } = require('../lib/ingatan');
+  panelAgent = buatPanelAgent({
+    cfg: require('../config'),
+    aiLib: require('../lib/ai'),
+    kolektif: require('../lib/kolektif'),
+    ingatan: buatIngatan({ berkas: letakBerkas(require('../config').paths.db) }),
+  });
+} catch (e) {
+  console.error('[PANEL-AGENT] tidak aktif:', String((e && e.message) || e).slice(0, 120));
+}
+
+const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
 
   /* ---- /health: dipakai healthcheck Railway/uptime monitor ----
@@ -343,6 +358,14 @@ const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,HEAD,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  /* /agent + /api/agent/* — panel kerja sama antar-AI (sudah di balik Basic Auth) */
+  if (panelAgent) {
+    try { if (await panelAgent(req, res, u)) return; } catch (e) {
+      try { res.writeHead(500); res.end('error panel agent'); } catch (_) {}
+      return;
+    }
+  }
 
   if (u.pathname === '/favicon.ico') {
     res.writeHead(204);

@@ -73,10 +73,23 @@ let wantCode = 0;
 let sockReady = false;
 let magick = null; // null = belum dicek
 require('child_process').execFile('convert', ['-version'], (e) => { magick = !e; });
+/* memori percakapan agent + panel agent (dipakai statuspage & mode agent) */
+const { buatIngatan, letakBerkas } = require('./lib/ingatan');
+const ingatanAgent = buatIngatan({ berkas: letakBerkas(cfg.paths.db) });
+let panelAgentHandler = null;
+try {
+  panelAgentHandler = require('./lib/panel-agent').buatPanelAgent({
+    cfg, aiLib, kolektif: require('./lib/kolektif'), ingatan: ingatanAgent,
+  });
+} catch (e) {
+  console.error('[PANEL-AGENT] tidak aktif:', String((e && e.message) || e).slice(0, 120));
+}
+
 const panel = require('./lib/statuspage').start({
   port: process.env.PORT || 8080,
   state: () => ({ connected, code: pairingCode, codeAt: pairingAt, number: cfg.pairingNumber, busy: pairBusy || !!wantCode, error: wantCode && Date.now() - wantCode > 60000 ? (wantCode = 0, pairError = 'Koneksi ke WhatsApp belum siap. Klik Minta kode lagi.') : pairError, magick }),
-  requestCode: () => requestPairingNow(true)
+  requestCode: () => requestPairingNow(true),
+  panel: panelAgentHandler,
 });
 if (panel && !panel.terkunci) {
   console.log(`\x1b[33m[STATUS]\x1b[0m Panel pairing terbuka di port ${panel.port} TANPA token. ` +
@@ -1225,6 +1238,7 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         m, registry, cfg,
         kolektif: require('./lib/kolektif'),
         aiLib,
+        ingatan: ingatanAgent,
         kirim: (isi) => m.reply(isi),
       });
       if (hasilAgent.ditangani) return;

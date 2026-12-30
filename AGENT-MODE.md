@@ -46,6 +46,49 @@ Kunci model yang dipakai (semua gratis, lihat `hermes-pack/ALTERNATIF.md`):
 plus penyedia tanpa kunci (pollinations/kilo). Kalau tidak ada satu pun, bot **tidak
 diam**: ia menjawab dengan arahan `menu`.
 
+## Panel web `/agent` (opsi 3C)
+
+Dibuka di halaman yang sama dengan dashboard/panel pairing:
+
+```
+http://server-anda:PORT/agent          # VPS/Termux
+https://nama-app.up.railway.app/agent  # Railway
+```
+
+Isinya:
+
+| Bagian | Kegunaan |
+|---|---|
+| **Keadaan agent** | mode aktif/mati, grup ikut atau tidak, batas waktu, jumlah memori |
+| **Model yang bekerja sama** | tiap penyedia: kunci ada/tidak, hasil terakhir (berhasil/gagal + ms + cuplikan), tombol **Uji** |
+| **Memori percakapan** | lihat isi memori per nomor, hapus satu chat, atau kosongkan semua |
+
+Tombol **Uji** mengirim satu permintaan **sungguhan** ke penyedia itu (memakai kuota
+gratis Anda) dan menampilkan durasi + jawabannya — jadi Anda bisa tahu model mana yang
+benar-benar hidup, tanpa membaca log.
+
+API-nya (bisa dipakai `curl`):
+
+```bash
+curl -s -H "x-status-token: $STATUS_TOKEN" https://…/api/agent/status
+curl -s -X POST -H "content-type: application/json" -H "x-status-token: $STATUS_TOKEN" \
+     -d '{"penyedia":"gemini"}' https://…/api/agent/uji
+curl -s -H "x-status-token: $STATUS_TOKEN" 'https://…/api/agent/memori?chat=6281234@s.whatsapp.net'
+```
+
+Pengaman: kalau `STATUS_TOKEN` diisi, semua API wajib token (tanpa token → `401`, dan
+penyedia **tidak** dipanggil). Di dashboard, halaman ini juga berada di balik
+`DASHBOARD_USER/PASS`.
+
+## Memori percakapan
+
+Agent mengingat beberapa giliran terakhir per chat (default **6**), disimpan di
+`database/ingatan.json` supaya tahan restart. Bisa dimatikan (`AGENT_INGATAN=0`) atau
+diatur jumlahnya (`AGENT_INGATAN_MAKS`), dan bisa dibersihkan dari panel.
+
+Yang perlu Anda tahu: memori ini **bukan** database pengetahuan — hanya 6 percakapan
+terakhir, dan tidak pernah dipakai untuk orang lain (dipisah per chat).
+
 ## Batas jujur
 
 - "Digabung" di sini **bukan** konsensus cerdas tingkat riset: juri memilih/menyatukan
