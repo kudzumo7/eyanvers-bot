@@ -1,0 +1,1102 @@
+{
+ "diambil": "2026-12-30 11:04",
+ "jumlah_diuji": 142,
+ "terpasang_baru": 118,
+ "manual": 23,
+ "lewat_cadangan": 1,
+ "gagal": 0,
+ "yang_gagal": [],
+ "catatan": "Rekap dibangun dari keadaan folder skill Hermes (tools/rekap-pasang-skill.js). Skill yang ditolak `hermes install` karena isi repo resmi (symlink / berkas rujukan tidak ada) dipasang lewat tools/pasang-manual-skill.js dan tercatat sebagai \"manual\".",
+ "rincian": [
+  {
+   "nama": "agent-merge-conflict-arbiter",
+   "kategori": "autonomous-ai-agents",
+   "id": "official/autonomous-ai-agents/agent-merge-conflict-arbiter",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "antigravity-cli",
+   "kategori": "autonomous-ai-agents",
+   "id": "official/autonomous-ai-agents/antigravity-cli",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "blackbox",
+   "kategori": "autonomous-ai-agents",
+   "id": "official/autonomous-ai-agents/blackbox",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "dynamic-workflow",
+   "kategori": "autonomous-ai-agents",
+   "id": "official/autonomous-ai-agents/dynamic-workflow",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "grok",
+   "kategori": "autonomous-ai-agents",
+   "id": "official/autonomous-ai-agents/grok",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "opencode",
+   "kategori": "autonomous-ai-agents",
+   "id": "official/autonomous-ai-agents/opencode",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "openhands",
+   "kategori": "autonomous-ai-agents",
+   "id": "official/autonomous-ai-agents/openhands",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "evm",
+   "kategori": "blockchain",
+   "id": "official/blockchain/evm",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "hyperliquid",
+   "kategori": "blockchain",
+   "id": "official/blockchain/hyperliquid",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "solana",
+   "kategori": "blockchain",
+   "id": "official/blockchain/solana",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "one-three-one-rule",
+   "kategori": "communication",
+   "id": "official/communication/one-three-one-rule",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "ai-presenter-video",
+   "kategori": "creative",
+   "id": "official/creative/ai-presenter-video",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "anatomy",
+   "kategori": "creative",
+   "id": "official/creative/anatomy",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — symlink di examples/arcade-cabinet",
+   "sebab_asli": "symlink di examples/arcade-cabinet",
+   "temuan_upstream": [
+    "symlink di examples/arcade-cabinet"
+   ]
+  },
+  {
+   "nama": "archify",
+   "kategori": "creative",
+   "id": "official/creative/archify",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "ascii-art",
+   "kategori": "creative",
+   "id": "official/creative/ascii-art",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "auteur",
+   "kategori": "creative",
+   "id": "official/creative/auteur",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "baoyu-article-illustrator",
+   "kategori": "creative",
+   "id": "official/creative/baoyu-article-illustrator",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "baoyu-comic",
+   "kategori": "creative",
+   "id": "official/creative/baoyu-comic",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "brag",
+   "kategori": "creative",
+   "id": "official/creative/brag",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk references/format.md yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk references/format.md yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk references/format.md yang tidak ada"
+   ]
+  },
+  {
+   "nama": "brag-slim",
+   "kategori": "creative",
+   "id": "official/creative/brag-slim",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "comfyui",
+   "kategori": "creative",
+   "id": "official/creative/comfyui",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "concept-diagrams",
+   "kategori": "creative",
+   "id": "official/creative/concept-diagrams",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "creative-ideation",
+   "kategori": "creative",
+   "id": "official/creative/creative-ideation",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — symlink di references/methods",
+   "sebab_asli": "symlink di references/methods",
+   "temuan_upstream": [
+    "symlink di references/methods"
+   ]
+  },
+  {
+   "nama": "design-md",
+   "kategori": "creative",
+   "id": "official/creative/design-md",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "draw-your-font",
+   "kategori": "creative",
+   "id": "official/creative/draw-your-font",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "dream-loop",
+   "kategori": "creative",
+   "id": "official/creative/dream-loop",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "excalidraw",
+   "kategori": "creative",
+   "id": "official/creative/excalidraw",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "heartmula",
+   "kategori": "creative",
+   "id": "official/creative/heartmula",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "hyperframes",
+   "kategori": "creative",
+   "id": "official/creative/hyperframes",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "impeccable",
+   "kategori": "creative",
+   "id": "official/creative/impeccable",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "ip-as-logo",
+   "kategori": "creative",
+   "id": "official/creative/ip-as-logo",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "kanban-video-orchestrator",
+   "kategori": "creative",
+   "id": "official/creative/kanban-video-orchestrator",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "meme-generation",
+   "kategori": "creative",
+   "id": "official/creative/meme-generation",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk scripts/.cache yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk scripts/.cache yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk scripts/.cache yang tidak ada"
+   ]
+  },
+  {
+   "nama": "mono-color",
+   "kategori": "creative",
+   "id": "official/creative/mono-color",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "pixel-art",
+   "kategori": "creative",
+   "id": "official/creative/pixel-art",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "pretext",
+   "kategori": "creative",
+   "id": "official/creative/pretext",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "simple-english",
+   "kategori": "creative",
+   "id": "official/creative/simple-english",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "sketch",
+   "kategori": "creative",
+   "id": "official/creative/sketch",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "social-media-content-calendar",
+   "kategori": "creative",
+   "id": "official/creative/social-media-content-calendar",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "system-atlas",
+   "kategori": "creative",
+   "id": "official/creative/system-atlas",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "tldraw-offline",
+   "kategori": "creative",
+   "id": "official/creative/tldraw-offline",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "unreal-mcp",
+   "kategori": "creative",
+   "id": "official/creative/unreal-mcp",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "jupyter-notebook",
+   "kategori": "data-science",
+   "id": "official/data-science/jupyter-notebook",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "actual-setup",
+   "kategori": "devops",
+   "id": "official/devops/actual-setup",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "docker-management",
+   "kategori": "devops",
+   "id": "official/devops/docker-management",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "hermes-s6-container-supervision",
+   "kategori": "devops",
+   "id": "official/devops/hermes-s6-container-supervision",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk scripts/run_tests.sh yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk scripts/run_tests.sh yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk scripts/run_tests.sh yang tidak ada"
+   ]
+  },
+  {
+   "nama": "inference-sh-cli",
+   "kategori": "devops",
+   "id": "official/devops/inference-sh-cli",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "pinggy-tunnel",
+   "kategori": "devops",
+   "id": "official/devops/pinggy-tunnel",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "setup-wizard-generator",
+   "kategori": "devops",
+   "id": "official/devops/setup-wizard-generator",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "watchers",
+   "kategori": "devops",
+   "id": "official/devops/watchers",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "adversarial-ux-test",
+   "kategori": "dogfood",
+   "id": "official/dogfood/adversarial-ux-test",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "agentmail",
+   "kategori": "email",
+   "id": "official/email/agentmail",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "3-statement-model",
+   "kategori": "finance",
+   "id": "official/finance/3-statement-model",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk references/native-mcp.md yang tidak ada"
+   ]
+  },
+  {
+   "nama": "comps-analysis",
+   "kategori": "finance",
+   "id": "official/finance/comps-analysis",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk examples/comps_example.xlsx yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk examples/comps_example.xlsx yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk examples/comps_example.xlsx yang tidak ada"
+   ]
+  },
+  {
+   "nama": "dcf-model",
+   "kategori": "finance",
+   "id": "official/finance/dcf-model",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk references/native-mcp.md yang tidak ada"
+   ]
+  },
+  {
+   "nama": "excel-author",
+   "kategori": "finance",
+   "id": "official/finance/excel-author",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "lbo-model",
+   "kategori": "finance",
+   "id": "official/finance/lbo-model",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk examples/LBO_Model.xlsx yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk examples/LBO_Model.xlsx yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk examples/LBO_Model.xlsx yang tidak ada"
+   ]
+  },
+  {
+   "nama": "merger-model",
+   "kategori": "finance",
+   "id": "official/finance/merger-model",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk references/native-mcp.md yang tidak ada"
+   ]
+  },
+  {
+   "nama": "polymarket",
+   "kategori": "finance",
+   "id": "official/finance/polymarket",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "pptx-author",
+   "kategori": "finance",
+   "id": "official/finance/pptx-author",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "stocks",
+   "kategori": "finance",
+   "id": "official/finance/stocks",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "minecraft-modpack-server",
+   "kategori": "gaming",
+   "id": "official/gaming/minecraft-modpack-server",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "pokemon-player",
+   "kategori": "gaming",
+   "id": "official/gaming/pokemon-player",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "fitness-nutrition",
+   "kategori": "health",
+   "id": "official/health/fitness-nutrition",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "neuroskill-bci",
+   "kategori": "health",
+   "id": "official/health/neuroskill-bci",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "fastmcp",
+   "kategori": "mcp",
+   "id": "official/mcp/fastmcp",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk references/native-mcp.md yang tidak ada"
+   ]
+  },
+  {
+   "nama": "mcp-oauth-remote-gateway",
+   "kategori": "mcp",
+   "id": "official/mcp/mcp-oauth-remote-gateway",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk references/native-mcp.md yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk references/native-mcp.md yang tidak ada"
+   ]
+  },
+  {
+   "nama": "mcporter",
+   "kategori": "mcp",
+   "id": "official/mcp/mcporter",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "gif-search",
+   "kategori": "media",
+   "id": "official/media/gif-search",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "songsee",
+   "kategori": "media",
+   "id": "official/media/songsee",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "accelerate",
+   "kategori": "mlops",
+   "id": "official/mlops/accelerate",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "chroma",
+   "kategori": "mlops",
+   "id": "official/mlops/chroma",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "evaluating-llms-harness",
+   "kategori": "mlops",
+   "id": "official/mlops/evaluation/evaluating-llms-harness",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "faiss",
+   "kategori": "mlops",
+   "id": "official/mlops/faiss",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "flash-attention",
+   "kategori": "mlops",
+   "id": "official/mlops/flash-attention",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "llama-cpp",
+   "kategori": "mlops",
+   "id": "official/mlops/inference/llama-cpp",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "serving-llms-vllm",
+   "kategori": "mlops",
+   "id": "official/mlops/inference/serving-llms-vllm",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "lambda-labs",
+   "kategori": "mlops",
+   "id": "official/mlops/lambda-labs",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "modal",
+   "kategori": "mlops",
+   "id": "official/mlops/modal",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "segment-anything-model",
+   "kategori": "mlops",
+   "id": "official/mlops/models/segment-anything-model",
+   "keadaan": "cadangan",
+   "pesan": "dipasang lewat curl — install Hermes gagal (Could not fetch) padahal berkas ada di repo",
+   "sebab_asli": "install Hermes gagal (Could not fetch) padahal berkas ada di repo",
+   "temuan_upstream": [
+    "install Hermes gagal (Could not fetch) padahal berkas ada di repo"
+   ]
+  },
+  {
+   "nama": "nemo-curator",
+   "kategori": "mlops",
+   "id": "official/mlops/nemo-curator",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "obliteratus",
+   "kategori": "mlops",
+   "id": "official/mlops/obliteratus",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "peft",
+   "kategori": "mlops",
+   "id": "official/mlops/peft",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "pytorch-fsdp",
+   "kategori": "mlops",
+   "id": "official/mlops/pytorch-fsdp",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "pytorch-lightning",
+   "kategori": "mlops",
+   "id": "official/mlops/pytorch-lightning",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "dspy",
+   "kategori": "mlops",
+   "id": "official/mlops/research/dspy",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "saelens",
+   "kategori": "mlops",
+   "id": "official/mlops/saelens",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "simpo",
+   "kategori": "mlops",
+   "id": "official/mlops/simpo",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk scripts/run_simpo.py yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk scripts/run_simpo.py yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk scripts/run_simpo.py yang tidak ada"
+   ]
+  },
+  {
+   "nama": "slime",
+   "kategori": "mlops",
+   "id": "official/mlops/slime",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk examples/search-r1 yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk examples/search-r1 yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk examples/search-r1 yang tidak ada"
+   ]
+  },
+  {
+   "nama": "tensorrt-llm",
+   "kategori": "mlops",
+   "id": "official/mlops/tensorrt-llm",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "torchtitan",
+   "kategori": "mlops",
+   "id": "official/mlops/torchtitan",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk scripts/download_hf_assets.py yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk scripts/download_hf_assets.py yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk scripts/download_hf_assets.py yang tidak ada"
+   ]
+  },
+  {
+   "nama": "axolotl",
+   "kategori": "mlops",
+   "id": "official/mlops/training/axolotl",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "unsloth",
+   "kategori": "mlops",
+   "id": "official/mlops/training/unsloth",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "stripe-link-cli",
+   "kategori": "payments",
+   "id": "official/payments/stripe-link-cli",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "stripe-projects",
+   "kategori": "payments",
+   "id": "official/payments/stripe-projects",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "box",
+   "kategori": "productivity",
+   "id": "official/productivity/box",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "canvas",
+   "kategori": "productivity",
+   "id": "official/productivity/canvas",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "decision-questionnaire",
+   "kategori": "productivity",
+   "id": "official/productivity/decision-questionnaire",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "google-workspace",
+   "kategori": "productivity",
+   "id": "official/productivity/google-workspace",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "here-now",
+   "kategori": "productivity",
+   "id": "official/productivity/here-now",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "live-dashboard",
+   "kategori": "productivity",
+   "id": "official/productivity/live-dashboard",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "memento-flashcards",
+   "kategori": "productivity",
+   "id": "official/productivity/memento-flashcards",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk scripts/run_tests.sh yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk scripts/run_tests.sh yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk scripts/run_tests.sh yang tidak ada"
+   ]
+  },
+  {
+   "nama": "property-listings",
+   "kategori": "productivity",
+   "id": "official/productivity/property-listings",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "shop",
+   "kategori": "productivity",
+   "id": "official/productivity/shop",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "siyuan",
+   "kategori": "productivity",
+   "id": "official/productivity/siyuan",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "telephony",
+   "kategori": "productivity",
+   "id": "official/productivity/telephony",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "bioinformatics",
+   "kategori": "research",
+   "id": "official/research/bioinformatics",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "blogwatcher",
+   "kategori": "research",
+   "id": "official/research/blogwatcher",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk scripts/feed.py yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk scripts/feed.py yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk scripts/feed.py yang tidak ada"
+   ]
+  },
+  {
+   "nama": "darwinian-evolver",
+   "kategori": "research",
+   "id": "official/research/darwinian-evolver",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "domain-intel",
+   "kategori": "research",
+   "id": "official/research/domain-intel",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "drug-discovery",
+   "kategori": "research",
+   "id": "official/research/drug-discovery",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "gitnexus-explorer",
+   "kategori": "research",
+   "id": "official/research/gitnexus-explorer",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "llm-wiki",
+   "kategori": "research",
+   "id": "official/research/llm-wiki",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "osint-investigation",
+   "kategori": "research",
+   "id": "official/research/osint-investigation",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "parallel-cli",
+   "kategori": "research",
+   "id": "official/research/parallel-cli",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "qmd",
+   "kategori": "research",
+   "id": "official/research/qmd",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "research-paper-writing",
+   "kategori": "research",
+   "id": "official/research/research-paper-writing",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk berkas pendukung yang tidak ada"
+   ]
+  },
+  {
+   "nama": "rss-feeds",
+   "kategori": "research",
+   "id": "official/research/rss-feeds",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "scrapling",
+   "kategori": "research",
+   "id": "official/research/scrapling",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "1password",
+   "kategori": "security",
+   "id": "official/security/1password",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "godmode",
+   "kategori": "security",
+   "id": "official/security/godmode",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "oss-forensics",
+   "kategori": "security",
+   "id": "official/security/oss-forensics",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "sherlock",
+   "kategori": "security",
+   "id": "official/security/sherlock",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "unbroker",
+   "kategori": "security",
+   "id": "official/security/unbroker",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk berkas pendukung yang tidak ada"
+   ]
+  },
+  {
+   "nama": "web-pentest",
+   "kategori": "security",
+   "id": "official/security/web-pentest",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "openhue",
+   "kategori": "smart-home",
+   "id": "official/smart-home/openhue",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "reddit-reading",
+   "kategori": "social-media",
+   "id": "official/social-media/reddit-reading",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "ast-grep",
+   "kategori": "software-development",
+   "id": "official/software-development/ast-grep",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "code-wiki",
+   "kategori": "software-development",
+   "id": "official/software-development/code-wiki",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "grill-me",
+   "kategori": "software-development",
+   "id": "official/software-development/grill-me",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "hermes-agent-skill-authoring",
+   "kategori": "software-development",
+   "id": "official/software-development/hermes-agent-skill-authoring",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk berkas pendukung yang tidak ada"
+   ]
+  },
+  {
+   "nama": "inspecting-hermes-desktop-dom",
+   "kategori": "software-development",
+   "id": "official/software-development/inspecting-hermes-desktop-dom",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk berkas pendukung yang tidak ada"
+   ]
+  },
+  {
+   "nama": "node-inspect-debugger",
+   "kategori": "software-development",
+   "id": "official/software-development/node-inspect-debugger",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "pr-lens",
+   "kategori": "software-development",
+   "id": "official/software-development/pr-lens",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "python-debugpy",
+   "kategori": "software-development",
+   "id": "official/software-development/python-debugpy",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk berkas pendukung yang tidak ada"
+   ]
+  },
+  {
+   "nama": "rest-graphql-debug",
+   "kategori": "software-development",
+   "id": "official/software-development/rest-graphql-debug",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "subagent-driven-development",
+   "kategori": "software-development",
+   "id": "official/software-development/subagent-driven-development",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "cloudflare-temporary-deploy",
+   "kategori": "web-development",
+   "id": "official/web-development/cloudflare-temporary-deploy",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "har-derived-api-client",
+   "kategori": "web-development",
+   "id": "official/web-development/har-derived-api-client",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "page-agent",
+   "kategori": "web-development",
+   "id": "official/web-development/page-agent",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "publish-site",
+   "kategori": "web-development",
+   "id": "official/web-development/publish-site",
+   "keadaan": "terpasang",
+   "pesan": "SKILL.md ada di folder skill Hermes"
+  },
+  {
+   "nama": "scrollcraft",
+   "kategori": "web-development",
+   "id": "official/web-development/scrollcraft",
+   "keadaan": "manual",
+   "pesan": "dipasang manual — SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "sebab_asli": "SKILL.md menunjuk berkas pendukung yang tidak ada",
+   "temuan_upstream": [
+    "SKILL.md menunjuk berkas pendukung yang tidak ada"
+   ]
+  }
+ ]
+}

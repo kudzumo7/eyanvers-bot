@@ -45,8 +45,11 @@ const GATE = [
   ['mabar',              'uji-mabar.js', 90],
   ['katalog resmi',      'cek-katalog-resmi.js', 120],
   ['katalog plugin',     'plugin-hermes.js', 120, ['--periksa']],
+  ['berkas deploy',      'cek-deploy.js', 60],
   /* sampel cepat supaya gate tetap ~3 menit; 142 id penuh (±9 menit) saat --penuh */
   ['id skill (hermes)',  'cek-id-skill.js', 300, ['--contoh', '16']],
+  /* uji pasang nyata, satu kategori saja supaya gate tetap cepat */
+  ['pasang skill (devops)', 'uji-pasang-skill.js', 420, ['--kategori', 'devops', '--lanjut']],
 ];
 if (PENUH) {
   GATE.push(['id skill penuh', 'cek-id-skill.js', 1200, []]);
@@ -62,6 +65,7 @@ const POLA = [
   /HASIL: (\d+) perbedaan/i,
   /(\d+) id diperiksa · (\d+) tidak dikenali/i,
   /plugin lokal (\d+) · plugin di Hermes (\d+) · hilang (\d+)/i,
+  /HASIL: diuji (\d+) · terpasang (\d+) · sudah (\d+) · cadangan (\d+) · GAGAL (\d+)/i,
 ];
 
 function bacaAngka(keluaran) {
@@ -71,6 +75,7 @@ function bacaAngka(keluaran) {
     if (pola.source.includes('TOTAL FITUR')) return { utama: Number(m[1]), gagal: 0, label: `${m[1]} fitur` };
     if (pola.source.includes('mati')) return { utama: Number(m[1]), gagal: Number(m[1]) + Number(m[2]), label: `${m[1]} mati / ${m[2]} rusak` };
     if (pola.source.includes('SAMA dengan')) return { utama: 1, gagal: 0, label: 'sama dengan dokumentasi resmi' };
+    if (pola.source.includes('HASIL: diuji')) return { utama: Number(m[1]), gagal: Number(m[5]), label: `${m[1]} skill · ${m[5]} gagal` };
     if (pola.source.includes('plugin lokal')) return { utama: Number(m[1]), gagal: Number(m[3]), label: `${m[1]} plugin · ${m[3]} hilang` };
     if (pola.source.includes('id diperiksa')) return { utama: Number(m[1]), gagal: Number(m[2]), label: `${m[1]} id · ${m[2]} salah` };
     if (pola.source.includes('perbedaan')) return { utama: 0, gagal: Number(m[1]), label: `${m[1]} perbedaan` };

@@ -371,3 +371,55 @@ hermes skills reset <nama> --restore  # kembalikan skill bundled
   (50 temuan: sudo, ssh, git config) — bundled tak perlu dipasang manual.
 - Versi Hermes baru (v1.1.0+) menolak sumber skills.sh & ClawHub; versi lama
   (0.19.0 dari pip) masih bisa, jadi **wajib** pakai id `official/...`.
+
+---
+
+## 6. Skill yang ditolak `hermes install` (masalah isi di repo resmi)
+
+Hasil uji pasang 10 Des 2026: **23 skill diuji**, 0 terpasang lewat Hermes, 0 sudah ada, 0 lewat cadangan curl, **23 ditolak**.
+
+Alasan penolakan **bukan id yang salah** (semua 142 id dikenali `inspect`). Hermes sendiri yang menolak karena isi bundelnya:
+
+| Skill | Sebab | Bukti dari Hermes |
+|---|---|---|
+| `official/creative/anatomy` | bundel ditolak: berisi symlink/berkas non-reguler | Rejected non-regular file in skill bundle: optional-skills/creative/anatomy/examples/arcad |
+| `official/creative/brag` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: skills/brag/references/format.md |
+| `official/creative/creative-ideation` | bundel ditolak: berisi symlink/berkas non-reguler | Rejected non-regular file in skill bundle: optional-skills/creative/creative-ideation/refe |
+| `official/creative/meme-generation` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/creative/meme-generation/scripts |
+| `official/devops/hermes-s6-container-supervision` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/devops/hermes-s6-container-super |
+| `official/finance/3-statement-model` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/finance/3-statement-model/refere |
+| `official/finance/comps-analysis` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/finance/comps-analysis/examples/ |
+| `official/finance/dcf-model` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/finance/dcf-model/references/nat |
+| `official/finance/lbo-model` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/finance/lbo-model/examples/LBO_M |
+| `official/finance/merger-model` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/finance/merger-model/references/ |
+| `official/mcp/fastmcp` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/mcp/fastmcp/references/native-mc |
+| `official/mcp/mcp-oauth-remote-gateway` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/mcp/mcp-oauth-remote-gateway/ref |
+| `official/mlops/simpo` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/mlops/simpo/scripts/run_simpo.py |
+| `official/mlops/slime` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/mlops/slime/examples/search-r1 |
+| `official/mlops/torchtitan` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/mlops/torchtitan/scripts/downloa |
+| `official/productivity/memento-flashcards` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/productivity/memento-flashcards/ |
+| `official/research/blogwatcher` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/research/blogwatcher/scripts/fee |
+| `official/research/research-paper-writing` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/research/research-paper-writing/ |
+| `official/security/unbroker` | bundel ditolak: berisi symlink/berkas non-reguler | Rejected non-regular file in skill bundle: optional-skills/security/unbroker/references/br |
+| `official/software-development/hermes-agent-skill-authoring` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/software-development/hermes-agen |
+| `official/software-development/inspecting-hermes-desktop-dom` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/software-development/inspecting- |
+| `official/software-development/python-debugpy` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/software-development/python-debu |
+| `official/web-development/scrollcraft` | SKILL.md menunjuk berkas pendukung yang tidak ada di repo | Referenced skill support file is missing: optional-skills/web-development/scrollcraft/asse |
+
+Dua jenis masalah di atas semuanya berasal dari repo resmi:
+- **symlink** di dalam folder skill → Hermes menolak "non-regular file"
+  (`creative/anatomy`, `creative/creative-ideation`).
+- **SKILL.md menyebut berkas yang tidak ada** di repo, mis. `references/native-mcp.md`,
+  `scripts/run_tests.sh`, `examples/*.xlsx` → Hermes menolak seluruh bundel.
+
+### Cadangan yang sudah diuji berhasil
+
+```bash
+node tools/pasang-manual-skill.js official/finance/dcf-model   # satu skill
+node tools/pasang-manual-skill.js --gagal                      # semua yang gagal
+node tools/pasang-manual-skill.js --gagal --kering             # lihat rencana saja
+```
+
+Alat ini mengunduh SKILL.md + berkas yang benar-benar ada lewat GitHub API (symlink dilewati, berkas >3 MB dilewati), menaruhnya di `$HERMES_HOME/skills/<kategori>/<nama>/`, lalu memastikan `hermes skills list` mengenali skill itu (sumber: `local`).
+
+Hasil akhir di sandbox: **142 berkas SKILL.md terpasang**, Hermes membaca **141 enabled** (118 hub + 23 local). Satu skill — `devops/hermes-s6-container-supervision` — memang **tidak berlaku di luar image Docker Hermes** karena `environments: [s6]`, jadi tidak didaftarkan. Itu perilaku Hermes yang benar, bukan kegagalan.

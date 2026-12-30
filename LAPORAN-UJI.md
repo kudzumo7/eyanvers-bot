@@ -25,7 +25,7 @@ Hasil uji pemasangan nyata:
 waktu masing-masing, membaca angka ringkasannya, dan gagal kalau ada yang tidak lulus:
 
 ```
-LULUS 25 · GAGAL 0 · DILEWATI 0 · total 25 skrip   (±2 menit)
+LULUS 27 · GAGAL 0 · DILEWATI 0 · total 27 skrip   (±2 menit)
 ```
 
 Di gate cepat, `cek:id-skill` memeriksa **sampel 24 id** (78 dtk). Pemeriksaan
@@ -34,7 +34,7 @@ lewat `npm run uji:semua -- --penuh`.
 
 | Perintah | Hasil |
 |---|---|
-| `npm run uji:pack` (`uji-hermes-pack`) | **80 lulus · 0 gagal** |
+| `npm run uji:pack` (`uji-hermes-pack`) | **99 lulus · 0 gagal** |
 | `uji-hermes` | 60 · 0 |
 | `uji-migrasi-hermes` | 38 · 0 |
 | `cek-kode-bersih` | 53 · 0 |
@@ -51,7 +51,7 @@ lewat `npm run uji:semua -- --penuh`.
 | `uji-menu-kartu` / `uji-mabar` | 33 · 0 / 23 · 0 |
 | `npm run cek:katalog` | **SAMA dengan dokumentasi resmi** (43 bundled / 142 opsional) |
 | `npm run cek:id-skill` (penuh) | **142 id diperiksa · 0 tidak dikenali** (exit 0) |
-| `npm run uji:semua` | **LULUS 24 · GAGAL 0 · DILEWATI 0** (24 skrip, ±2 menit) |
+| `npm run uji:semua` | **LULUS 27 · GAGAL 0 · DILEWATI 0** (27 skrip, ±2 menit) |
 
 Kalau `hermes` tidak ada di PATH, `cek:id-skill` menulis **DILEWATI** dengan jelas
 (alatnya tidak mengaku lulus). Status itu dihitung terpisah di tabel gate.
@@ -206,3 +206,80 @@ diaktifkan. Diuji: kunci tiruan **tidak pernah dicetak utuh** (hanya 6 karakter)
 - Manfaat edu yang butuh akun (Azure, Heroku, Tavily, NVIDIA) **belum diuji
   pemakaiannya** — hanya nama kunci & plugin-nya yang sudah diverifikasi.
 - `segment-anything-model` tetap gagal `install` di sisi Hermes (pakai cara manual).
+
+## 6. Putaran 4 — "lakukan semuanya": uji pasang 142 skill, deploy, langkah edu
+
+### a. Uji pasang SELURUH 142 skill resmi (bukan sampel lagi)
+
+`node tools/uji-pasang-skill.js --lanjut --cadangan` dijalankan sampai selesai
+(±35 menit, 142 skill). Hasil:
+
+| Keadaan | Jumlah | Keterangan |
+|---|---|---|
+| terpasang lewat `hermes skills install` | **118** | normal |
+| dipasang manual (`tools/pasang-manual-skill.js`) | **23** | ditolak Hermes karena isi repo resmi |
+| lewat perintah cadangan (curl) | **1** | `mlops/models/segment-anything-model` |
+| gagal | **0** | – |
+
+Hermes membaca **141 enabled** (118 hub-installed + 23 local). Satu skill
+(`devops/hermes-s6-container-supervision`) ada di disk tapi **tidak didaftarkan**
+karena `environments: [s6]` — memang hanya untuk image Docker Hermes. Itu perilaku
+benar, bukan kegagalan.
+
+### b. Kenapa 23 skill ditolak — bukan karena id salah
+
+Didiagnosa dengan modul Hermes sendiri (`tools/diagnosa-skill-gagal.py`), bukan
+menebak dari pesan CLI yang cuma bilang *"Could not fetch … from any source"*:
+
+| Sebab | Contoh | Bukti dari Hermes |
+|---|---|---|
+| bundel berisi **symlink** | `creative/anatomy`, `creative/creative-ideation` | `Rejected non-regular file in skill bundle: …/examples/arcade-cabinet` |
+| **SKILL.md menunjuk berkas yang tidak ada** di repo | `finance/dcf-model`, `mcp/fastmcp`, `research/blogwatcher`, `mlops/simpo`, `productivity/memento-flashcards`, 18 lainnya | `Referenced skill support file is missing: …/references/native-mcp.md` |
+| isi ada tapi `install` tetap gagal | `mlops/models/segment-anything-model` | `Could not fetch …` (3× dicoba, id resmi & URL GitHub) |
+
+Alasan-alasan ini **dari log internal Hermes**, jadi bukan dugaan saya.
+
+### c. Deploy Heroku siap (belum di-deploy, butuh akun)
+
+Berkas baru: `Procfile` (`worker: node index.js`), `Aptfile` (imagemagick + font
+untuk stiker), `app.json` (2 buildpack, formation worker `mini`, env wajib),
+`.slugignore`, dan `HEROKU.md`.
+
+`npm run cek:deploy` → **23 lulus · 0 gagal** (memeriksa Procfile, urutan
+buildpack, font di Aptfile, engines node, slugignore tidak membuang folder runtime).
+
+Jujur: Heroku **tidak menyimpan sesi WA** (filesystem sementara, dyno restart
+≥1×/hari) — sudah ditulis di `HEROKU.md` beserta alternatif ber-volume.
+
+### d. Langkah klaim akun edu
+
+`hermes-pack/EDU-LANGKAH.md` — 11 langkah berurutan (verifikasi → Copilot Student →
+NVIDIA NIM → Tavily → Azure → Heroku → domain → 1Password → MongoDB opsional →
+cek akhir), tiap langkah ada perintah verifikasinya dan jebakannya.
+
+### e. Rencana B kalau kena limit / layanan hilang
+
+`hermes-pack/ALTERNATIF.md` — cadangan berlapis untuk model (NVIDIA → Gemini →
+OpenRouter `:free` → Groq via `custom-provider` → Ollama lokal), hosting
+(Heroku → Oracle Always Free → Railway → Termux HP), domain (Cloudflare Tunnel /
+DuckDNS), pencarian, database. Termasuk `hermes fallback add` untuk rantai otomatis.
+
+Koreksi panduan lama yang masih beredar: **Koyeb free tier sudah tidak ada** untuk
+akun baru, dan platform serverless (Workers/Vercel) **tidak cocok** untuk bot
+WhatsApp.
+
+### f. Masih belum beres
+- Deploy ke Heroku **belum dijalankan** (butuh akun + kartu untuk verifikasi).
+- Manfaat edu yang butuh akun (Azure, Tavily, NVIDIA) belum diuji pemakaian nyata.
+- `devops/hermes-s6-container-supervision` tidak akan pernah aktif di luar Docker.
+
+### g. Alat uji pasang: bisa diulang & tidak menimpa data
+- `npm run uji:pasang` — uji pasang semua skill; `--ulang-gagal` mengulang hanya
+  yang gagal; `--kategori <kat>` untuk sebagian (dan **tidak** menimpa rekap penuh).
+- `npm run rekap:pasang` — bangun ulang `hasil-pasang-skill.json` dari keadaan nyata
+  folder skill (dipakai kalau ragu angkanya).
+- `tools/diagnosa-skill-gagal.py` — menangkap alasan asli dari log internal Hermes.
+- `tools/pasang-manual-skill.js` — cadangan pasang manual (symlink dilewati).
+
+Gate sekarang **27 skrip · LULUS 27 · GAGAL 0**, termasuk uji pasang nyata satu
+kategori (`devops`, 7 skill) supaya kalau ada regresi pemasangan langsung ketahuan.

@@ -341,6 +341,57 @@ const semua = kat.semuaSkill(katalog);
   } catch (e) { keluaran = String(e.stdout || ''); }
   cek('alat edu tidak membocorkan nilai kunci', !/RAHASIA-JANGAN-CETAK/.test(keluaran));
   cek('alat edu melaporkan kunci yang ada', /NVIDIA_API_KEY\s+ADA/.test(keluaran));
+
+  const langkah = fs.readFileSync(path.join(kat.AKAR_PACK, 'EDU-LANGKAH.md'), 'utf8');
+  cek('panduan langkah edu ada', langkah.length > 3000);
+  cek('langkah edu urut bernomor 0-10',
+    ['Langkah 0', 'Langkah 1', 'Langkah 3', 'Langkah 6', 'Langkah 10'].every((t) => langkah.includes(t)));
+  cek('langkah edu menyebut perintah verifikasi yang ada di repo',
+    ['npm run cek:edu', 'npm run cek:deploy', 'npm run uji:semua'].every((c) => langkah.includes(c)));
+  cek('langkah edu jujur soal MongoDB belum dipakai kode',
+    /belum punya kode penyimpanan sesi ke MongoDB/.test(langkah));
+  cek('langkah edu menautkan HEROKU.md dan AKUN-EDU.md',
+    /HEROKU\.md/.test(langkah) && /AKUN-EDU\.md/.test(langkah));
+
+  const alt = fs.readFileSync(path.join(kat.AKAR_PACK, 'ALTERNATIF.md'), 'utf8');
+  cek('panduan alternatif ada dan cukup isi', alt.length > 3000);
+  cek('alternatif mencakup model, hosting, domain, pencarian, database',
+    ['Model AI', 'Hosting bot', 'PUBLIC_URL', 'Pencarian web', 'Database'].every((t) => alt.includes(t)));
+  cek('alternatif memakai perintah fallback Hermes yang benar',
+    /hermes fallback add/.test(alt) && /hermes fallback list/.test(alt));
+  cek('alternatif memakai nama plugin yang ada di katalog',
+    ['nvidia-provider', 'gemini-provider', 'openrouter-provider', 'web-ddgs', 'web-searxng', 'web-tavily']
+      .every((n) => alt.includes(n)));
+  cek('alternatif jujur: Koyeb bukan gratis lagi & serverless tidak cocok WA',
+    /Koyeb/.test(alt) && /tidak cocok/i.test(alt));
+  cek('dokumen utama menautkan ALTERNATIF.md',
+    /ALTERNATIF\.md/.test(fs.readFileSync('PACK-HERMES.md', 'utf8')));
+}
+
+/* ---------------- 9. hasil uji pasang skill ---------------------------- */
+{
+  const jalurHasil = path.join(kat.AKAR_PACK, 'hasil-pasang-skill.json');
+  cek('hasil uji pasang skill tercatat', fs.existsSync(jalurHasil));
+  if (fs.existsSync(jalurHasil)) {
+    const h = JSON.parse(fs.readFileSync(jalurHasil, 'utf8'));
+    const jumlah = h.rincian.filter((r) => ['terpasang', 'manual', 'cadangan', 'gagal'].includes(r.keadaan)).length;
+    cek('jumlah keadaan cocok dengan yang diuji', jumlah === h.jumlah_diuji,
+      `${jumlah} vs ${h.jumlah_diuji}`);
+    cek('uji pasang mencakup semua skill opsional', h.jumlah_diuji === katalog.optional.length,
+      `${h.jumlah_diuji} vs ${katalog.optional.length}`);
+    const manual = h.rincian.filter((r) => r.keadaan === 'manual');
+    cek('skill yang dipasang manual punya sebab (bukan tebakan)',
+      manual.every((g) => g.sebab_asli && g.sebab_asli.length > 10),
+      manual.filter((g) => !g.sebab_asli).map((g) => g.nama).slice(0, 3).join(', '));
+    cek('sebab kegagalan menyebut masalah isi upstream, bukan id salah',
+      manual.every((g) => /symlink|berkas pendukung|tidak ada|menunjuk|Could not fetch|batas GitHub/.test(g.sebab_asli || '')),
+      manual.filter((g) => !/symlink|berkas pendukung|tidak ada|menunjuk|Could not fetch|batas GitHub/.test(g.sebab_asli || '')).map((g) => g.nama).slice(0, 3).join(', '));
+    cek('tidak ada skill yang berakhir gagal', h.rincian.every((r) => r.keadaan !== 'gagal'),
+      h.rincian.filter((r) => r.keadaan === 'gagal').map((r) => r.nama).join(', '));
+  }
+  cek('katalog dokumen menyebut cara pasang manual', /pasang-manual-skill/.test(
+    fs.readFileSync(path.join(kat.AKAR_PACK, 'KATALOG-RESMI.md'), 'utf8')));
+  cek('alat diagnosa memakai modul Hermes, bukan menebak', fs.existsSync(path.resolve(__dirname, 'diagnosa-skill-gagal.py')));
 }
 
 console.log('\n=================================================');

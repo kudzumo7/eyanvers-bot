@@ -148,7 +148,8 @@ Catatan lain dari uji nyata:
 Kalau punya akun GitHub Student (edu), ada manfaat yang lebih berguna daripada
 "gratis untuk semua": NVIDIA NIM, Azure $100/tahun, Tavily Student, Heroku 24 bulan,
 domain 1 tahun, 1Password 2 tahun, MongoDB $50. Rincian + perintah pasangnya:
-**`hermes-pack/AKUN-EDU.md`**. Cek kunci mana yang sudah terpasang:
+**`hermes-pack/AKUN-EDU.md`**, langkah klaimnya di `EDU-LANGKAH.md`, dan rencana
+cadangan kalau kena limit/diblokir di **`ALTERNATIF.md`**. Cek kunci mana yang sudah terpasang:
 
 ```bash
 node tools/cek-kunci-edu.js        # atau: npm run cek:edu

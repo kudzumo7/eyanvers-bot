@@ -1,0 +1,9 @@
+# Jangan kirim berkas yang tidak dipakai saat jalan (mengurangi ukuran slug)
+.git
+node_modules
+.npm
+*.md.log
+dokumen-lama
+ref-video
+uploads
+tools/uji-*.js

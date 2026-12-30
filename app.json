@@ -1,0 +1,28 @@
+{
+  "name": "Eyanvers Bot",
+  "description": "Bot WhatsApp (Baileys) + paket Hermes Agent: menu besar, game, sticker, dashboard.",
+  "repository": "https://github.com/kudzumo7/eyanvers-bot",
+  "logo": "https://raw.githubusercontent.com/kudzumo7/eyanvers-bot/main/assets/logo.png",
+  "keywords": ["whatsapp", "baileys", "bot", "hermes"],
+  "stack": "heroku-24",
+  "buildpacks": [
+    { "url": "heroku/nodejs" },
+    { "url": "https://github.com/heroku/heroku-buildpack-apt" }
+  ],
+  "formation": {
+    "worker": { "quantity": 1, "size": "mini" }
+  },
+  "env": {
+    "BOT_NAME": { "description": "Nama bot di menu", "value": "EYANVERS", "required": false },
+    "OWNER_NAME": { "description": "Nama pemilik", "value": "Eyan", "required": false },
+    "OWNER_NUMBER": { "description": "Nomor owner format 62xxx (tanpa + dan tanpa 0 depan)", "required": true },
+    "PAIRING_NUMBER": { "description": "Nomor WhatsApp yang akan menautkan bot, format 62xxx", "required": true },
+    "PREFIX": { "description": "Awalan perintah", "value": "'.,!,#,/'", "required": false },
+    "SESSION_DIR": { "description": "Folder sesi login. Di Heroku filesystem sementara — sesi hilang saat dyno restart.", "value": "/tmp/sesi", "required": false },
+    "PUBLIC_URL": { "description": "Alamat publik (domain edu) untuk dashboard & media", "required": false },
+    "CHANNEL_LINK": { "description": "Link saluran WhatsApp bot", "required": false }
+  },
+  "environments": {
+    "test": { "scripts": { "test": "npm run uji:kode" } }
+  }
+}

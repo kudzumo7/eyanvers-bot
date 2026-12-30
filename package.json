@@ -32,7 +32,10 @@
     "push": "node tools/push-aman.js",
     "plugin": "node tools/plugin-hermes.js",
     "cek:plugin": "node tools/plugin-hermes.js --periksa",
-    "cek:edu": "node tools/cek-kunci-edu.js"
+    "cek:edu": "node tools/cek-kunci-edu.js",
+    "cek:deploy": "node tools/cek-deploy.js",
+    "rekap:pasang": "node tools/rekap-pasang-skill.js",
+    "uji:pasang": "node tools/uji-pasang-skill.js"
   },
   "engines": {
     "node": ">=20.0.0"
