@@ -3,12 +3,10 @@
 Heroku cocok karena bot ini **worker** (tidak butuh domain untuk jalan) dan
 kredit edu menutup satu dyno kecil. Yang perlu Anda tahu lebih dulu:
 
-> ⚠️ **Sesi WhatsApp tidak bertahan di Heroku.** Filesystem dyno bersifat sementara
-> dan Heroku me-restart dyno **minimal sekali sehari**. Artinya bot akan minta
-> pairing ulang setiap hari. Kalau mau sesi awet, pakai host dengan volume
-> (Railway + volume `/data` — `config.js` sudah mendukung: kalau folder `/data`
-> ada, sesi disimpan di `/data/sessions`). Heroku tetap berguna untuk mencoba
-> tanpa biaya, atau untuk bot yang boleh pairing ulang.
+> ✅ **Sesi WhatsApp bisa permanen di Heroku.** Filesystem dyno memang sementara,
+> jadi isi `MONGODB_URI` — kredensial login disimpan di MongoDB dan bot tidak
+> minta pairing ulang saat dyno restart. Panduan: **`SESI-PERSISTEN.md`**.
+> Tanpa MongoDB, bot kembali ke folder `./sessions` dan pairing hilang tiap restart.
 
 ## Yang sudah disiapkan di repo
 
@@ -38,6 +36,8 @@ heroku buildpacks:add --index 2 https://github.com/heroku/heroku-buildpack-apt
 heroku config:set OWNER_NUMBER=62xxxxxxxxxx PAIRING_NUMBER=62xxxxxxxxxx
 heroku config:set BOT_NAME=EYANVERS OWNER_NAME=Eyan
 heroku config:set SESSION_DIR=/tmp/sesi
+# sesi permanen (disarankan):
+heroku config:set MONGODB_URI='mongodb+srv://...' MONGODB_DB=eyanvers
 # opsional kalau sudah punya domain edu:
 # heroku config:set PUBLIC_URL=https://eyanvers.xyz
 
@@ -66,7 +66,8 @@ sebaiknya langsung `mini`.
 
 ## Batasan yang harus Anda terima (jujur)
 
-1. **Sesi hilang** tiap restart → pairing ulang (lihat peringatan di atas).
+1. **Sesi hilang** kalau `MONGODB_URI` tidak diisi → pakai MongoDB (lihat atas).
+   Dengan `MONGODB_URI`, sesi bertahan walau dyno restart.
 2. **Slug besar**: repo ~34 MB aset; build pertama bisa 3–6 menit.
 3. **Tidak ada dashboard publik** kecuali `PUBLIC_URL` diisi dan `web/server.js`
    dijalankan sebagai dyno `web` (bisa, tapi makan dyno kedua; pakai domain edu

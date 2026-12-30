@@ -87,6 +87,16 @@ if (ada('nixpacks.toml')) {
   cek('nixpacks start command masuk akal', /cmd\s*=/.test(nix));
 }
 
+/* -------------------------- sesi persisten ------------------------------- */
+cek('paket mongodb terpasang', (() => { try { require.resolve('mongodb'); return true; } catch (_) { return false; } })());
+cek('config.js membaca MONGODB_URI', /MONGODB_URI/.test(baca('config.js')));
+cek('index.js memakai penyimpanan sesi (lib/sesi)',
+  /require\('\.\/lib\/sesi'\)/.test(baca('index.js')) && !/useMultiFileAuthState/.test(baca('index.js')));
+cek('app.json punya MONGODB_URI (opsional)',
+  !!app && !!app.env && !!app.env.MONGODB_URI && app.env.MONGODB_URI.required === false);
+cek('panduan sesi persisten ada', baca('SESI-PERSISTEN.md').length > 800);
+cek('panduan sesi menyebut risiko kredensial', /setara kendali penuh/i.test(baca('SESI-PERSISTEN.md')));
+
 /* ----------------------------- dokumentasi ------------------------------- */
 const dok = baca('HEROKU.md');
 cek('panduan Heroku ada', dok.length > 500);

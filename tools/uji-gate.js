@@ -46,6 +46,8 @@ const GATE = [
   ['katalog resmi',      'cek-katalog-resmi.js', 120],
   ['katalog plugin',     'plugin-hermes.js', 120, ['--periksa']],
   ['berkas deploy',      'cek-deploy.js', 60],
+  ['sesi persisten',     'uji-sesi-mongo.js', 120],
+  ['cek sesi',           'cek-sesi.js', 60],
   /* sampel cepat supaya gate tetap ~3 menit; 142 id penuh (±9 menit) saat --penuh */
   ['id skill (hermes)',  'cek-id-skill.js', 300, ['--contoh', '16']],
   /* uji pasang nyata, satu kategori saja supaya gate tetap cepat */

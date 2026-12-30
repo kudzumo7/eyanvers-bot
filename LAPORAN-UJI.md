@@ -25,7 +25,7 @@ Hasil uji pemasangan nyata:
 waktu masing-masing, membaca angka ringkasannya, dan gagal kalau ada yang tidak lulus:
 
 ```
-LULUS 27 · GAGAL 0 · DILEWATI 0 · total 27 skrip   (±2 menit)
+LULUS 29 · GAGAL 0 · DILEWATI 0 · total 29 skrip   (±2 menit)
 ```
 
 Di gate cepat, `cek:id-skill` memeriksa **sampel 24 id** (78 dtk). Pemeriksaan
@@ -283,3 +283,49 @@ WhatsApp.
 
 Gate sekarang **27 skrip · LULUS 27 · GAGAL 0**, termasuk uji pasang nyata satu
 kategori (`devops`, 7 skill) supaya kalau ada regresi pemasangan langsung ketahuan.
+
+## 7. Sesi WhatsApp permanen (tidak pairing ulang tiap restart)
+
+Masalah lama: Heroku me-restart dyno ≥1×/hari dan filesystem-nya sementara, jadi
+folder `./sessions` hilang dan bot minta pairing terus. Sekarang bot punya tiga
+mode penyimpanan yang dipilih otomatis:
+
+| Mode | Syarat | Sesi awet |
+|---|---|---|
+| `mongo` | `MONGODB_URI` diisi (paket `mongodb` terpasang) | ✅ walau server diganti |
+| `volume` | folder `/data` ada (Railway/Docker) | ✅ |
+| `berkas` | sisanya (`./sessions`) | ❌ hilang saat restart |
+
+`SESI_MODE=mongo|volume|berkas` memaksa pilihan. Kalau MongoDB tak terjangkau,
+bot **tidak mati** — kembali ke folder dengan peringatan.
+
+### Yang berubah
+- `lib/sesi-mongo.js` — penyimpanan kredensial Baileys di MongoDB
+  (`creds` + semua `keys`, lewat `BufferJSON` asli Baileys), dengan adapter
+  terpisah supaya bisa diuji tanpa jaringan.
+- `lib/sesi.js` — pemilih mode + `saveCreds`, `hapusSesi` (dipakai saat `loggedOut`).
+- `index.js` — memakai `siapkanSesi(cfg)` (tidak lagi memanggil
+  `useMultiFileAuthState` langsung); mencetak mode sesi saat start.
+- `config.js` — `MONGODB_URI`, `MONGODB_DB`, `MONGODB_TIMEOUT_MS`.
+- `tools/uji-sesi-mongo.js` (18 cek), `tools/cek-sesi.js` (uji sambungan nyata:
+  tulis→baca→hapus satu dokumen), `SESI-PERSISTEN.md`.
+
+### Bukti uji
+- `npm run uji:sesi` → **18 lulus · 0 gagal**. Memakai `BufferJSON` &
+  `initAuthCreds` **asli dari Baileys**, adapter memori (tanpa jaringan):
+  roundtrip creds (termasuk Buffer), `keys.get/set`, `null` menghapus kunci,
+  simulasi restart (state baru tetap melihat sesi lama), pemilih mode, mode folder
+  benar-benar menulis `creds.json`, dan Mongo gagal → jatuh ke folder tanpa crash.
+- Alat ujinya sendiri saya uji: satu assertion sengaja dirusak → **GAGAL 1**
+  terdeteksi (jadi bukan uji yang selalu hijau).
+- `npm run cek:sesi` tanpa URI → "mode BERKAS" + alasan; dengan URI palsu →
+  gagal rapi (`querySrv ENOTFOUND`), tidak crash.
+- Smoke test entry point: `node index.js` mencetak
+  `[SESI] sesi di folder /tmp/sesi-uji (sementara di hosting tanpa volume)`
+  tanpa error.
+
+### Masih belum beres
+- Sambungan ke MongoDB **sungguhan** belum diuji (butuh connection string Anda) —
+  itu tugas `npm run cek:sesi`, yang benar-benar menulis/membaca/menghapus dokumen.
+- Kunci sesi lama di folder tidak dimigrasi otomatis ke MongoDB; setelah mengisi
+  `MONGODB_URI`, bot butuh **satu kali** pairing baru, setelah itu permanen.

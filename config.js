@@ -10,6 +10,12 @@ const cfg = {
   pairingNumber: (process.env.PAIRING_NUMBER || '6283179900300').replace(/[^0-9]/g, ''),
   prefix: (process.env.PREFIX || '.,!,#,/').split(/[,\s]+/).map(p => p.trim()).filter(Boolean),
   sessionDir: process.env.SESSION_DIR || (require('fs').existsSync('/data') ? '/data/sessions' : './sessions'),
+  /* Sesi WhatsApp yang tahan restart (Heroku/Railway/VPS).
+     Kosongkan MONGODB_URI untuk memakai folder seperti biasa.
+     SESI_MODE=mongo|volume|berkas memaksa pilihan tertentu. */
+  mongoUri: process.env.MONGODB_URI || '',
+  mongoDb: process.env.MONGODB_DB || 'eyanvers',
+  mongoTimeout: Number(process.env.MONGODB_TIMEOUT_MS || 8000),
 
   ai: {
     /* ============ ARENA AI (gateway OpenAI-compatible) ============

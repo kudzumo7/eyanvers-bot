@@ -31,7 +31,7 @@ try {
    Login: PAIRING CODE (tanpa QR)
    ============================================================ */
 const {
-  makeWASocket, useMultiFileAuthState, DisconnectReason,
+  makeWASocket, DisconnectReason,
   fetchLatestBaileysVersion, makeCacheableSignalKeyStore, downloadMediaMessage, Browsers
 } = require('@whiskeysockets/baileys');
 const pino = require('pino');
@@ -114,12 +114,21 @@ function bannerConsole() {
 `);
 }
 
+const { siapkanSesi } = require('./lib/sesi');
+let sesiAktif = null;
+
 /* ---------------- KONEKSI ---------------- */
 async function startBot() {
   bannerConsole();
   pairingAt = 0; pairBusy = false; pairError = '';
   pairingCode = '';
-  const { state, saveCreds } = await useMultiFileAuthState(cfg.sessionDir);
+  /* Sesi persisten: MongoDB (kalau MONGODB_URI ada) atau folder (volume /data).
+     Lihat lib/sesi.js — urutan pilihan & alasan tiap mode. */
+  const sesi = await siapkanSesi(cfg);
+  sesiAktif = sesi;
+  const { state, saveCreds } = sesi;
+  console.log(`\x1b[36m[SESI]\x1b[0m ${sesi.keterangan}`);
+  for (const p of sesi.peringatan || []) console.log(`\x1b[33m[SESI]\x1b[0m ${p}`);
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: [2, 3000, 0] }));
 
   sock = makeWASocket({
@@ -219,7 +228,10 @@ async function startBot() {
         startBot();
       } else {
         console.log('[LOGGED OUT] Session dihapus, menyiapkan pairing baru...');
-        try { fs.rmSync(cfg.sessionDir, { recursive: true, force: true }); } catch (_) {}
+        try {
+          if (sesiAktif && typeof sesiAktif.hapusSesi === 'function') await sesiAktif.hapusSesi();
+          else fs.rmSync(cfg.sessionDir, { recursive: true, force: true });
+        } catch (_) {}
         pairingAt = 0;
         await sleep(3000);
         startBot();

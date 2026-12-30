@@ -35,7 +35,9 @@
     "cek:edu": "node tools/cek-kunci-edu.js",
     "cek:deploy": "node tools/cek-deploy.js",
     "rekap:pasang": "node tools/rekap-pasang-skill.js",
-    "uji:pasang": "node tools/uji-pasang-skill.js"
+    "uji:pasang": "node tools/uji-pasang-skill.js",
+    "cek:sesi": "node tools/cek-sesi.js",
+    "uji:sesi": "node tools/uji-sesi-mongo.js"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -47,6 +49,7 @@
     "dotenv": "^16.4.5",
     "ffmpeg-static": "^5.2.0",
     "jsqr": "^1.4.0",
+    "mongodb": "^6.22.0",
     "msedge-tts": "^2.1.1",
     "pino": "^9.5.0",
     "qrcode": "^1.5.4",
