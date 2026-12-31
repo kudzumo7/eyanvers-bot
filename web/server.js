@@ -191,6 +191,7 @@ function html(cfg, st) {
       <button class="btn-blue" onclick="pair()">⚡ Buat Kode Pairing</button>
       <a href="/pair" target="_blank" style="display:inline-block;margin-left:8px;font-size:13px;color:#0369a1;font-weight:600;text-decoration:none">🔗 Halaman pairing khusus HP →</a>
       <div class="kode" id="kodeBox"></div>
+      <button class="btn-gold" id="btnSalin" style="display:none" onclick="salinKode()">📋 Salin Kode</button>
       <div class="note">
         <b>⚠️ PENTING — kode hanya berlaku ±2 MENIT!</b><br>
         1️⃣ Klik <b>Buat Kode Pairing</b> (kode lama otomatis mati)<br>
@@ -254,6 +255,7 @@ function mulaiPantau() {
         clearInterval(pantauTimer);
         $('pairStatus').innerHTML = '🎉 <b>BERHASIL DITAUTKAN!</b> Bot EYANVERS aktif!';
         $('kodeBox').style.display = 'none';
+        $('btnSalin').style.display = 'none';
         toast('🎉 Bot berhasil ditautkan!');
         muat();
       } else {
@@ -262,10 +264,17 @@ function mulaiPantau() {
     } catch (e) {}
   }, 3000);
 }
+function salinKode() {
+  const kode = $('kodeBox').textContent.replace(/-/g, '');
+  const gagal = () => toast('Tidak bisa menyalin otomatis, ketik: ' + kode, false);
+  if (!navigator.clipboard) return gagal();
+  navigator.clipboard.writeText(kode).then(() => toast('📋 Kode disalin: ' + kode), gagal);
+}
 async function pair() {
   const number = $('pairNum').value.trim();
   if (!number) return toast('Isi nomor bot dulu!', false);
   $('kodeBox').style.display = 'none';
+  $('btnSalin').style.display = 'none';
   $('pairStatus').style.display = 'block';
   $('pairStatus').innerHTML = '⏳ Sedang membuat kode... jangan klik tombol lain.';
   toast('⏳ Membuat kode pairing...');
@@ -274,6 +283,7 @@ async function pair() {
   if (d.code) {
     $('kodeBox').textContent = d.code;
     $('kodeBox').style.display = 'block';
+    $('btnSalin').style.display = 'block';
     toast('✅ Kode siap! Masukkan SEGERA di WhatsApp');
     mulaiPantau();
   } else {
@@ -443,8 +453,9 @@ const server = http.createServer(async (req, res) => {
     req.on('end', async () => {
       try {
         const { number } = JSON.parse(body || '{}');
-        const num = String(number || '').replace(/[^0-9]/g, '');
-        if (num.length < 8) return json(res, 400, { ok: false, message: 'Nomor tidak valid' });
+        /* 08xx → 628xx: WhatsApp butuh kode negara, kalau tidak kodenya pasti ditolak HP */
+        const num = String(number || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
+        if (num.length < 10 || num.length > 15) return json(res, 400, { ok: false, message: 'Nomor tidak valid. Isi nomor WhatsApp bot, contoh format 628xxxxxxxxxx' });
         saveEnv({ PAIRING_NUMBER: num });
 
         /* PAIR_UJI=1 dipakai tools/uji-panel-pairing.js: kembalikan kode palsu
