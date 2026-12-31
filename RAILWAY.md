@@ -212,3 +212,33 @@ masuk hosting, API pairing dijaga token, dan `parseEnv()` tahan `.env` yang tida
 | **HP Android (Termux)** | gratis total | pakai skrip `hermes-pack/`, harus tetap menyala & ada internet |
 
 Langkah pendaftaran tiap layanan ada di `hermes-pack/ALTERNATIF.md`.
+
+
+---
+
+## Bot hidup tapi diam — cek dari luar (tanpa masuk dashboard)
+
+Jalankan dari komputermu, bukan dari server:
+
+```bash
+node tools/cek-jauh.js https://botmu.up.railway.app --token STATUS_TOKEN
+# atau: npm run cek:jauh -- https://botmu.up.railway.app
+```
+
+Yang dilaporkan: proses hidup atau tidak, WhatsApp sudah tersambung atau belum
+(beserta kode pairing yang sedang aktif), dan berapa model AI yang siap.
+
+Cara membaca hasilnya:
+
+| Hasil | Artinya | Tindakan |
+|---|---|---|
+| `PROSES: TIDAK MENJAWAB` | service mati / tidur (Railway Free mengistirahatkan service tanpa trafik) | buka dashboard → log; untuk 24 jam pakai paket Hobby |
+| `WHATSAPP: BELUM TERHUBUNG` | bot jalan tapi belum menautkan perangkat | buka `/pair` → "Minta kode" → tautkan dari WhatsApp nomor bot |
+| `AI: 0/15 model siap` | kunci API tidak masuk ke env hosting | isi `GROQ_API_KEY` (paling cepat), lalu redeploy |
+| Semua ✓ tapi tetap diam | bukan koneksi/AI | `.mati` pernah dikirim (kirim `.hidup` dari nomor owner), nomor masuk daftar blokir, atau pesan dikirim di grup (agen hanya japri kecuali `AGENT_GRUP=1`) |
+
+Kalau perlu memeriksa dari dalam server (sesi, setelan, blokir, uji jawab AI):
+
+```bash
+npm run diagnosa -- --jawab
+```

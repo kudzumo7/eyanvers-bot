@@ -13,6 +13,7 @@
     "cek:hermes": "node tools/cek-hermes.js",
     "cek:hermes-wa": "node tools/cek-hermes-wa.js",
     "cek:id-skill": "node tools/cek-id-skill.js",
+    "cek:jauh": "node tools/cek-jauh.js",
     "cek:katalog": "node tools/cek-katalog-resmi.js",
     "cek:plugin": "node tools/plugin-hermes.js --periksa",
     "cek:sesi": "node tools/cek-sesi.js",
