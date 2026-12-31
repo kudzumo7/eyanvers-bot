@@ -136,6 +136,8 @@
     vertical-align: middle;
   }
   body.bicara .tanda { animation: denyut .55s steps(2, end) infinite; }
+  .bibir { margin-left: .9rem; text-transform: uppercase; letter-spacing: .12em; font-size: .62rem; }
+  .bibir[data-dua="false"] { color: var(--vermilion); }
   @keyframes denyut { 50% { opacity: .15; } }
 
   /* ------------------------------------------------------------ isi ------ */
@@ -383,6 +385,7 @@
 
     <div class="kredit">
       Mesin gerak: <a href="https://github.com/livliv-dev/player" target="_blank" rel="noopener">@livliv-dev/player</a> · Apache-2.0
+      <span class="bibir" id="bibir">mulut: satu bingkai</span>
     </div>
   </main>
 </div>
@@ -459,6 +462,18 @@
     karSekarang = KAR[id] ? id : 'yume';
     namaKar.textContent = KAR[karSekarang].nama;
     muatTokoh(karSekarang);
+    /* JUJUR DI HALAMAN: mulut hanya bisa bergerak kalau ada dua bingkai.
+       Tanpa angka ini orang mengira animasinya rusak, padahal bahannya yang
+       belum ada. Bingkai buka disiapkan lewat tools/buat-varian-mulut.js. */
+    (function () {
+      var v = (ASET && ASET[karSekarang]) ? ASET[karSekarang] : null;
+      var duaBingkai = !!(v && v.open && v.closed && v.open !== v.closed);
+      var label = document.getElementById('bibir');
+      if (label) {
+        label.textContent = duaBingkai ? 'mulut: dua bingkai' : 'mulut: satu bingkai';
+        label.setAttribute('data-dua', String(duaBingkai));
+      }
+    })();
     var tombol = document.querySelectorAll('#pilihKar [data-kar]');
     for (var i = 0; i < tombol.length; i++) {
       tombol[i].setAttribute('aria-pressed', String(tombol[i].dataset.kar === karSekarang));

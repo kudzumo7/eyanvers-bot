@@ -90,6 +90,10 @@ const STATUS_BOT = {
      pernah putus. Kalau pesan tidak masuk, angka ini yang membedakan
      "sambungan mati" dari "pengguna memang belum mengirim". */
   koneksi: { status: 'memulai', kode: null, waktu: null, terakhirBuka: null, putus: 0 },
+  /* TINGKAT KARTU AIRICH yang terakhir terpakai: 'native' | 'kartu' | 'teks' |
+     'gagal'. Balasan panjang (>= AIRICH_BATAS_KARTU) dan menu memakai jalur
+     ini, jadi tanpa catatan ini tidak ada bukti kartunya benar-benar terkirim. */
+  kartu: null,
   /* HASIL PENGIRIMAN. `dibalas` dulu bertambah SEBELUM kirim, jadi ia
      menghitung percobaan, bukan pesan yang benar-benar keluar — laporan yang
      tampak "sudah dibalas" padahal pengguna menerima nol pesan. */
@@ -120,6 +124,7 @@ function tulisStatusBot(paksa = false) {
          tercatat sama sekali sehingga "tidak ada balasan" tidak bisa dibedakan
          dari "balasan dicoba lalu ditolak WhatsApp" */
       balasan: (() => { try { return require('./lib/hitung-balas').ringkas(); } catch (_) { return null; } })(),
+      kartu: STATUS_BOT.kartu || null,
       agen: (() => {
         try { return { jejak: require('./lib/agen/inti').jejakTerakhir(), hasil: STATUS_BOT.agenHasil || null, galat: STATUS_BOT.galatAgen || null }; }
         catch (_) { return null; }
@@ -240,9 +245,22 @@ async function kirimKaya(teks, opsi = {}) {
       });
       /* kirimKartu() sudah MENGIRIM sendiri (termasuk saat jatuh ke teks).
          Jadi apa pun tingkatannya, jangan kirim lagi — dulu bisa dobel. */
-      if (hasil && hasil.tingkat && hasil.tingkat !== 'kosong') return hasil;
+      if (hasil && hasil.tingkat && hasil.tingkat !== 'kosong') {
+        /* TINGKAT KARTU DICATAT. Kartu AIRich punya tiga tingkat (native /
+           kartu / teks) dan yang terpakai hanya bisa diketahui dari sini —
+           tanpa catatan ini "kartunya jalan" hanya jadi klaim. */
+        STATUS_BOT.kartu = {
+          jam: new Date().toISOString(),
+          ke,
+          tingkat: hasil.tingkat,
+          panjang: isi.length,
+          headerMedia: !!hasil.headerMedia,
+        };
+        return hasil;
+      }
     } catch (e) {
       console.error('[AIRICH] kartu gagal, kirim teks biasa:', String((e && e.message) || e).slice(0, 100));
+      STATUS_BOT.kartu = { jam: new Date().toISOString(), ke, tingkat: 'gagal', galat: String((e && e.message) || e).slice(0, 140) };
     }
   }
   try {

@@ -196,11 +196,38 @@ function panggil(modul, opsi) {
 await uji('11. varian gambar PNGTuber (open/blink) dibaca dari folder aset', async () => {
   const v = aset.varian('yume');
   assert.ok(v.closed && v.open, 'varian closed/open harus ada');
-  assert.strictEqual(v.open, v.closed, 'selama belum ada berkas open, open harus memakai potret yang sama');
   const semua = aset.semuaVarian();
   assert.deepStrictEqual(Object.keys(semua).sort(), ['sora', 'yume'], 'daftar varian salah');
-  assert.match(halaman, /__ASET_VTUBER__|var ASET = \{/, 'halaman tidak menerima daftar aset dari server');
+  assert.match(halaman, /var ASET = \{/, 'halaman tidak menerima daftar aset dari server');
   assert.ok(!halaman.includes('__ASET_VTUBER__'), 'penanda aset belum diganti server');
+  /* Dua keadaan yang sah, dan keduanya harus konsisten dengan isi folder:
+     ada bingkai buka → open WAJIB berbeda dari closed (mulut bisa bergerak);
+     belum ada → open = closed, dan halaman wajib jujur soal itu. */
+  for (const id of ['yume', 'sora']) {
+    const b = aset.varian(id);
+    const adaBuka = fs.existsSync(path.join(AKAR, 'web', 'aset-vtuber', id + '-open.png'));
+    if (adaBuka) {
+      assert.notStrictEqual(b.open, b.closed, id + ': bingkai buka ada tetapi tidak dipakai');
+      const berkas = path.join(AKAR, 'web', 'aset-vtuber', id + '-open.png');
+      assert.ok(fs.statSync(berkas).size > 10 * 1024, id + ': berkas buka terlalu kecil');
+    } else {
+      assert.strictEqual(b.open, b.closed, id + ': tanpa berkas buka, open = closed');
+    }
+  }
+});
+
+await ujiOpsional('12. mulut bergerak (butuh bingkai <id>-open.png milik owner)', async () => {
+  const kurang = ['yume', 'sora'].filter((id) => !fs.existsSync(path.join(AKAR, 'web', 'aset-vtuber', id + '-open.png')));
+  if (kurang.length) {
+    const e = new Error('bingkai mulut terbuka belum ada untuk: ' + kurang.join(', ')
+      + ' — mesin menerima mouthOpen tetapi gambarnya tidak berubah. Siapkan dengan: '
+      + 'node tools/buat-varian-mulut.js --id <nama> --tutup <gambar> --buka <gambar>');
+    e.lewat = true;
+    throw e;
+  }
+  for (const id of ['yume', 'sora']) {
+    assert.notStrictEqual(aset.varian(id).open, aset.varian(id).closed, id + ': open tidak dipakai');
+  }
 });
 
 console.log('\n' + '='.repeat(70));

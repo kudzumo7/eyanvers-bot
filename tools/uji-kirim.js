@@ -72,12 +72,15 @@ if (bocor.length) no('tidak ada variabel luar lingkup', 'masih memakai: ' + boco
 else ok('tidak ada variabel luar lingkup', 'm/msg tidak dipinjam dari handleMessage');
 
 /* 2–4. jalankan di kotak pasir dengan socket palsu */
-function jalankan({ sock }) {
+function jalankan({ sock, airich }) {
   const status = { kirim: { ok: 0, gagal: 0, terakhir: null } };
   const konteks = {
     console: { error() {}, log() {} },
     require: (nama) => {
-      if (nama === './lib/airich') throw new Error('airich tidak dipakai di uji');
+      if (nama === './lib/airich') {
+        if (airich) return airich;
+        throw new Error('airich tidak dipakai di uji');
+      }
       return {};
     },
     process: { env: {} },
@@ -85,8 +88,8 @@ function jalankan({ sock }) {
     sock,
     /* nilai tetap milik index.js yang memang dipakai kirimKaya; kartu AIRich
        dimatikan di sini supaya yang diuji jalur teks (jalur yang dulu rusak). */
-    AIRICH_ON: false,
-    BATAS_KARTU: 600,
+    AIRICH_ON: !!airich,
+    BATAS_KARTU: Number((airich && airich.__batas) || 600),
     String, Number, Buffer, Boolean,
     setTimeout, clearTimeout,
   };
@@ -127,6 +130,47 @@ function jalankan({ sock }) {
     ok('kegagalan kirim tercatat di status');
   } else {
     no('kegagalan kirim tercatat di status', JSON.stringify(uji2.status.kirim));
+  }
+
+  /* 5. KARTU AIRich: alamat & kutipan harus diteruskan, dan TIDAK boleh
+        dikirim dua kali (dulu kartu mengirim sendiri lalu teks dikirim lagi). */
+  const rekam = [];
+  const airichPalsu = {
+    __batas: 20,
+    kirimKartu: async (sock2, ke, opsi) => {
+      rekam.push({ ke, judul: opsi.judul, bagian: opsi.bagian, kirim: opsi.kirim });
+      return { tingkat: 'kartu' };
+    },
+  };
+  const dipanggil2 = [];
+  const sock2 = { sendMessage: async (ke, isi) => { dipanggil2.push({ ke, isi }); return { key: { id: 'T2' } }; } };
+  const uji3 = jalankan({ sock: sock2, airich: airichPalsu });
+  const panjang = 'x'.repeat(40);
+  let galat3 = null;
+  try {
+    await uji3.kirimKaya(panjang, { ke: '628222@s.whatsapp.net', kutip: { quoted: { key: { id: 'Q' } } } });
+  } catch (e) { galat3 = String((e && e.message) || e); }
+  if (galat3) no('kartu panjang memakai AIRich', galat3);
+  else {
+    if (rekam.length === 1 && rekam[0].ke === '628222@s.whatsapp.net') ok('kartu panjang dikirim ke alamat pemanggil', rekam[0].tingkat || rekam[0].ke);
+    else no('kartu panjang dikirim ke alamat pemanggil', JSON.stringify(rekam));
+    if (rekam[0] && rekam[0].kirim && rekam[0].kirim.quoted) ok('kutipan (quoted) ikut terkirim ke kartu');
+    else no('kutipan (quoted) ikut terkirim ke kartu', JSON.stringify(rekam[0] && rekam[0].kirim));
+    if (dipanggil2.length === 0) ok('tidak ada kiriman ganda setelah kartu terkirim');
+    else no('tidak ada kiriman ganda setelah kartu terkirim', JSON.stringify(dipanggil2));
+  }
+
+  /* 6. kartu gagal → WAJIB jatuh ke teks biasa, bukan diam */
+  const airichRusak = { __batas: 20, kirimKartu: async () => { throw new Error('kartu rusak'); } };
+  const dipanggil3 = [];
+  const sock3 = { sendMessage: async (ke, isi) => { dipanggil3.push({ ke, isi }); return { key: { id: 'T3' } }; } };
+  const uji4 = jalankan({ sock: sock3, airich: airichRusak });
+  try {
+    await uji4.kirimKaya('y'.repeat(40), { ke: '628333@s.whatsapp.net' });
+    if (dipanggil3.length === 1 && dipanggil3[0].ke === '628333@s.whatsapp.net') ok('kartu gagal jatuh ke teks biasa', 'alamat ' + dipanggil3[0].ke);
+    else no('kartu gagal jatuh ke teks biasa', JSON.stringify(dipanggil3));
+  } catch (e) {
+    no('kartu gagal jatuh ke teks biasa', 'melempar: ' + String(e.message));
   }
 
   console.log('\n=================================================');

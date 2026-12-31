@@ -29,6 +29,8 @@ const GATE = [
   ['baca pesan WA',      'uji-serialize.js', 60],
   ['jalur kirim balasan', 'uji-kirim.js', 60],
   ['kesegaran jawaban',  'uji-kesegaran.js', 60],
+  ['kartu AIRich',       'uji-airich.js', 60],
+  ['kode mati',          'cek-kode-mati.js', 180],
   ['panel & kunci',      'uji-panel.js', 60],
   ['penyedia gratis',    'uji-penyedia.js', 90],
   ['anti-slop',          'uji-antislop.js', 60],

@@ -930,3 +930,49 @@ Perbaikan:
 - Protokol agen menyebut larangan token alat secara eksplisit.
 - Uji di `tools/uji-agen-total.js`: 3b (token diurai, alat benar-benar jalan,
   jawaban bersih) dan 3c (anti-slop menolak token mentah).
+
+## Kartu AIRich (balasan panjang) — dibuktikan, bukan diklaim
+
+Balasan >= `AIRICH_BATAS_KARTU` (600) dan `menu` lewat jalur kartu, yang punya
+tiga tingkat: `native` (rich response), `kartu` (interactiveMessage nativeFlow),
+dan `teks` (cadangan). Setelah alamat kirim diubah (lihat bagian akar "bot tidak
+membalas"), jalur ini diuji ulang:
+
+- `tools/uji-kirim.js` menjalankan `kirimKaya()` di kotak pasir dengan modul
+  AIRich palsu: alamat pemanggil benar-benar dipakai, `quoted` diteruskan,
+  tidak ada kiriman ganda (dulu kartu mengirim sendiri lalu teks dikirim lagi),
+  dan kartu yang gagal jatuh ke teks — bukan diam.
+- `tools/uji-airich.js` menguji `kimKartu()`/`ratakanTabel()` sungguhan dengan
+  socket palsu: isi (teks, tabel, kaki) utuh, satu kali kirim, alamat benar,
+  kutipan diteruskan, dan tidak ada teks kosong yang terkirim.
+- Di produksi, tingkat yang BENAR-BENAR terpakai dicatat `index.js` ke
+  `/health.kartu` (`tingkat`, `panjang`, `ke`, `headerMedia`, atau `gagal`).
+  Jadi "kartunya jalan" bisa diperiksa dari luar, bukan dari kesan di layar.
+
+## Mulut VTuber — bingkai buka belum ada, dan itu dikatakan terang-terangan
+
+Mesin PNGTuber hanya bisa membuka mulut kalau ada DUA bingkai:
+`<id>.png` (tertutup) dan `<id>-open.png` (terbuka). Repo ini baru punya
+bingkai tertutup, jadi `mouthOpen` diterima mesin tetapi gambarnya tidak
+berubah. Aturan repo melarang avatar dibuat dengan generator gambar, jadi
+bingkai buka harus datang dari gambar owner.
+
+Yang sudah disiapkan supaya tinggal pakai:
+- `tools/buat-varian-mulut.js` — memotong & menyeragamkan dua gambar owner
+  menjadi pasangan bingkai dengan ukuran identik (beda 1 piksel saja membuat
+  gambar melompat saat berganti bingkai). Ada mode `--cek` yang melaporkan
+  keadaan varian per tokoh.
+- Halaman `/vtuber` menampilkan `mulut: satu bingkai` / `mulut: dua bingkai`
+  di baris kredit, jadi keadaannya terlihat tanpa membuka kode.
+- `uji-vtuber` butir 12 berstatus DILEWATI (bukan lulus) selama bingkai buka
+  belum ada — dengan perintah persis yang harus dijalankan untuk menyiapkannya.
+
+## Kode mati dibersihkan
+
+- Dihapus: 11 berkas `lib/zireku-canvas/*` (port generator kanvas yang tidak
+  pernah dirujuk satu berkas pun: bikinqris, bikinstokakun, bikintesti,
+  clubquotes, fakechios, fakegcios, fakettvt, iqc, iqontact, iqs, setupgaming).
+  `common.js` dan `layar.js` tetap dipakai.
+- Penjaga baru `tools/cek-kode-mati.js` (masuk gate): memeriksa 124 modul dan
+  GAGAL kalau ada berkas modul yang tidak dirujuk siapa pun. Pengecualian harus
+  didaftarkan beserta alasannya, jadi kode mati tidak bisa menumpuk lagi.
