@@ -317,6 +317,6 @@ lokal dari paket dev `mongodb-memory-server`).
 
 ### Contoh keluaran yang benar & daftar kegagalan umum
 
-Lihat **`CONTOH-KELUARAN.md`** — isinya keluaran asli yang saya jalankan terhadap
+Lihat keluaran `npm run uji:sesi` di mesinmu — skrip itu mencetak angka asli terhadap
 server MongoDB sungguhan (berhasil, ditolak, gagal sambung, dry-run), plus tabel
 "kalau keluaran Anda berbeda artinya apa".

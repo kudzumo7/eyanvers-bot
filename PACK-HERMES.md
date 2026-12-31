@@ -193,16 +193,23 @@ alasannya.
 **tidak pernah ditimpa**: kalau sudah ada, versi pack disimpan sebagai
 `MEMORY.usulan.md` / `USER.usulan.md` untuk digabungkan sendiri.
 
-## Membersihkan berkas lama (tetap berlaku)
+## Membersihkan berkas lama
+
+Perapian sudah dijalankan langsung di repo ini (bukan sekadar skrip tawaran):
+20 dokumen usang dihapus, alat menu lama (`bersih-lama`, `cari-duplikat-menu`,
+`spotify-cek`) dibuang bersama `lib/dedup-nyata.js` yang tidak dipakai lagi,
+dan sampah runtime (`tmp/`, pratinjau) dibersihkan. Semuanya masih ada di
+riwayat git bila suatu saat dibutuhkan.
+
+Aset bot (`.github/`, `assets/`, `uploads/`, `ref-video/`, `sessions/`,
+`database/`) **tidak disentuh**.
+
+Menjaga agar tidak kembali kotor:
 
 ```bash
-npm run bersih:lama                 # laporan saja
-node tools/bersih-lama.js --terapkan
+npm run uji:semua     # termasuk uji dokumen: jumlah .md & rujukan mati
+npm run lengkapi:skill -- --daftar
 ```
-
-Kode usang dihapus (masih ada di riwayat git), dokumen lama dipindah ke
-`dokumen-lama/`, sampah runtime (`tmp/`, pratinjau) dibuang. Aset bot
-(`assets/`, `data/`, `sessions/`, `database/`, `voices/`) tidak disentuh.
 
 ## Pasang Hermes di Ubuntu/Debian — satu perintah
 

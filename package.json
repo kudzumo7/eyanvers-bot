@@ -20,7 +20,6 @@
     "hermes:pack": "node tools/pasang-hermes-pack.js",
     "hermes:pack:pasang": "node tools/pasang-hermes-pack.js --terapkan",
     "uji:pack": "node tools/uji-hermes-pack.js",
-    "bersih:lama": "node tools/bersih-lama.js",
     "hermes:pack:zip": "node tools/zip-hermes-pack.js",
     "hermes:pack:skrip": "node tools/pasang-hermes-pack.js --skrip",
     "hermes:pack:periksa": "node tools/pasang-hermes-pack.js --periksa",
@@ -52,7 +51,11 @@
     "uji:cari-alternatif": "node tools/uji-cari-alternatif.js",
     "uji:panel-pairing": "node tools/uji-panel-pairing.js",
     "uji:agen": "node tools/uji-agen-total.js",
-    "siap:hosting": "node tools/siap-hosting.js"
+    "siap:hosting": "node tools/siap-hosting.js",
+    "lengkapi:skill": "node tools/lengkapi-skill.js",
+    "cek:hermes": "node tools/cek-hermes.js",
+    "uji:hermes-cli": "node tools/uji-hermes-cli.js",
+    "uji:dokumen": "node tools/uji-dokumen.js"
   },
   "engines": {
     "node": ">=20.0.0"

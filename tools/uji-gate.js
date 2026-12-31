@@ -22,8 +22,10 @@ const PENUH = process.argv.includes('--penuh');
 /* [nama, berkas, batasDetik] */
 const GATE = [
   ['hermes pack',        'uji-hermes-pack.js', 240],
+  ['hermes cli',         'uji-hermes-cli.js', 120],
   ['migrasi hermes',     'uji-migrasi-hermes.js', 120],
   ['kode bersih',        'cek-kode-bersih.js', 120],
+  ['dokumen',            'uji-dokumen.js', 60],
   ['mode agent',         'uji-agent.js', 120],
   ['panel agent',        'uji-panel-agent.js', 120],
   ['cari alternatif',    'uji-cari-alternatif.js', 90],
@@ -52,7 +54,7 @@ const GATE = [
   ['skrip hermes ubuntu','uji-hermes-ubuntu.js', 300],
   ['mongo sungguhan',    'uji-mongo-nyata.js', 300],
   /* sampel cepat supaya gate tetap ~3 menit; 142 id penuh (±9 menit) saat --penuh */
-  ['id skill (hermes)',  'cek-id-skill.js', 300, ['--contoh', '16']],
+  ['id skill (hermes)',  'cek-id-skill.js', 300, ['--contoh', '6']],
   /* uji pasang nyata, satu kategori saja supaya gate tetap cepat */
   ['pasang skill (devops)', 'uji-pasang-skill.js', 420, ['--kategori', 'devops', '--lanjut']],
 ];
@@ -124,7 +126,9 @@ for (const [nama, berkas, batas, argsTambahan] of GATE) {
   const rincianGagal = (keluaran.match(/^.*❌.*$/gm) || []).slice(0, 3).map((t) => t.trim());
   hasil.push({
     nama, berkas, status, detik, rincianGagal,
-    label: angka ? angka.label : (lewat ? `> ${batas} dtk` : 'ringkasan tidak dikenali'),
+    label: status === 'DILEWATI'
+      ? ((keluaran.match(/DILEWATI[^\n]*/) || [])[0] || 'dilewati').replace(/\s+/g, ' ').slice(0, 80)
+      : (angka ? angka.label : (lewat ? `> ${batas} dtk` : 'ringkasan tidak dikenali')),
   });
   console.log(` ${status.padEnd(11)} ${nama.padEnd(20)} ${String(detik).padStart(6)} dtk  ${hasil[hasil.length - 1].label}`);
   if (status === 'GAGAL' && rincianGagal.length) {

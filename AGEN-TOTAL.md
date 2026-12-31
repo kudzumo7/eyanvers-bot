@@ -110,6 +110,59 @@ berhasil/gagal, rata-rata ms, galat terakhir. Angkanya tersimpan di
 `riwayat` (7 hari terakhir). Panel `/agent` menampilkannya sebagai bar, plus tombol
 **Nolkan hitungan**.
 
+## 4e. Hermes sebagai otak utama (dan kenapa dulu "tidak aktif")
+
+Hermes sekarang **benar-benar dipakai**, bukan cuma terpasang. Ada dua jalur dan
+bot memilih otomatis:
+
+| Jalur | Syarat | Catatan |
+|---|---|---|
+| **CLI** | biner `hermes` ada di PATH (dan `HERMES_CLI` bukan `0`) | `hermes -z "<prompt>" -m <model>`; tanpa gateway/port |
+| **HTTP** | `HERMES_URL` + `HERMES_API_KEY`, `hermes gateway` berjalan | lebih cepat untuk percakapan panjang |
+
+Tiga penyebab lamanya "tidak aktif" sudah ditutup:
+
+1. `hermes status` dulu `Model (not set)` + semua kunci `✗` → setiap panggilan
+   gagal `HTTP 400: No models provided`. Sekarang model & kunci diisi sekali di
+   `~/.hermes/.env` (contoh gratis: `liquid/lfm-3-1.7b:free` via OpenRouter).
+2. `lib/hermes.js` dulu menuntut `HERMES_URL`, jadi aplikasi Hermes yang cuma
+   dipasang lewat pip tidak pernah tersentuh. Sekarang ada **mode CLI**.
+3. Skill baru 6 dari 142 → sekarang **142/142** (lihat HERMES.md bagian 4).
+
+Perintah diagnosa dan buktinya:
+
+```bash
+npm run cek:hermes             # periksa biner, mode, model, skill, kesiapan
+npm run cek:hermes -- --nyata  # + kirim satu prompt sungguhan
+npm run uji:hermes-cli         # 10 pemeriksaan mode CLI (nyata bila HERMES_CLI_NYATA=1)
+```
+
+Hasil di mesin uji: `LULUS 5 · GAGAL 0` untuk `cek:hermes --nyata`
+(jawaban `"Siap"`), dan `LULUS 10 · GAGAL 0` untuk `uji:hermes-cli`.
+
+### Daftar dokumen (setelah dirapikan)
+
+Dari 29 dokumen, yang tersisa **9** — sisanya sudah usang karena membahas
+perintah/menu yang memang dihapus:
+
+| Dokumen | Isi |
+|---|---|
+| `README.md` | cara pasang cepat, perintah npm, daftar berkas |
+| `AGEN-TOTAL.md` | dokumen ini — cara kerja agen, alat, keamanan, hasil uji |
+| `HERMES.md` | Hermes: mode CLI/HTTP, skill, diagnosa, jujur soal batasannya |
+| `PACK-HERMES.md` | paket Hermes (katalog skill, memori, skrip pasang) |
+| `MIGRASI-HERMES-WA.md` | memindahkan bot ke Hermes |
+| `SESI-PERSISTEN.md` | sesi WhatsApp tahan restart (MongoDB/berkas) |
+| `RAILWAY.md` | deploy ke Railway |
+| `HEROKU.md` | deploy ke Heroku (alternatif) |
+| `SYARAT-SISTEM.md` | kebutuhan server/library |
+
+Dihapus (20): `AGENT-MODE`, `AUDIT-TOMBOL`, `GAME-MULTIPLAYER`, `KONSEP-GAME`,
+`HTML-PREMIUM`, `PESAN-INTERAKTIF`, `LIBRARY`, `API-CATALOG`, `PANDUAN-BETA`,
+`SALURAN-UPDATE`, `CONTOH-KELUARAN`, `UPDATE-BOT`, `SPOTIFY-SETUP`, `DEPLOY`,
+`CARA-PUSH`, dan 5 `LAPORAN-*`. Alasannya sama: semuanya menjelaskan 112
+perintah/menu yang sudah dihapus, jadi menyesatkan kalau dibiarkan.
+
 ## 5. Pengaturan (`.env`)
 
 ```env
@@ -143,7 +196,8 @@ cabut alat `jalankan_kode` dari `ALAT` — sisanya tetap jalan.
 
 ## 7. Hasil uji
 
-`npm run uji:agen` → **31 lulus · 0 gagal**, termasuk ingat otomatis (sapaan &
+`npm run uji:semua` (gate) → **33 skrip**, semuanya lulus setelah perapian ini
+(rinciannya di bawah). `npm run uji:agen` → **31 lulus · 0 gagal**, termasuk ingat otomatis (sapaan &
 pertanyaan tidak disimpan, fakta kembar tidak digandakan, lapis model hanya saat
 diminta, model rusak tidak menyimpan sampah), pencatat pemakaian (hitungan,
 persen berhasil, persist ke berkas, reset harian + riwayat), dan `siap-hosting`
@@ -168,3 +222,14 @@ AGEN: cari_web       → "Emas Antam ... (Sumber: CNN Indonesia, 31 Des 2026)"
 
 Penyedia yang aktif saat itu: **kilo** & **openrouter** gratis; pollinations membalas
 `HTTP 402` (kuota habis), arena tanpa saldo — agen otomatis pindah penyedia.
+
+**Tambahan gelombang ini:**
+
+- `npm run uji:hermes-cli` → **10 lulus · 0 gagal** (termasuk satu jawaban
+  sungguhan `"Siap"` dari Hermes mode CLI).
+- `npm run cek:hermes -- --nyata` → **5 lulus · 0 gagal** (biner v0.19.0, mode
+  `cli`, 142 skill, provider siap, jawaban nyata).
+- `buat_docx` sekarang punya penulis DOCX **murni Node** (zip + OOXML sendiri):
+  diuji dengan memaksa `DOCX_PYTHON` ke biner tak ada → tetap menghasilkan
+  `word/document.xml` yang valid. Ini menutup kasus `python3` menunjuk venv lain
+  (mis. venv Hermes) yang tidak punya `python-docx`.

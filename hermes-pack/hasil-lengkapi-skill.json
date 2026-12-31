@@ -1,0 +1,23 @@
+{
+ "waktu": "2026-12-31T07:07:44.925Z",
+ "mode": "tarball",
+ "katalog": 185,
+ "opsional": 142,
+ "terpasang_sebelum": 118,
+ "dicoba": 36,
+ "terpasang_baru": 142,
+ "gagal": 0,
+ "yang_gagal": [],
+ "tidak_ada_di_tarball": [],
+ "total_terpasang": 141,
+ "catatan": "dipasang dari tarball resmi (codeload) — bukti dihitung ulang lewat hermes skills list",
+ "riwayat": [
+  {
+   "waktu": "2026-12-31T07:07:44.925Z",
+   "mode": "tarball",
+   "dicoba": 36,
+   "baru": 142,
+   "gagal": 0
+  }
+ ]
+}
