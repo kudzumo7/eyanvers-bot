@@ -115,6 +115,7 @@ function tulisStatusBot(paksa = false) {
       nomor: cfg.botNumber || cfg.pairingNumber || '',
       uptime: Math.round(process.uptime()),
       media: STATUS_BOT.media,
+      mediaTerakhir: STATUS_BOT.mediaTerakhir || null,
       gagal: STATUS_BOT.gagal,
       visi: STATUS_BOT.visi,
       ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
@@ -171,9 +172,18 @@ function tulisStatusBot(paksa = false) {
     require('fs').writeFileSync(STATUS_BOT.berkasStatus, JSON.stringify(data));
   } catch (_) { /* status tidak boleh mengganggu bot */ }
 }
-function catatMedia(jenis, ok = true) {
+function catatMedia(jenis, ok = true, rincian = {}) {
   STATUS_BOT.media[jenis] = (STATUS_BOT.media[jenis] || 0) + 1;
   if (!ok) STATUS_BOT.gagal[jenis] = (STATUS_BOT.gagal[jenis] || 0) + 1;
+  /* RINCIAN MEDIA TERAKHIR. Angka per jenis saja tidak bisa menjelaskan
+     "foto tidak bisa dibaca": bisa macet saat unduh, saat baca, atau saat
+     dikirim ke pembaca gambar. Satu catatan terakhir membuat sebabnya
+     kelihatan dari /health tanpa membuka log server. */
+  STATUS_BOT.mediaTerakhir = {
+    jam: new Date().toISOString(), jenis, ok: ok !== false,
+    tahap: rincian.tahap || '', ukuran: rincian.ukuran || 0, mime: rincian.mime || '',
+    frame: rincian.frame || 0, detik: rincian.detik || 0, galat: rincian.galat || '',
+  };
   tulisStatusBot(true);
 }
 
@@ -1339,6 +1349,7 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
       const buf = await m.download();
       if (buf && buf.length > 500 && typeof aiLib.sttTranskripsi === 'function') {
         const teksSuara = await aiLib.sttTranskripsi(buf, 'id');
+        catatMedia('suara', !!teksSuara, { tahap: 'transkrip', ukuran: buf.length, galat: teksSuara ? '' : 'transkrip kosong' });
         if (teksSuara) m.text = String(teksSuara).trim();
       }
       if (!String(m.text || '').trim()) {
@@ -1420,10 +1431,11 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         }
         if (buf.length) {
           gambarAgen = { data: buf.toString('base64'), mime: sumberFoto.mimetype || m.mimetype || 'image/jpeg' };
+          catatMedia('foto-siap', true, { tahap: 'unduh', ukuran: buf.length, mime: gambarAgen.mime });
           console.log('[AGEN] foto diterima: ' + Math.round(buf.length / 1024) + ' KB · ' + gambarAgen.mime);
         }
       } catch (e) {
-        catatMedia('foto', false);
+        catatMedia('foto', false, { tahap: 'unduh', galat: String((e && e.message) || e).slice(0, 120) });
         console.error('[AGEN] gagal mengunduh foto:', String((e && e.message) || e).slice(0, 120));
         await m.reply('Fotonya gagal kuunduh dari WhatsApp. Coba kirim ulang ya.');
         return;
@@ -1451,10 +1463,11 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
             return;
           }
           gambarAgen = frames.map((f) => ({ data: f.png.toString('base64'), mime: 'image/png' }));
+          catatMedia('video-siap', true, { tahap: 'frame', ukuran: buf.length, frame: frames.length, detik });
           console.log('[AGEN] video diterima: ' + Math.round(buf.length / 1024) + ' KB · ' + detik.toFixed(0) + ' dtk · ' + frames.length + ' frame');
         }
       } catch (e) {
-        catatMedia('video', false);
+        catatMedia('video', false, { tahap: 'unduh', galat: String((e && e.message) || e).slice(0, 120) });
         console.error('[AGEN] gagal membaca video:', String((e && e.message) || e).slice(0, 120));
         await m.reply('Videonya gagal kuunduh dari WhatsApp. Coba kirim ulang atau pakai video lebih pendek ya.');
         return;
@@ -1499,8 +1512,10 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
           await m.reply('Berkas itu ' + (hasilDok.alasan || 'belum bisa kubaca') + '. Kirim teks, foto, video, atau PDF ya.');
           return;
         }
+        catatMedia('dokumen-siap', true, { tahap: 'baca', ukuran: buf.length, mime: jenis });
         console.log('[AGEN] dokumen dibaca: ' + (nama || jenis || 'tanpa nama') + ' · ' + Math.round(buf.length / 1024) + ' KB');
       } catch (e) {
+        catatMedia('dokumen', false, { tahap: 'baca', galat: String((e && e.message) || e).slice(0, 120) });
         console.error('[AGEN] gagal membaca dokumen:', String((e && e.message) || e).slice(0, 120));
       }
     }
