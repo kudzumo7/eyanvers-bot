@@ -27,6 +27,17 @@ async function siapkan() {
       fs.mkdirSync(cachePath, { recursive: true });
     } catch (_) { cachePath = null; }
     pekerja = await createWorker(process.env.OCR_BAHASA || 'ind+eng', 1, cachePath ? { cachePath } : {});
+    /* GALAT WORKER TIDAK BOLEH MEMATIKAN BOT. tesseract memancarkan 'error'
+       dari worker-nya; tanpa penanganan, satu foto rusak dari pengguna bisa
+       menjatuhkan seluruh proses (pernah terjadi: uji berhenti dengan
+       "Error attempting to read image"). Di sini galatnya ditelan, worker
+       dibuang, dan pemanggilan berikutnya menyiapkan worker baru. */
+    if (typeof pekerja.on === 'function') {
+      pekerja.on('error', () => {
+        try { pekerja.terminate(); } catch (_) {}
+        pekerja = null; pekerjaSiap = null;
+      });
+    }
     return pekerja;
   })();
   try { return await pekerjaSiap; }
@@ -50,7 +61,14 @@ module.exports = {
       /* jujur: OCR butuh data bahasa; kalau unduhan gagal, jangan pura-pura */
       return { hasil: `GAGAL menyiapkan OCR: ${String((e && e.message) || e).slice(0, 120)}. Data bahasa belum tersedia di server.` };
     }
-    const { data } = await w.recognize(jalur);
+    let data;
+    try {
+      ({ data } = await w.recognize(jalur));
+    } catch (e) {
+      try { await w.terminate(); } catch (_) {}
+      pekerja = null; pekerjaSiap = null;
+      return { hasil: `GAGAL membaca gambar dengan OCR: ${String((e && e.message) || e).slice(0, 100)}. Coba kirim ulang fotonya.` };
+    }
     const teks = String((data && data.text) || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     if (!teks) return { hasil: 'Tidak ada teks yang terbaca di gambar itu. Coba foto lebih tajam/terang atau potong lebih dekat ke tulisannya.' };
     const potong = teks.length > 1500 ? teks.slice(0, 1500) + '\n…(dipotong)' : teks;
