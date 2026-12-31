@@ -85,6 +85,10 @@ const STATUS_BOT = {
      padahal cukup satu angka. `masuk.total` naik = pesan diterima WhatsApp;
      `dibalas` naik = bot benar-benar mengirim sesuatu. */
   masuk: { total: 0, terakhir: null }, dibalas: 0,
+  /* HASIL PENGIRIMAN. `dibalas` dulu bertambah SEBELUM kirim, jadi ia
+     menghitung percobaan, bukan pesan yang benar-benar keluar — laporan yang
+     tampak "sudah dibalas" padahal pengguna menerima nol pesan. */
+  kirim: { ok: 0, gagal: 0, terakhir: null },
   berkasStatus: durable.berkasData('status-bot.json'),
 };
 let jamStatus = 0;
@@ -107,6 +111,7 @@ function tulisStatusBot(paksa = false) {
       ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
       masuk: STATUS_BOT.masuk,
       dibalas: STATUS_BOT.dibalas,
+      kirim: STATUS_BOT.kirim,
       penyedia: (() => {
         /* Siapa yang BISA menjawab, menurut daftar yang sama yang dipakai agen.
            `/health.kunci` hanya membaca kunci-runtime (10 nama) sehingga bisa
@@ -213,14 +218,41 @@ async function kirimKaya(teks, opsi = {}) {
       console.error('[AIRICH] kartu gagal, kirim teks biasa:', String((e && e.message) || e).slice(0, 100));
     }
   }
-  return sock.sendMessage(m.chat, { text: isi }, { quoted: msg });
+  try {
+    const r = await sock.sendMessage(m.chat, { text: isi }, { quoted: msg });
+    STATUS_BOT.kirim.ok += 1;
+    STATUS_BOT.kirim.terakhir = { jam: new Date().toISOString(), ke: m.chat, ok: true, id: (r && r.key && r.key.id) || '' };
+    return r;
+  } catch (e) {
+    /* Cadangan: kalau alamat pertama ditolak, coba alamat alternatif (LID ↔
+       nomor asli). Menebak satu alamat saja membuat sebagian chat pribadi
+       tidak pernah menerima balasan sama sekali. */
+    const alt = m.chatLid && m.chatLid !== m.chat ? m.chatLid : '';
+    if (alt) {
+      try {
+        const r2 = await sock.sendMessage(alt, { text: isi }, { quoted: msg });
+        STATUS_BOT.kirim.ok += 1;
+        STATUS_BOT.kirim.terakhir = { jam: new Date().toISOString(), ke: alt, ok: true, cadangan: true, id: (r2 && r2.key && r2.key.id) || '' };
+        return r2;
+      } catch (_) { /* lanjut ke pelaporan gagal di bawah */ }
+    }
+    STATUS_BOT.kirim.gagal += 1;
+    STATUS_BOT.kirim.terakhir = { jam: new Date().toISOString(), ke: m.chat, ok: false, galat: String((e && e.message) || e).slice(0, 120) };
+    throw e;
+  }
 }
 
 function kirimUntuk(m, msg) {
   /* isi bisa Buffer (hasil unduhan) atau jalur berkas */
   const isi = (x) => (Buffer.isBuffer(x) ? x : fs.readFileSync(x));
   return {
-    teks: (t) => { STATUS_BOT.dibalas += 1; return kirimKaya(t); },
+    teks: async (t) => {
+      const r = await kirimKaya(t);
+      /* dihitung SETELAH kirim berhasil (kirimKaya melempar bila gagal) */
+      STATUS_BOT.dibalas += 1;
+      tulisStatusBot(true);
+      return r;
+    },
     berkas: async (jalur, opsi = {}) => sock.sendMessage(m.chat, {
       document: fs.readFileSync(jalur),
       fileName: path.basename(jalur),

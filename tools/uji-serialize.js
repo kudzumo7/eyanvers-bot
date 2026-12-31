@@ -97,6 +97,27 @@ const DOKUMEN = { documentMessage: { mimetype: 'application/pdf', fileName: 'not
     assert.match(sumber, /m\.download = async \(\) => downloadMediaMessage\(/);
   });
 
+  await cek('chat pribadi ber-LID: balasan dialamatkan ke nomor asli', async () => {
+    /* Gejala nyata: pesan sampai & diproses, balasan "terkirim" tanpa error,
+       tetapi tidak pernah muncul di HP pengguna karena dikirim ke @lid. */
+    const m = await serialize(sock, pesan('a8', '197878186270740@lid', { conversation: 'tes' },
+      { remoteJidAlt: '6283179900300@s.whatsapp.net' }));
+    assert.strictEqual(m.chat, '6283179900300@s.whatsapp.net', 'balasan masih ke LID: ' + m.chat);
+    assert.strictEqual(m.chatLid, '197878186270740@lid', 'LID asli hilang');
+    assert.strictEqual(m.isGroup, false);
+  });
+
+  await cek('chat pribadi ber-LID tanpa nomor alternatif: tidak menebak', async () => {
+    const m = await serialize(sock, pesan('a9', '197878186270740@lid', { conversation: 'tes' }));
+    assert.strictEqual(m.chat, '197878186270740@lid');
+  });
+
+  await cek('grup tetap memakai JID grup (tidak tertukar)', async () => {
+    const m = await serialize(sock, pesan('a10', '123@g.us', { conversation: 'hai' },
+      { participant: '628222@s.whatsapp.net', remoteJidAlt: '999@s.whatsapp.net' }));
+    assert.strictEqual(m.chat, '123@g.us');
+  });
+
   console.log('\n=================================================');
   console.log(` LULUS ${lulus} · GAGAL ${gagal}`);
   console.log('=================================================');

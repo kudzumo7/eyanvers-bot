@@ -691,3 +691,22 @@ menggantung — persis gejala "bot mati tanpa pesan".
 
 Dua angka pertama memisahkan dua dunia yang dulu tercampur: "pesan tidak
 sampai" vs "pesan sampai tapi jawabannya tidak keluar".
+
+## LID sebagai alamat balasan — "sudah dibalas tapi tidak sampai"
+
+WhatsApp makin sering memberi identitas **LID** (angka acak panjang `@lid`)
+alih-alih nomor telepon. Pesannya sampai dan diproses, tetapi balasan yang
+dialamatkan ke `@lid` bisa diterima socket **tanpa error** dan **tidak pernah
+muncul di HP pengguna** — gejalanya persis "bot tidak merespon".
+
+Perbaikan (`lib/serialize.js`):
+
+- chat pribadi ber-`@lid` → alamat balasan memakai nomor asli (`remoteJidAlt`)
+- LID aslinya tetap disimpan di `m.chatLid` (tidak ada informasi hilang)
+- grup tidak diubah; chat pribadi tanpa nomor alternatif tidak ditebak
+- kalau alamat pertama ditolak, dicoba alamat cadangan (LID ↔ nomor asli)
+
+Pencatat di `/health`: `kirim.ok`, `kirim.gagal`, `kirim.terakhir`
+(jam, tujuan, id, atau galat). `dibalas` kini hanya bertambah **setelah**
+kiriman berhasil — sebelumnya ia menghitung percobaan, sehingga laporan bisa
+berkata "sudah dibalas" padahal pengguna menerima nol pesan.
