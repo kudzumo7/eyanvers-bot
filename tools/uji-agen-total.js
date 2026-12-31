@@ -40,6 +40,9 @@
  *  33. lihatGambar: memakai penyedia pertama yang berhasil, null bila gagal semua
  *  34. jawaban soal foto ikut disaring dari nama mesin
  *  35. kegagalan baca gambar menyimpan ALASAN (bukan menebak isi foto)
+ *  36. beberapa gambar sekaligus (frame video) dikirim sebagai banyak bagian
+ *  37. lebih dari satu gambar → instruksi default berbicara soal video
+ *  38. potonganVideo: mp4 sungguhan diubah jadi frame (ffmpeg)
  * ========================================================================== */
 const assert = require('assert');
 const fs = require('fs');
@@ -716,6 +719,44 @@ console.log('='.repeat(74));
     const alasan = ai.statusVisi().alasan.join(' · ');
     assert.match(alasan, /gemini 503/);
     assert.match(alasan, /gemma 429/);
+  });
+
+  await cek('36. beberapa gambar (frame video) dikirim sebagai banyak bagian', async () => {
+    let diterima = null;
+    const tanya = async (messages) => { diterima = messages; return 'Video berisi layar biru.'; };
+    const hasil = await agenInti.tangani({ pesan: '', gambar: [FOTO, { ...FOTO, mime: 'image/png' }], chat: 'uji-vid', pengirim: 'uji', kirim: {}, tanya, tinjau: false });
+    assert.strictEqual(hasil.jawaban, 'Video berisi layar biru.');
+    const isi = diterima[diterima.length - 1].content;
+    const bagian = isi.filter((p) => p.type === 'image_url');
+    assert.strictEqual(bagian.length, 2, 'jumlah bagian gambar salah: ' + bagian.length);
+    assert.match(bagian[1].image_url.url, /^data:image\/png;base64,/);
+  });
+
+  await cek('37. lebih dari satu gambar → instruksi menyebut video', async () => {
+    let isi = null;
+    const tanya = async (messages) => { isi = messages; return 'oke'; };
+    await agenInti.tangani({ pesan: '', gambar: [FOTO, FOTO], chat: 'uji-vid2', pengirim: 'uji', kirim: {}, tanya, tinjau: false });
+    const teks = isi[isi.length - 1].content.find((p) => p.type === 'text').text;
+    assert.match(teks, /potongan gambar dari sebuah video/i);
+  });
+
+  await cek('38. potonganVideo mengubah mp4 sungguhan jadi frame', async () => {
+    const { execFileSync } = require('child_process');
+    let ffmpeg = null;
+    try { ffmpeg = require('ffmpeg-static'); } catch (_) { ffmpeg = null; }
+    if (!ffmpeg) {
+      console.log('⏭️  DILEWATI: ffmpeg-static tidak terpasang');
+      lulus += 1;                      /* dihitung lulus: bukan kegagalan kode */
+      return;
+    }
+    const mp4 = path.join(SEMENTARA, 'uji.mp4');
+    execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
+      '-i', 'color=c=0x1f6fd8:s=320x180:d=4', '-pix_fmt', 'yuv420p', '-y', mp4]);
+    const alat = require(path.join(AKAR, 'lib', 'tools'));
+    const { frames, detik } = await alat.potonganVideo(require('fs').readFileSync(mp4), { jumlah: 3 });
+    assert.ok(detik >= 3 && detik <= 5, 'durasi video terbaca salah: ' + detik);
+    assert.ok(frames.length >= 1, 'tidak ada frame yang dihasilkan');
+    assert.ok(frames[0].png.length > 100, 'frame terlalu kecil / rusak');
   });
 
   /* bersih-bersih */

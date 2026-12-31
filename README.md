@@ -295,7 +295,10 @@ Bot tidak menyebut mesin di baliknya. Jawaban yang menyebut nama model/penyedia
 pengguna memang menanyakan nama itu. Jejak sumber `— groq + gemini` mati secara
 bawaan; nyalakan dengan `AGENT_SUMBER=1`.
 
-## Foto yang masuk
+## Foto & video yang masuk
+
+Video dibaca sebagai beberapa potongan frame (ffmpeg), foto dibaca langsung.
+Media lain yang belum didukung dijawab singkat, bukan didiamkan.
 
 Foto (dengan atau tanpa caption) dibaca: gambarnya diunduh lalu dikirim ke
 pembaca gambar yang multimodal, maksimal `AGEN_MAKS_GAMBAR_MB` (6 MB). Di grup

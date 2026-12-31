@@ -1107,6 +1107,18 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     }
   }
 
+  /* Media yang belum bisa dibaca jangan dibiarkan DIAM: pengguna mengira bot
+     rusak. Satu kalimat pendek, hanya untuk pesan yang benar-benar disapa
+     (di grup tetap butuh tag/balasan). */
+  if (AGEN_SAJA && !m.text && !m.fromMe) {
+    const TAK_DIDUKUNG = ['stickerMessage', 'documentMessage', 'contactMessage', 'contactsArrayMessage',
+      'locationMessage', 'liveLocationMessage', 'pollCreationMessage', 'buttonsMessage'];
+    if (TAK_DIDUKUNG.includes(String(m.type || '')) && (!m.isGroup || agenInti.dipanggilDiGrup(m, cfg))) {
+      await m.reply('Belum bisa kubaca — kirim teks, foto, atau video ya.');
+      return;
+    }
+  }
+
   if (AGEN_SAJA && agenInti.harusAgen(m, cfg)) {
     /* Di grup pesan yang masuk biasanya berbentuk "@628123 halo" — tag itu
        dibuang dulu supaya AI tidak menganggapnya bagian pertanyaan. */
@@ -1119,9 +1131,9 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
        ikut dikirim ke penyedia yang multimodal. AGEN_LIHAT_GAMBAR=0 mematikan. */
     let gambarAgen = null;
     const adaFoto = String(process.env.AGEN_LIHAT_GAMBAR || '1') !== '0';
-    const sumberFoto = adaFoto
-      ? (m.type === 'imageMessage' ? m : (m.quoted && m.quoted.type === 'imageMessage' ? m.quoted : null))
-      : null;
+    const cariMedia = (tipe) => (m.type === tipe ? m : (m.quoted && m.quoted.type === tipe ? m.quoted : null));
+    const sumberFoto = adaFoto ? cariMedia('imageMessage') : null;
+    const sumberVideo = adaFoto ? cariMedia('videoMessage') : null;
     if (sumberFoto) {
       try {
         const isiFoto = await sumberFoto.download();
@@ -1137,6 +1149,33 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         }
       } catch (e) {
         console.error('[AGEN] gagal mengunduh foto:', String((e && e.message) || e).slice(0, 120));
+      }
+    }
+
+    /* ---- VIDEO: model gambar tidak bisa membuka mp4, jadi dijadikan frame ----
+       Dulu video membuat bot benar-benar diam: tidak ada teks untuk dijawab dan
+       tidak ada gambar untuk dibaca. Sekarang beberapa frame diambil lewat
+       ffmpeg lalu dikirim seperti foto. */
+    if (!gambarAgen && sumberVideo) {
+      try {
+        const isiVideo = await sumberVideo.download();
+        const buf = Buffer.isBuffer(isiVideo) ? isiVideo : Buffer.from(isiVideo || []);
+        const batasVideo = Number(process.env.AGEN_MAKS_VIDEO_MB || 24) * 1024 * 1024;
+        if (buf.length > batasVideo) {
+          await m.reply('Videonya ' + (buf.length / 1048576).toFixed(1) + ' MB, terlalu besar untuk kubaca (maks ' + Number(process.env.AGEN_MAKS_VIDEO_MB || 24) + ' MB). Kirim versi lebih pendek ya.');
+          return;
+        }
+        if (buf.length) {
+          const { frames, detik } = await tools.potonganVideo(buf, { jumlah: Math.min(Math.max(Number(process.env.AGEN_FRAME_VIDEO || 3) || 3, 1), 6) });
+          if (!frames.length) {
+            await m.reply('Videonya tidak bisa kubuka. Coba kirim ulang atau jelaskan dalam teks ya.');
+            return;
+          }
+          gambarAgen = frames.map((f) => ({ data: f.png.toString('base64'), mime: 'image/png' }));
+          console.log('[AGEN] video diterima: ' + Math.round(buf.length / 1024) + ' KB · ' + detik.toFixed(0) + ' dtk · ' + frames.length + ' frame');
+        }
+      } catch (e) {
+        console.error('[AGEN] gagal membaca video:', String((e && e.message) || e).slice(0, 120));
       }
     }
     try {

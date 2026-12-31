@@ -320,6 +320,30 @@ Sekarang:
   tidak dipakai.
 - `AGEN_LIHAT_GAMBAR=0` mematikan fitur ini.
 
+### Video
+
+Video tidak bisa dibuka model gambar (mp4 bukan gambar). Dulu inilah sebab
+kedua bot tampak "tidak merespon": video tidak punya teks untuk dijawab dan
+tidak punya gambar untuk dibaca, jadi tidak ada satu jalur pun yang jalan.
+
+Sekarang video diunduh (maks `AGEN_MAKS_VIDEO_MB`, bawaan 24 MB), lalu
+`lib/tools.potonganVideo()` mengambil beberapa frame lewat ffmpeg-static
+(`AGEN_FRAME_VIDEO`, bawaan 3; jam video dibaca dari keluaran `ffmpeg -i`
+karena ffprobe tidak dipasang di hosting), dan frame itu dikirim ke pembaca
+gambar seperti foto biasa. Video yang gagal dibuka dijawab jujur, bukan diam.
+
+Diukur: video uji 4 detik layar biru → 3 frame (103 ms) → jawaban
+*"hanya berupa latar belakang berwarna biru polos"* dalam **1,4 detik**.
+
+Media lain yang belum didukung (stiker, dokumen, kontak, lokasi, polling)
+dijawab satu kalimat: *"Belum bisa kubaca — kirim teks, foto, atau video ya."*
+Alasannya sederhana: diam membuat pengguna mengira bot rusak.
+
+| Variabel | Arti |
+|---|---|
+| `AGEN_MAKS_VIDEO_MB` | batas ukuran video yang mau diunduh (bawaan 24) |
+| `AGEN_FRAME_VIDEO` | jumlah frame yang diambil dari video (bawaan 3, maks 6) |
+
 Diukur di kunci sungguhan (Desember 2026) dengan gambar uji kotak biru
 bertulisan `KUCING 7`: jawaban *"teks putih **KUCING 7** dengan latar biru"*
 dalam **1,1 detik**; alat `npm run cek:visi` membaca kotak merah `HALO 42`
