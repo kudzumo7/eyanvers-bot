@@ -20,7 +20,8 @@
  *  13. halaman 3D: kanvas + mesin dari origin sendiri, tanpa teks kredit kecil
  *  14. mesin 3D (web/vendor/vrm.min.js) ada dan benar-benar berisi three + three-vrm
  *  15. modul model VRM jujur soal keberadaan berkas (unduh hanya bila perlu)
- *  16. berkas .vrm yang tersimpan benar-benar berkas glTF
+ *  16. dua karakter terdaftar (nama, sumber, lisensi, jalur berkas)
+ *  17. semua berkas .vrm yang tersimpan benar-benar glTF
  * ========================================================================== */
 const fs = require('fs');
 const path = require('path');
@@ -150,9 +151,11 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
 
   await uji('12. server panel punya semua rute avatar', () => {
     const src = fs.readFileSync(path.join(AKAR, 'web', 'server.js'), 'utf8');
-    for (const rute of ['/avatar', '/avatar-2d', '/avatar.svg', '/avatar.png', '/avatar/mesin.js', '/avatar/model.vrm', '/avatar/info']) {
+    for (const rute of ['/avatar', '/avatar-2d', '/avatar.svg', '/avatar.png', '/avatar/mesin.js', '/avatar/info']) {
       assert.ok(src.includes(`u.pathname === '${rute}'`), `rute ${rute} tidak ada`);
     }
+    assert.ok(src.includes("u.pathname.startsWith('/avatar/model/')"), 'rute /avatar/model/<id>.vrm tidak ada');
+    assert.ok(/__DAFTAR_MODEL__/.test(src), 'server tidak menyuntik daftar karakter ke halaman');
     assert.ok(/AVATAR_PUBLIK/.test(src), 'tidak ada cara membuka PNG untuk foto profil');
     assert.ok(/avatar-vrm/.test(src), 'server tidak memakai modul model VRM');
   });
@@ -161,7 +164,8 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
     const h = fs.readFileSync(path.join(AKAR, 'web', 'avatar-3d.html'), 'utf8');
     assert.ok(/<canvas/.test(h), 'tidak ada <canvas>');
     assert.ok(/src="\/avatar\/mesin.js"/.test(h), 'mesin 3D tidak dimuat dari server sendiri');
-    assert.ok(/\/avatar\/model\.vrm/.test(h), 'halaman tidak memuat model .vrm dari server');
+    assert.ok(/\/avatar\/model\//.test(h), 'halaman tidak memuat model .vrm dari server');
+    assert.ok(/__DAFTAR_MODEL__/.test(h) && /__MODEL_AWAL__/.test(h), 'halaman tidak punya tempat daftar karakter');
     assert.ok(!/https?:\/\//.test(h), 'halaman memanggil alamat luar (tidak akan jalan tanpa internet)');
     assert.ok(!/three\.js|@pixiv\/three-vrm|MIT/i.test(h), 'masih ada teks kredit teknis di layar');
     assert.ok(!/class="catatan"/.test(h), 'catatan kecil masih ada');
@@ -169,6 +173,7 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
       assert.ok(h.includes(`>${tombol}<`), `tombol ${tombol} tidak ada`);
     }
     assert.ok(/window\.eyanAvatar/.test(h), 'tidak ada API untuk menyuruh agen bicara');
+    assert.ok(/data-model/.test(h), 'tidak ada tombol ganti karakter');
   });
 
   await uji('14. mesin 3D ada dan benar-benar three + three-vrm', () => {
@@ -185,9 +190,10 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
     const vrm = require(path.join(AKAR, 'lib', 'avatar-vrm'));
     const k = vrm.keadaan();
     assert.strictEqual(typeof k.ada, 'boolean', 'keadaan() tidak melaporkan ada/tidak');
-    assert.ok(Array.isArray(k.sumberTersedia) && k.sumberTersedia.length >= 1, 'tidak ada sumber model');
+    assert.ok(Array.isArray(vrm.DAFTAR) && vrm.DAFTAR.length >= 1, 'tidak ada sumber model');
+    assert.ok(vrm.DAFTAR.every((m) => Array.isArray(m.sumber) && m.sumber.length), 'sumber unduhan kosong');
     if (!k.ada) {
-      const e = new Error('belum ada avatar-model/karakter.vrm (butuh internet untuk mengunduh)');
+      const e = new Error('belum ada berkas model (butuh internet untuk mengunduh)');
       e.lewat = true;
       throw e;
     }
@@ -195,19 +201,36 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
     assert.ok(k2.ada && k2.ukuran === k.ukuran, 'pastikan() mengubah berkas yang sudah ada');
   });
 
-  await ujiOpsional('16. berkas .vrm yang tersimpan benar-benar glTF', async () => {
+  await uji('16. dua karakter terdaftar dengan nama & lisensi jelas', async () => {
     const vrm = require(path.join(AKAR, 'lib', 'avatar-vrm'));
-    const k = vrm.keadaan();
-    if (!k.ada) {
+    const daftar = vrm.daftarModel();
+    assert.strictEqual(daftar.length, 2, 'jumlah karakter bukan 2: ' + daftar.length);
+    const id = daftar.map((m) => m.id);
+    assert.deepStrictEqual(id, ['alicia', 'mira'], 'id karakter berubah: ' + id.join(','));
+    daftar.forEach((m) => {
+      assert.ok(m.nama && m.asal && m.lisensi, `karakter ${m.id} tidak lengkap keterangannya`);
+      assert.strictEqual(typeof m.ada, 'boolean', 'keadaan() tidak jujur soal berkas');
+      assert.ok(m.sumber === null || typeof m.sumber === 'object', 'sumber tidak sah');
+    });
+    assert.strictEqual(vrm.idSah('ngawur'), 'alicia', 'id asing tidak jatuh ke karakter bawaan');
+    assert.ok(vrm.jalurModel('mira').endsWith('mira.vrm'), 'jalur berkas karakter salah');
+  });
+
+  await ujiOpsional('17. berkas .vrm yang tersimpan benar-benar glTF', async () => {
+    const vrm = require(path.join(AKAR, 'lib', 'avatar-vrm'));
+    const ada = vrm.daftarModel().filter((m) => m.ada);
+    if (!ada.length) {
       const e = new Error('tidak ada berkas model untuk diperiksa');
       e.lewat = true;
       throw e;
     }
-    const fd = fs.openSync(k.jalur, 'r');
-    const kepala = Buffer.alloc(4);
-    fs.readSync(fd, kepala, 0, 4, 0);
-    fs.closeSync(fd);
-    assert.strictEqual(kepala.toString('utf8'), 'glTF', 'bukan berkas glTF/VRM: ' + kepala.toString('utf8'));
+    ada.forEach((k) => {
+      const fd = fs.openSync(k.jalur, 'r');
+      const kepala = Buffer.alloc(4);
+      fs.readSync(fd, kepala, 0, 4, 0);
+      fs.closeSync(fd);
+      assert.strictEqual(kepala.toString('utf8'), 'glTF', `${k.id} bukan berkas glTF/VRM: ` + kepala.toString('utf8'));
+    });
   });
 
   console.log('\n' + '='.repeat(70));

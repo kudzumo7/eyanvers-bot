@@ -93,29 +93,36 @@ mengikuti kursor, mulut bergerak saat bicara, rambut berayun. Digambar dengan
 `three.js` + `@pixiv/three-vrm` (keduanya MIT) — tanpa layanan luar, tanpa
 akun, dan mesinnya dilayani panel sendiri.
 
+Ada **dua karakter** yang bisa diganti langsung dari halamannya:
+
+| Karakter | Model | Asal · lisensi |
+|---|---|---|
+| **Alicia** (bawaan) | AliciaSolid_vrm-0.51 | Niconi Solid-chan · VRM Public License 1.0 |
+| **Mira** | VRM1_Constraint_Twist_Sample | contoh resmi pixiv/three-vrm |
+
 | Alamat | Isi |
 |---|---|
-| `/avatar` | wajah 3D hidup — ekspresi, palet, tombol bicara |
+| `/avatar` | wajah 3D hidup — pilih karakter, ekspresi, palet, tombol bicara |
+| `/avatar?model=mira` | langsung membuka karakter tertentu |
 | `/avatar/info` | JSON: model apa yang dipakai, ukuran, lisensi |
 | `/avatar-2d` | versi 2D (SVG) — ringan, untuk perangkat tanpa WebGL |
 | `/avatar.svg?mood=senang` | satu gambar SVG, bisa ditanam di mana saja |
 | `/avatar.png?mood=fokus&lebar=1000&papan=0` | PNG lewat `sharp` — thumbnail & stiker WhatsApp |
 
-**Model karakter.** Berkas `.vrm` (7,5 MB) tidak disimpan di repo: ukurannya
-besar dan lisensinya milik pembuatnya. Saat pertama diminta, panel mengunduhnya
-dari sumber resmi ke `avatar-model/karakter.vrm` (masuk `.gitignore`), lalu
-melayaninya sendiri — sesudah itu tidak butuh internet lagi.
+**Model karakter.** Berkas `.vrm` (7,5 MB dan 10,3 MB) tidak disimpan di repo:
+ukurannya besar dan lisensinya milik pembuatnya. Saat pertama diminta, panel
+mengunduhnya dari sumber resmi ke `avatar-model/<id>.vrm` (masuk `.gitignore`),
+lalu melayaninya sendiri — sesudah itu tidak butuh internet lagi.
 
 ```bash
-npm run avatar:model      # unduh model lebih dulu (disarankan saat pasang hosting)
+npm run avatar:model              # unduh karakter yang belum ada
+node tools/ambil-vrm.js mira      # unduh satu karakter saja
+node tools/ambil-vrm.js --info    # lihat keadaan berkas & lisensi
 ```
 
-Model bawaan: **AliciaSolid** (Niconi Solid-chan, *VRM Public License 1.0*).
-Mau karakter sendiri? Bikin gratis di VRoid Studio, lalu:
-
-```bash
-cp karakter-saya.vrm avatar-model/karakter.vrm     # atau set AVATAR_VRM=/jalur/karakter.vrm
-```
+Mau karakter sendiri? Bikin gratis di VRoid Studio, lalu timpa salah satu
+berkas di atas (atau set `AVATAR_VRM=/jalur/karakter.vrm` untuk menggantikan
+karakter pertama). Daftar karakter ada di `lib/avatar-vrm.js` (`DAFTAR`).
 
 **Ekspresi & palet** — 6 ekspresi (`netral · senang · fokus · kaget · sedih ·
 error`) dan 3 palet (`malam · sakura · siang`). Halaman mengikuti keadaan agen
@@ -129,7 +136,7 @@ Kalau peramban tidak punya WebGL atau model gagal dimuat, halaman **jujur
 turun** ke avatar 2D dan menuliskan alasannya — bukan layar kosong.
 
 ```bash
-npm run uji:avatar        # 16 pemeriksaan (SVG, 6 ekspresi, PNG, alat, rute, mesin 3D)
+npm run uji:avatar        # 17 pemeriksaan (SVG, 6 ekspresi, PNG, alat, rute, mesin 3D, 2 karakter)
 npm run avatar:bangun     # bangun ulang web/vendor/vrm.min.js (butuh esbuild)
 ```
 
@@ -179,7 +186,7 @@ Sesi bisa dibuat tahan restart: **`SESI-PERSISTEN.md`**
 | `npm run cek:plugin` | periksa katalog plugin Hermes (82 plugin) |
 | `npm run siap:hosting` | periksa kesiapan hosting (bloker + rahasia tidak dicetak utuh) |
 | `npm run diagnosa` | diagnosa bot: kunci, sesi, folder, jaringan |
-| `npm run uji:avatar` | 16 pemeriksaan avatar (3D + SVG + alat) |
+| `npm run uji:avatar` | 17 pemeriksaan avatar (3D + SVG + alat) |
 | `npm run uji:kode` | 53 pemeriksaan kebersihan kode |
 | `npm run uji:sfx` | 157 pemeriksaan efek suara game |
 | `npm run push` | push aman (fetch + rebase, tanpa `--force`) |
@@ -196,7 +203,7 @@ npm run cek:hermes -- --nyata → 5 lulus · 0 gagal
 npm run uji:kode             → 52 lulus · 0 gagal
 npm run uji:sfx              → 157 lulus · 0 gagal
 npm run cek:deploy           → 42 lulus · 0 gagal
-npm run uji:avatar           → 16 lulus · 0 gagal
+npm run uji:avatar           → 17 lulus · 0 gagal
 ```
 
 Uji yang butuh layanan luar (MongoDB, jaringan) **dilewati dengan jujur** dan
@@ -215,7 +222,7 @@ lib/kolektif.js        siapa yang "siap" jadi otak (termasuk Hermes)
 lib/ai.js              rantai 15 penyedia + pemilihan model gratis
 lib/cari-web.js        pencarian + alternatif sumber
 lib/avatar-vtuber.js   wajah agen 2D: SVG + PNG + halaman /avatar-2d
-lib/avatar-vrm.js      model 3D: unduh sekali, simpan, sajikan sendiri
+lib/avatar-vrm.js      dua model 3D: unduh sekali, simpan, sajikan sendiri
 web/avatar-3d.html     halaman /avatar (WebGL, three.js + three-vrm)
 web/vendor/vrm.min.js  mesin 3D hasil bundel (dibangun ulang: npm run avatar:bangun)
 lib/panel-agent.js     halaman /agent

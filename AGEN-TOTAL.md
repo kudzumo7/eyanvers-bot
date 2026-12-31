@@ -230,16 +230,17 @@ Penyedia yang aktif saat itu: **kilo** & **openrouter** gratis; pollinations mem
   sungguhan `"Siap"` dari Hermes mode CLI).
 - `npm run cek:hermes -- --nyata` → **5 lulus · 0 gagal** (biner v0.19.0, mode
   `cli`, 142 skill, provider siap, jawaban nyata).
-- Avatar VTuber: halaman `/avatar` menampilkan karakter **3D VRM** hidup
+- Avatar VTuber: halaman `/avatar` menampilkan **dua karakter 3D VRM** hidup
+  (Alicia & Mira, bisa diganti dari halaman tanpa muat ulang)
   (`three.js` + `@pixiv/three-vrm`, keduanya MIT) — berkedip, menoleh mengikuti
   kursor, mulut bergerak saat bicara, rambut berayun. Model `.vrm` tidak masuk
   repo: diunduh sekali dari sumber resmi ke `avatar-model/` lalu dilayani panel
   sendiri, jadi sesudahnya tetap jalan tanpa internet. Ada juga jalur 2D
   (`lib/avatar-vtuber.js`, SVG murni) untuk perangkat tanpa WebGL, thumbnail
   `/avatar.png`, dan alat agen `avatar_agen` untuk mengirim wajah lewat chat.
-- `npm run uji:avatar` → **16 lulus · 0 gagal** (SVG sah, enam ekspresi berbeda,
+- `npm run uji:avatar` → **17 lulus · 0 gagal** (SVG sah, enam ekspresi berbeda,
   PNG 480 px, alat `avatar_agen` menghasilkan berkas, rute `/avatar*`, mesin 3D
-  berisi three-vrm, model `.vrm` benar-benar glTF).
+  berisi three-vrm, dua karakter terdaftar lengkap, semua `.vrm` benar-benar glTF).
 - `buat_docx` sekarang punya penulis DOCX **murni Node** (zip + OOXML sendiri):
   diuji dengan memaksa `DOCX_PYTHON` ke biner tak ada → tetap menghasilkan
   `word/document.xml` yang valid. Ini menutup kasus `python3` menunjuk venv lain

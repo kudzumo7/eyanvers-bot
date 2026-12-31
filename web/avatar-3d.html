@@ -69,6 +69,8 @@
   }
   button:hover{background:color-mix(in srgb, var(--teks) 14%, transparent)}
   button:active{transform:scale(.96)}
+  .pilih-karakter{display:flex; gap:8px}
+  .pilih-karakter button{font-weight:600}
   button[aria-pressed="true"]{background:color-mix(in srgb,var(--aksen) 78%,transparent); border-color:var(--aksen); color:#fff}
   @media (prefers-reduced-motion:reduce){ .titik{animation:none} }
 </style>
@@ -88,6 +90,9 @@
   </div>
 
   <div class="kendali" id="kendali">
+    <span class="pilih-karakter" id="karakter"></span>
+  </div>
+  <div class="kendali">
     <button data-mood="netral" aria-pressed="true">Netral</button>
     <button data-mood="senang">Senang</button>
     <button data-mood="fokus">Fokus</button>
@@ -114,6 +119,11 @@
   var nama = new URLSearchParams(location.search).get('nama') || 'Eyan';
   el('nama').textContent = nama;
 
+  /* daftar karakter diisi server (lib/avatar-vrm.js) saat halaman dikirim */
+  var DAFTAR_MODEL = "__DAFTAR_MODEL__";
+  var modelSekarang = __MODEL_AWAL__;
+  if (!Array.isArray(DAFTAR_MODEL) || !DAFTAR_MODEL.length) DAFTAR_MODEL = [{ id: 'alicia', nama: 'Alicia' }];
+
   var MOOD = {
     netral: [{ n: 'relaxed', v: 0.12 }],
     senang: [{ n: 'happy', v: 1 }],
@@ -128,7 +138,7 @@
     siang: { latar1: '#cfe6fb', latar2: '#a8cfee', aksen: '#1f6cc0', garis: '#17538f', papan: '#f2f9ff', sorot: '#0c2038', teks: '#0d2438' },
   };
 
-  var moodSekarang = 'netral', bicara = false, vrm = null, jam = null;
+  var moodSekarang = 'netral', bicara = false, vrm = null, jam = null, tulangCache = {};
   var bidikY = 1.2, ayunY = 0.15, lebarAyun = 0.3;   /* diisi saat model selesai dimuat */
 
   function pakaiPalet(namaPalet) {
@@ -198,78 +208,144 @@
   }
   window.addEventListener('resize', ukuran);
 
-  /* ---- 3. muat model ---- */
+  /* ---- 3. muat model (bisa diganti tanpa memuat ulang halaman) ---- */
   var loader = new GLTFLoader();
   loader.register(function (p) { return new VRMLoaderPlugin(p); });
+  var generasi = 0;
 
-  pesan.textContent = 'Menyiapkan karakter…';
-
-  loader.load('/avatar/model.vrm', function (gltf) {
-    try {
-      vrm = gltf.userData.vrm;
-      if (!vrm) return gagal('Berkas model tidak sah.', true);
-      if ('1' !== String((vrm.meta && vrm.meta.metaVersion) || '0') && vrm.meta && vrm.meta.metaVersion === '0') {
-        /* VRM 0.x menghadap +Z; putar supaya menghadap kamera */
+  function lepasModel() {
+    if (!vrm) return;
+    adegan.remove(vrm.scene);
+    vrm.scene.traverse(function (o) {
+      if (o.isMesh) {
+        if (o.geometry) o.geometry.dispose();
+        [].concat(o.material).forEach(function (m) {
+          if (!m) return;
+          if (m.map) m.map.dispose();
+          m.dispose();
+        });
       }
-      /* VRM 0.x menghadap ke belakang kamera → dibalik oleh bawaan pustaka */
-      try { if (vrm.meta && vrm.meta.metaVersion === '0') VRMUtils.rotateVRM0(vrm); } catch (e) {}
-      vrm.scene.traverse(function (o) { o.frustumCulled = false; });
-      adegan.add(vrm.scene);
-      /* pose diterapkan oleh vrm.update(); diukur SETELAH itu supaya kamera
-         memakai posisi tulang yang benar-benar digambar */
+    });
+    tulangCache = {};
+    vrm = null;
+  }
+
+  /* Tangan diturunkan sampai menggantung di samping badan. Sumbu dan besar
+     putarannya dicari dengan mencoba lalu mengukur hasilnya: model T-pose,
+     A-pose, dan model bersenjata mekanik punya titik awal yang berbeda. */
+  function aturTangan() {
+    var ukur = function () {
       try { vrm.update(0); } catch (e) {}
       adegan.updateMatrixWorld(true);
-
-      /* Bingkai potret kepala–dada. Patokannya TULANG (pose yang benar-benar
-         digambar), bukan kotak geometri: kotak geometri masih pose-bind,
-         sementara tulang VRM 0.x bisa punya skala & titik nol sendiri. */
-      var kepalaB = null, leherB = null;
+    };
+    [['left', 1], ['right', -1]].forEach(function (pas) {
+      var bahu = null, tangan = null;
       try {
-        kepalaB = vrm.humanoid.getBoneNode('head');
-        leherB = vrm.humanoid.getBoneNode('neck') || vrm.humanoid.getBoneNode('upperChest');
+        bahu = vrm.humanoid.getNormalizedBoneNode(pas[0] + 'UpperArm');
+        tangan = vrm.humanoid.getNormalizedBoneNode(pas[0] + 'Hand')
+          || vrm.humanoid.getNormalizedBoneNode(pas[0] + 'LowerArm');
       } catch (e) {}
-      var pKepala = new THREE.Vector3(0, 1.45, 0), pLeher = new THREE.Vector3(0, 1.38, 0);
-      if (kepalaB) kepalaB.getWorldPosition(pKepala);
-      if (leherB) leherB.getWorldPosition(pLeher);
-      var tebalLeher = Math.max(0.02, Math.abs(pKepala.y - pLeher.y));
-      var puncak = pKepala.y + tebalLeher * 1.7;          /* ubun-ubun + rambut */
-      var dagu = pKepala.y - tebalLeher * 1.15;
-      var tinggiKepala = puncak - dagu;
-      var tengahKepala = (puncak + dagu) / 2;
-      var tinggiTerlihat = tinggiKepala * 3.2;            /* potret kepala–dada */
-      var jarak = (tinggiTerlihat / 2) / Math.tan((kamera.fov * Math.PI / 180) / 2);
-      kamera.position.set(0, tengahKepala + tinggiKepala * 0.04, jarak);
-      sasaran.position.set(0, pKepala.y - tinggiKepala * 0.1, 0.6);
-      kamera.lookAt(sasaran.position);
-      adegan.updateMatrixWorld(true);
-      bidikY = sasaran.position.y;
-      ayunY = tinggiKepala * 0.5;
-      lebarAyun = tinggiKepala * 1.1;
-      /* pose santai: tangan diturunkan dari T-pose */
-      try {
-        var lk = vrm.humanoid.getNormalizedBoneNode('leftUpperArm');
-        var kn = vrm.humanoid.getNormalizedBoneNode('rightUpperArm');
-        if (lk) { lk.rotation.z = 1.15; lk.rotation.y = -0.1; }
-        if (kn) { kn.rotation.z = -1.15; kn.rotation.y = 0.1; }
-      } catch (e) {}
+      if (!bahu || !tangan) return;
 
-      if (vrm.lookAt) {
-        vrm.lookAt.target = sasaran;
-        vrm.lookAt.autoUpdate = true;
+      var asal = { x: bahu.rotation.x, y: bahu.rotation.y, z: bahu.rotation.z };
+      var target = 0.30 * pas[1];              /* ±17° dari garis badan */
+      var nilai = function () {
+        ukur();
+        var a = new THREE.Vector3(), b = new THREE.Vector3();
+        bahu.getWorldPosition(a); tangan.getWorldPosition(b);
+        var sudut = Math.atan2(b.x - a.x, a.y - b.y);   /* 0 = lurus ke bawah */
+        var g = Math.abs(sudut - target);
+        if (b.y > a.y) g += 2;                 /* tangan di atas bahu = salah */
+        return g;
+      };
+
+      var terbaik = { sumbu: null, nilai: 0, galat: nilai() };
+      ['z', 'x', 'y'].forEach(function (sumbu) {
+        [-1.9, -1.4, -0.9, -0.45, 0.45, 0.9, 1.4, 1.9].forEach(function (coba) {
+          bahu.rotation.set(asal.x, asal.y, asal.z);
+          bahu.rotation[sumbu] = asal[sumbu] + coba;
+          var g = nilai();
+          if (g < terbaik.galat) terbaik = { sumbu: sumbu, nilai: coba, galat: g };
+        });
+      });
+      bahu.rotation.set(asal.x, asal.y, asal.z);
+      if (terbaik.sumbu) bahu.rotation[terbaik.sumbu] = asal[terbaik.sumbu] + terbaik.nilai;
+    });
+    ukur();
+  }
+
+  function muatModel(id) {
+    var pilih = DAFTAR_MODEL.filter(function (m) { return m.id === id; })[0] || DAFTAR_MODEL[0];
+    modelSekarang = pilih.id;
+    generasi += 1;
+    var gen = generasi;
+    pesan.textContent = 'Menyiapkan ' + pilih.nama + '…';
+    tirai.classList.remove('hilang');
+    pilin.style.display = '';
+    [].forEach.call(document.querySelectorAll('[data-model]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.model === modelSekarang));
+    });
+    try { localStorage.setItem('eyan-avatar', modelSekarang); } catch (e) {}
+
+    loader.load('/avatar/model/' + encodeURIComponent(pilih.id) + '.vrm', function (gltf) {
+      if (gen !== generasi) return;                 /* pengguna sudah ganti karakter lagi */
+      try {
+        lepasModel();
+        vrm = gltf.userData.vrm;
+        if (!vrm) return gagal('Berkas model tidak sah.', true);
+        /* VRM 0.x menghadap ke belakang kamera → dibalik oleh bawaan pustaka */
+        try { if (vrm.meta && vrm.meta.metaVersion === '0') VRMUtils.rotateVRM0(vrm); } catch (e) {}
+        vrm.scene.traverse(function (o) { o.frustumCulled = false; });
+        adegan.add(vrm.scene);
+        /* pose diterapkan oleh vrm.update(); diukur SETELAH itu supaya kamera
+           memakai posisi tulang yang benar-benar digambar */
+        try { vrm.update(0); } catch (e) {}
+        adegan.updateMatrixWorld(true);
+
+        /* Bingkai potret kepala–dada. Patokannya TULANG (pose yang benar-benar
+           digambar), bukan kotak geometri: kotak geometri masih pose-bind,
+           sementara tulang VRM 0.x bisa punya skala & titik nol sendiri. */
+        var kepalaB = null, leherB = null;
+        try {
+          kepalaB = vrm.humanoid.getBoneNode('head');
+          leherB = vrm.humanoid.getBoneNode('neck') || vrm.humanoid.getBoneNode('upperChest');
+        } catch (e) {}
+        var pKepala = new THREE.Vector3(0, 1.45, 0), pLeher = new THREE.Vector3(0, 1.38, 0);
+        if (kepalaB) kepalaB.getWorldPosition(pKepala);
+        if (leherB) leherB.getWorldPosition(pLeher);
+        var tebalLeher = Math.max(0.02, Math.abs(pKepala.y - pLeher.y));
+        var puncak = pKepala.y + tebalLeher * 1.7;          /* ubun-ubun + rambut */
+        var dagu = pKepala.y - tebalLeher * 1.15;
+        var tinggiKepala = puncak - dagu;
+        var tengahKepala = (puncak + dagu) / 2;
+        var tinggiTerlihat = tinggiKepala * 3.2;            /* potret kepala–dada */
+        var jarak = (tinggiTerlihat / 2) / Math.tan((kamera.fov * Math.PI / 180) / 2);
+        kamera.position.set(0, tengahKepala + tinggiKepala * 0.04, jarak);
+        sasaran.position.set(0, pKepala.y - tinggiKepala * 0.1, 0.6);
+        kamera.lookAt(sasaran.position);
+        adegan.updateMatrixWorld(true);
+        bidikY = sasaran.position.y;
+        ayunY = tinggiKepala * 0.5;
+        lebarAyun = tinggiKepala * 1.1;
+        aturTangan();
+        if (vrm.lookAt) {
+          vrm.lookAt.target = sasaran;
+          vrm.lookAt.autoUpdate = true;
+        }
+        ukuran();
+        tirai.classList.add('hilang');
+        pasangMood(moodSekarang);
+        mulai();
+      } catch (e) {
+        if (window.console) console.error('pasang model:', e);
+        gagal('Model terbaca, tapi gagal dipasang.', true);
       }
-      ukuran();
-      tirai.classList.add('hilang');
-      pasangMood(moodSekarang);
-      mulai();
-    } catch (e) {
-      if (window.console) console.error('pasang model:', e);
-      gagal('Model terbaca, tapi gagal dipasang.', true);
-    }
-  }, function (ev) {
-    if (ev && ev.total) pesan.textContent = 'Memuat ' + Math.round((ev.loaded / ev.total) * 100) + '%';
-  }, function (e) {
-    gagal('Model 3D belum tersedia.', true);
-  });
+    }, function (ev) {
+      if (gen === generasi && ev && ev.total) pesan.textContent = 'Memuat ' + Math.round((ev.loaded / ev.total) * 100) + '%';
+    }, function () {
+      if (gen === generasi) gagal('Model 3D belum tersedia.', true);
+    });
+  }
 
   /* ---- 4. ekspresi ---- */
   function setEkspresi(n, v) {
@@ -289,20 +365,28 @@
   }
 
   /* ---- 5. animasi: napas, goyang, kedip, mulut bicara ---- */
+  /* tulang dinormalkan dibaca malas: model bisa diganti kapan saja */
+  function tulang(nama) {
+    if (!vrm) return null;
+    var simpan = tulangCache[nama];
+    if (simpan && simpan.vrm === vrm) return simpan.b;
+    var b = null;
+    try { b = vrm.humanoid.getNormalizedBoneNode(nama); } catch (e) {}
+    tulangCache[nama] = { vrm: vrm, b: b };
+    return b;
+  }
+
   function mulai() {
     if (jam) return;
     var t = 0, kedip = 0, sisaKedip = 2.5 + Math.random() * 2.5, buka = 0;
-    var pinggul = null, dada = null;
-    try {
-      pinggul = vrm.humanoid.getNormalizedBoneNode('hips');
-      dada = vrm.humanoid.getNormalizedBoneNode('chest') || vrm.humanoid.getNormalizedBoneNode('spine');
-    } catch (e) {}
 
     function langkah() {
       jam = requestAnimationFrame(langkah);
       t += 1 / 60;
 
       /* napas halus */
+      var pinggul = tulang('hips');
+      var dada = tulang('chest') || tulang('spine');
       if (dada) {
         var napas = Math.sin(t * 1.1) * 0.012;
         dada.rotation.x = napas * 0.6;
@@ -312,8 +396,7 @@
         }
       }
       /* kepala mengikuti tetikus */
-      var leher = null;
-      try { leher = vrm.humanoid.getNormalizedBoneNode('neck'); } catch (e) {}
+      var leher = tulang('neck');
       if (leher) {
         leher.rotation.y += ((tatap.x * 0.5) - leher.rotation.y) * 0.09;
         leher.rotation.x += ((-tatap.y * 0.28) - leher.rotation.x) * 0.09;
@@ -369,6 +452,18 @@
   });
 
   /* ---- 6. tombol ---- */
+  /* tombol karakter: diisi dari daftar model yang dikirim server */
+  var barisKarakter = el('karakter');
+  DAFTAR_MODEL.forEach(function (m) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.model = m.id;
+    b.textContent = m.nama;
+    b.setAttribute('aria-pressed', String(m.id === modelSekarang));
+    b.addEventListener('click', function () { if (m.id !== modelSekarang) muatModel(m.id); });
+    barisKarakter.appendChild(b);
+  });
+
   Array.prototype.forEach.call(document.querySelectorAll('[data-mood]'), function (b) {
     b.addEventListener('click', function () { pasangMood(b.dataset.mood); });
   });
@@ -398,10 +493,13 @@
   periksa();
   setInterval(periksa, 2500);
 
+  muatModel(modelSekarang);
+
   /* dipakai halaman lain / bot untuk menyuruh agen bicara */
   window.eyanAvatar = {
     mood: pasangMood,
     palet: pakaiPalet,
+    karakter: muatModel,
     bicara: function (n) { bicara = n !== false; el('tombol-bicara').setAttribute('aria-pressed', String(bicara)); },
     siap: function () { return !!vrm; },
   };

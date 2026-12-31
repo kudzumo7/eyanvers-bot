@@ -397,7 +397,7 @@ const server = http.createServer(async (req, res) => {
      profil boleh publik HANYA bila AVATAR_PUBLIK=1. */
   if (u.pathname === '/avatar' || u.pathname === '/avatar-2d' || u.pathname === '/avatar.svg'
       || u.pathname === '/avatar.png' || u.pathname === '/avatar/mesin.js'
-      || u.pathname === '/avatar/model.vrm' || u.pathname === '/avatar/info') {
+      || u.pathname.startsWith('/avatar/model/') || u.pathname === '/avatar/info') {
     const publik = u.pathname === '/avatar.png' && u.searchParams.get('publik') === '1'
       && String(process.env.AVATAR_PUBLIK || '0') === '1';
     const lewat = publik || bertoken(req) || (() => {
@@ -424,7 +424,10 @@ const server = http.createServer(async (req, res) => {
 
       /* halaman 3D (utama) */
       if (u.pathname === '/avatar') {
-        const badan = fs.readFileSync(path.join(__dirname, 'avatar-3d.html'), 'utf8');
+        const daftar = vrm.daftarModel().map((k) => ({ id: k.id, nama: k.nama }));
+        const badan = fs.readFileSync(path.join(__dirname, 'avatar-3d.html'), 'utf8')
+          .replace('"__DAFTAR_MODEL__"', JSON.stringify(daftar))
+          .replace('__MODEL_AWAL__', JSON.stringify(vrm.idSah(q.get('model'))));
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(badan), 'Cache-Control': 'no-store' });
         return req.method === 'HEAD' ? res.end() : res.end(badan);
       }
@@ -435,10 +438,11 @@ const server = http.createServer(async (req, res) => {
         return req.method === 'HEAD' ? res.end() : res.end(berkas);
       }
       /* model .vrm: unduh sekali dari CDN resmi, sesudah itu dari disk */
-      if (u.pathname === '/avatar/model.vrm') {
-        let k = vrm.keadaan();
+      if (u.pathname.startsWith('/avatar/model/')) {
+        const id = vrm.idSah(decodeURIComponent(u.pathname.slice('/avatar/model/'.length)).replace(/\.vrm$/, ''));
+        let k = vrm.keadaan(id);
         if (!k.ada) {
-          try { k = await vrm.pastikan(); }
+          try { k = await vrm.pastikan(id); }
           catch (e) {
             res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
             return res.end('Model 3D belum bisa diunduh: ' + String(e.message).slice(0, 300));
@@ -449,10 +453,12 @@ const server = http.createServer(async (req, res) => {
         return req.method === 'HEAD' ? res.end() : res.end(data);
       }
       if (u.pathname === '/avatar/info') {
-        const k = vrm.keadaan();
         const badan = JSON.stringify({
-          ada: k.ada, ukuran: k.ukuran, sumber: k.sumber ? k.sumber.nama : null,
-          lisensi: k.sumber ? k.sumber.lisensi : null, cadangan: k.sumberTersedia,
+          bawaan: vrm.BAWAAN,
+          model: vrm.daftarModel().map((k) => ({
+            id: k.id, nama: k.nama, asal: k.asal, lisensi: k.lisensi,
+            ada: k.ada, ukuran: k.ukuran,
+          })),
         });
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         return res.end(badan);
