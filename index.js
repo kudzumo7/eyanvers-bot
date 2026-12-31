@@ -120,6 +120,10 @@ function tulisStatusBot(paksa = false) {
          tercatat sama sekali sehingga "tidak ada balasan" tidak bisa dibedakan
          dari "balasan dicoba lalu ditolak WhatsApp" */
       balasan: (() => { try { return require('./lib/hitung-balas').ringkas(); } catch (_) { return null; } })(),
+      agen: (() => {
+        try { return { jejak: require('./lib/agen/inti').jejakTerakhir(), hasil: STATUS_BOT.agenHasil || null, galat: STATUS_BOT.galatAgen || null }; }
+        catch (_) { return null; }
+      })(),
       dibalas: STATUS_BOT.dibalas,
       kirim: STATUS_BOT.kirim,
       penyedia: (() => {
@@ -1502,10 +1506,19 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         const v = aiLib.statusVisi ? aiLib.statusVisi() : null;
         if (v) STATUS_BOT.visi = v.berhasil ? ('ok:' + v.berhasil) : (v.alasan.join(' · ') || '');
       } catch (_) {}
+      STATUS_BOT.agenHasil = {
+        jam: new Date().toISOString(),
+        langkah: hasil.langkah,
+        dikirim: !!hasil.dikirim,
+        gagalKirim: hasil.gagalKirim || null,
+        panjangJawaban: String(hasil.jawaban || '').length,
+        alat: hasil.alatDipakai || [],
+      };
       tulisStatusBot(true);
       console.log(`[AGEN] chat=${String(m.chat).split('@')[0]} langkah=${hasil.langkah} alat=${hasil.alatDipakai.join(',') || '-'}`);
     } catch (e) {
       console.error('[AGEN] gagal:', String((e && e.message) || e).slice(0, 200));
+      STATUS_BOT.galatAgen = { jam: new Date().toISOString(), pesan: String((e && e.message) || e).slice(0, 200) };
       try {
         await m.reply('⚠️ Agen gagal memproses pesan ini: ' + String((e && e.message) || e).slice(0, 160));
       } catch (_) {}
