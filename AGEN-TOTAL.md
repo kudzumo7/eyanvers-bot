@@ -297,3 +297,41 @@ dia butuhkan. Sekarang:
    pertanyaannya — dia memang bertanya soal itu, jadi jawabannya dibiarkan utuh.
 
 Diuji di `tools/uji-agen-total.js` nomor 26–29.
+
+## Foto yang dikirim di WhatsApp
+
+Sebelumnya foto **tidak pernah sampai ke model**. Dua sebabnya, keduanya di kode:
+
+1. `harusAgen()` menolak pesan tanpa teks (`if (!teks) return false`), jadi foto
+   tanpa caption dibuang sebelum agen dipanggil.
+2. Foto yang ada caption-nya tetap dikirim sebagai **teks caption saja** —
+   byte gambarnya tidak ikut, sehingga model menjawab tanpa pernah melihat apa pun.
+
+Sekarang:
+
+- Foto (dan foto yang dibalas dengan pertanyaan) diunduh lewat `m.download()`,
+  dibatasi `AGEN_MAKS_GAMBAR_MB` (bawaan 6 MB), lalu dikirim ke penyedia yang
+  benar-benar multimodal (Gemini, `inline_data` base64).
+- Jawaban foto **tidak lewat putaran alat**: satu tanya-jawab, langsung dijawab.
+- Kalau tidak ada pembaca gambar yang siap, jawabannya jujur ("belum bisa membuka
+  foto ini") dan alasannya dicatat di log — bot tidak mengarang isi gambar.
+  Ini penting: `qwen3.8` di Groq tetap membalas saat dikirimi gambar, tapi
+  jawabannya karangan (gambar merah dijawab "latar hitam"). Penyedia seperti itu
+  tidak dipakai.
+- `AGEN_LIHAT_GAMBAR=0` mematikan fitur ini.
+
+Diukur di kunci sungguhan (Desember 2026) dengan gambar uji kotak biru
+bertulisan `KUCING 7`: jawaban *"teks putih **KUCING 7** dengan latar biru"*
+dalam **1,1 detik**; alat `npm run cek:visi` membaca kotak merah `HALO 42`
+dalam 2–4 detik. `gemini-flash-lite-latest` dipakai lebih dulu karena
+`gemini-flash-latest`/`gemini-pro-latest` sedang 429 (kuota) saat diuji.
+
+| Variabel | Arti |
+|---|---|
+| `AGEN_LIHAT_GAMBAR` | `0` mematikan pembacaan foto |
+| `AGEN_MAKS_GAMBAR_MB` | batas ukuran foto (bawaan 6) |
+| `AI_VISI_GEMINI` | urutan model Gemini untuk gambar (bawaan `gemini-flash-lite-latest,gemini-flash-latest`) |
+| `AI_VISI_MODEL` | daftar model OpenRouter (harus multimodal) sebagai cadangan |
+
+`npm run cek:visi` membuat gambar uji sendiri lalu memeriksa jawabannya —
+jalankan di hosting untuk tahu apakah foto akan terbaca di sana.

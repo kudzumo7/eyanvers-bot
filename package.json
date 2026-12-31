@@ -60,7 +60,8 @@
     "uji:semua": "node tools/uji-gate.js",
     "uji:sesi": "node tools/uji-sesi-mongo.js",
     "uji:sfx": "node tools/uji-sfx-semua.js",
-    "uji:start": "node tools/uji-start.js"
+    "uji:start": "node tools/uji-start.js",
+    "cek:visi": "node tools/cek-visi.js"
   },
   "engines": {
     "node": ">=20.0.0"

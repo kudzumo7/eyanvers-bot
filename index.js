@@ -1110,13 +1110,42 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
   if (AGEN_SAJA && agenInti.harusAgen(m, cfg)) {
     /* Di grup pesan yang masuk biasanya berbentuk "@628123 halo" — tag itu
        dibuang dulu supaya AI tidak menganggapnya bagian pertanyaan. */
-    const teksAgen = m.isGroup ? (agenInti.tanpaTag(m.text, cfg.botNumber) || 'halo') : String(m.text || '');
+    const teksAgen = m.isGroup ? (agenInti.tanpaTag(m.text, cfg.botNumber) || '') : String(m.text || '');
+
+    /* ---- FOTO: unduh byte-nya, jangan cuma teks caption ----
+       Dulu foto tidak pernah dibaca: tanpa caption pesannya dibuang sebelum
+       masuk agen, dan yang bercaption pun hanya teksnya yang dikirim ke model.
+       Sekarang gambarnya diunduh (maks AGEN_MAKS_GAMBAR_MB, bawaan 6 MB) dan
+       ikut dikirim ke penyedia yang multimodal. AGEN_LIHAT_GAMBAR=0 mematikan. */
+    let gambarAgen = null;
+    const adaFoto = String(process.env.AGEN_LIHAT_GAMBAR || '1') !== '0';
+    const sumberFoto = adaFoto
+      ? (m.type === 'imageMessage' ? m : (m.quoted && m.quoted.type === 'imageMessage' ? m.quoted : null))
+      : null;
+    if (sumberFoto) {
+      try {
+        const isiFoto = await sumberFoto.download();
+        const buf = Buffer.isBuffer(isiFoto) ? isiFoto : Buffer.from(isiFoto || []);
+        const batas = agenInti.MAKS_GAMBAR_MB * 1024 * 1024;
+        if (buf.length > batas) {
+          await m.reply('Fotonya ' + (buf.length / 1048576).toFixed(1) + ' MB, terlalu besar untuk kubaca (maks ' + agenInti.MAKS_GAMBAR_MB + ' MB). Kirim versi lebih kecil ya.');
+          return;
+        }
+        if (buf.length) {
+          gambarAgen = { data: buf.toString('base64'), mime: sumberFoto.mimetype || m.mimetype || 'image/jpeg' };
+          console.log('[AGEN] foto diterima: ' + Math.round(buf.length / 1024) + ' KB · ' + gambarAgen.mime);
+        }
+      } catch (e) {
+        console.error('[AGEN] gagal mengunduh foto:', String((e && e.message) || e).slice(0, 120));
+      }
+    }
     try {
       if (m.chat) sock.sendPresenceUpdate?.('composing', m.chat).catch?.(() => {});
     } catch (_) {}
     try {
       const hasil = await agenInti.tangani({
         pesan: teksAgen,
+        gambar: gambarAgen,
         chat: m.chat,
         pengirim: String(m.sender || m.chat || ''),
         kirim: kirimUntuk(m, msg),

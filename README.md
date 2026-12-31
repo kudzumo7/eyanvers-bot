@@ -192,6 +192,7 @@ Sesi bisa dibuat tahan restart: **`SESI-PERSISTEN.md`**
 | `npm run uji:semua` | **gate**: semua uji sekaligus (33 skrip) |
 | `npm run uji:agen` | uji agen menyeluruh (34 pemeriksaan) |
 | `npm run hosting` | panel + bot dalam satu layanan (Railway/Render): dashboard naik, bot menyala otomatis |
+| `npm run cek:visi` | apakah bot benar-benar bisa membaca gambar (uji dengan gambar buatan) |
 | `npm run cek:jauh -- <url>` | cek bot di hosting dari luar: proses hidup? WhatsApp tersambung? AI siap? |
 | `npm run diagnosa -- --jawab` | tanya AI lewat jalur agen asli (tanpa WhatsApp): memisahkan masalah koneksi dari masalah AI |
 | `npm run uji:hermes-cli` | uji Hermes mode CLI (10 pemeriksaan) |
@@ -293,3 +294,11 @@ Bot tidak menyebut mesin di baliknya. Jawaban yang menyebut nama model/penyedia
 (`Groq`, `Llama 3.3`, `GPT-4o`, …) disaring menjadi `mesin AI`, kecuali kalau
 pengguna memang menanyakan nama itu. Jejak sumber `— groq + gemini` mati secara
 bawaan; nyalakan dengan `AGENT_SUMBER=1`.
+
+## Foto yang masuk
+
+Foto (dengan atau tanpa caption) dibaca: gambarnya diunduh lalu dikirim ke
+pembaca gambar yang multimodal, maksimal `AGEN_MAKS_GAMBAR_MB` (6 MB). Di grup
+tetap berlaku aturan yang sama — foto diproses kalau bot di-tag atau dibalas.
+Kalau pembaca gambar sedang tidak tersedia, bot bilang jujur, bukan mengarang.
+Cek dengan `npm run cek:visi`.

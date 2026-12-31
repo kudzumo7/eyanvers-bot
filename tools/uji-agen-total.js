@@ -34,6 +34,12 @@
  *  27. kalau pengguna sendiri menanyakan nama itu, jawaban tidak diobrak-abrik
  *  28. prompt melarang agen mengaku memakai model tertentu
  *  29. tangani() menyaring jawaban yang menyebut mesinnya sendiri
+ *  30. foto tanpa caption tetap masuk agen (japri), di grup tetap butuh tag
+ *  31. foto benar-benar dikirim ke model sebagai bagian gambar (bukan teks)
+ *  32. tidak ada penyedia yang bisa melihat gambar → jawaban jujur
+ *  33. lihatGambar: memakai penyedia pertama yang berhasil, null bila gagal semua
+ *  34. jawaban soal foto ikut disaring dari nama mesin
+ *  35. kegagalan baca gambar menyimpan ALASAN (bukan menebak isi foto)
  * ========================================================================== */
 const assert = require('assert');
 const fs = require('fs');
@@ -649,6 +655,67 @@ console.log('='.repeat(74));
     const hasil = await agenInti.tangani({ pesan: 'kamu siapa', chat: 'uji-bocor', pengirim: 'uji', kirim: {}, tanya, tinjau: false });
     assert.doesNotMatch(hasil.jawaban, /groq|llama/i, 'nama mesin masih terbaca: ' + hasil.jawaban);
     assert.match(hasil.jawaban, /mesin AI/i);
+  });
+
+  /* ------------------------------- foto ------------------------------- */
+  const FOTO = { data: Buffer.from('pura-pura-jpeg').toString('base64'), mime: 'image/jpeg' };
+
+  await cek('30. foto tanpa caption masuk agen di japri, di grup tetap butuh tag', () => {
+    const japri = { chat: '628@s.whatsapp.net', sender: '628@s.whatsapp.net', isGroup: false, text: '', type: 'imageMessage' };
+    assert.strictEqual(agenInti.harusAgen(japri, { botNumber: BOT }, { AGEN_SAJA: '1' }), true);
+    const grup = { ...japri, chat: GRUP, isGroup: true };
+    assert.strictEqual(agenInti.harusAgen(grup, { botNumber: BOT }, { AGEN_SAJA: '1' }), false);
+    const grupTag = { ...grup, mentionedJid: [BOT + '@s.whatsapp.net'] };
+    assert.strictEqual(agenInti.harusAgen(grupTag, { botNumber: BOT }, { AGEN_SAJA: '1' }), true);
+  });
+
+  await cek('31. foto dikirim ke model sebagai bagian gambar data-URI', async () => {
+    let diterima = null;
+    const tanya = async (messages) => { diterima = messages; return 'Ini foto sebuah gelas.'; };
+    const hasil = await agenInti.tangani({ pesan: '', gambar: FOTO, chat: 'uji-foto', pengirim: 'uji', kirim: {}, tanya, tinjau: false });
+    assert.strictEqual(hasil.jawaban, 'Ini foto sebuah gelas.');
+    assert.strictEqual(hasil.gambar, true);
+    const isi = diterima[diterima.length - 1].content;
+    assert.ok(Array.isArray(isi), 'isi pesan bukan daftar bagian');
+    const bagianGambar = isi.find((p) => p.type === 'image_url');
+    assert.ok(bagianGambar, 'tidak ada bagian gambar');
+    assert.strictEqual(bagianGambar.image_url.url, 'data:image/jpeg;base64,' + FOTO.data);
+    assert.ok(isi.some((p) => p.type === 'text' && p.text.length > 0), 'tidak ada instruksi teks');
+  });
+
+  await cek('32. tanpa penyedia yang bisa melihat gambar → jawaban jujur', async () => {
+    const hasil = await agenInti.tangani({ pesan: 'ini apa', gambar: FOTO, chat: 'uji-foto2', pengirim: 'uji', kirim: {}, aiLib: {}, tinjau: false });
+    assert.match(hasil.jawaban, /belum bisa membuka foto/i);
+  });
+
+  await cek('33. lihatGambar memakai penyedia yang berhasil, null bila gagal semua', async () => {
+    const ai = require(path.join(AKAR, 'lib', 'ai'));
+    const sukses = await ai.lihatGambar({ gambar: FOTO, prompt: 'apa ini', penyedia: {
+      tuli: async () => null,
+      bisa: async () => 'kucing oranye',
+    } });
+    assert.deepStrictEqual(sukses, { teks: 'kucing oranye', penyedia: 'bisa' });
+    const gagal = await ai.lihatGambar({ gambar: FOTO, penyedia: { mati: async () => { throw new Error('400'); } } });
+    assert.strictEqual(gagal, null);
+  });
+
+  await cek('34. jawaban soal foto ikut disaring dari nama mesin', async () => {
+    const tanya = async () => 'Ini gambar kucing. (dibaca oleh Gemini 2.5 Flash)';
+    const hasil = await agenInti.tangani({ pesan: 'apa isi foto', gambar: FOTO, chat: 'uji-foto3', pengirim: 'uji', kirim: {}, tanya, tinjau: false });
+    assert.doesNotMatch(hasil.jawaban, /gemini/i);
+    assert.match(hasil.jawaban, /kucing/);
+  });
+
+  await cek('35. kegagalan baca gambar menyimpan alasan yang bisa dibaca', async () => {
+    const ai = require(path.join(AKAR, 'lib', 'ai'));
+    const hasil = await ai.lihatGambar({ gambar: FOTO, prompt: 'apa ini', penyedia: {
+      sibuk: async (m, t, alasan) => { alasan.push('gemini 503'); return null; },
+      habis: async (m, t, alasan) => { alasan.push('gemma 429'); return null; },
+    } });
+    assert.strictEqual(hasil, null, 'seharusnya gagal, bukan mengarang');
+    const alasan = ai.statusVisi().alasan.join(' · ');
+    assert.match(alasan, /gemini 503/);
+    assert.match(alasan, /gemma 429/);
   });
 
   /* bersih-bersih */
