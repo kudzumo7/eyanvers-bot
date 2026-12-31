@@ -110,6 +110,8 @@ function pasangWatchdog() {
     try {
       if (connected) return;                 // sehat
       if (!sock) return;                     // belum siap
+      /* belum tertaut = sedang menunggu kode diketik di HP; sambung ulang mematikan kodenya */
+      if (!sock.authState?.creds?.account) return;
       if (restarting) return;                // sedang reconnect resmi
       if (Date.now() - lastOpenAt < 90000) return; // baru saja nyambung/gagal, beri waktu
       console.log('\x1b[33m[WATCHDOG]\x1b[0m Koneksi terlihat mati >90 dtk — sambung ulang paksa.');
@@ -273,7 +275,13 @@ async function startBot() {
         jid: state.creds?.me?.id || null,
         nama: state.creds?.me?.name || null,
       });
-      if (code !== DisconnectReason.loggedOut && !restarting) {
+      if (!state.creds.account && pairingCode) {
+        pairingCode = '';
+        console.log('[PAIRING] Kode kedaluwarsa (koneksi tertutup sebelum tertaut).');
+      }
+      if (code !== DisconnectReason.loggedOut) {
+        /* restarting = watchdog sudah menjadwalkan sambung ulang; sesi JANGAN dihapus */
+        if (restarting) return;
         console.log('[RECONNECT] Menghubungkan ulang dalam 3 detik...');
         await sleep(3000);
         startBot();
