@@ -356,3 +356,9 @@ sendiri, gratis): lihat `docs/PROVIDER-GRATIS.md`. Pasang dari WhatsApp:
 `buat_desain` membuat poster, kutipan, promo, thumbnail, kartu, dan mockup UI
 dari teks — tanpa Canva/Figma (API keduanya tidak bisa menyusun desain dari
 teks; lihat `docs/DESAIN.md`). Contoh hasil di `contoh-desain/`.
+
+## Anti-slop
+
+Jawaban disaring sebelum dikirim: pembuka/penutup kosong, klise, emoji
+bertumpuk dibuang; jawaban rusak (`[object Object]`) diblokir; kunci API yang
+bocor disamarkan. Alat `unslop` merapikan teks bebas. Detail: `AGEN-TOTAL.md`.

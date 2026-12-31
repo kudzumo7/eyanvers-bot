@@ -577,3 +577,47 @@ Kenapa tidak lewat Canva/Figma: API Figma hanya bisa MEMBACA berkas dan menulis
 komentar (tidak ada endpoint membuat desain), sedangkan Canva hanya bisa membuat
 desain kosong dari preset, impor berkas, dan mengisi brand template (Enterprise).
 Detail + tabel batasannya: `docs/DESAIN.md`. Contoh hasil: `contoh-desain/`.
+
+## Anti-slop & unslop
+
+Model bahasa — terutama yang gratis — punya kebiasaan yang bisa diprediksi:
+"Tentu! Berikut adalah…", "Sebagai AI…", "Semoga membantu!", "Di era digital
+yang semakin berkembang…", "Perlu diingat bahwa…", emoji bertumpuk, tanda seru
+berderet. Semua itu menambah panjang tanpa menambah isi.
+
+`lib/agen/anti-slop.js` menyaring jawaban **sebelum dikirim**:
+
+| Penjaga | Tindakan |
+|---|---|
+| pembuka/penutup kosong, pujian palsu, klise, basa-basi | dibuang, isi kalimat tidak diubah |
+| emoji bertumpuk, `!!!`, `....`, em-dash berlebihan | dirapikan |
+| `[object Object]`, `undefined`, `NaN` | **jawaban tidak dikirim sama sekali** |
+| kunci API yang tidak sengaja tercetak | disamarkan (`AQ.Ab8…(53 karakter)`) |
+| teks > 4000 karakter | dipotong + penanda jujur "dipotong" |
+| teks kosong | tidak dikirim (gelembung hampa) |
+
+Pembersihnya **tidak menulis ulang kalimat** — hanya membuang pola yang pasti
+sampah. Teks wajar seperti "Kirim fotonya, balas .stiker" tidak disentuh (diuji:
+5 contoh wajar harus utuh, dan prefiks perintah tidak boleh rusak).
+
+Alat `unslop` untuk teks bebas (caption, lamaran, pesan panjang): mengembalikan
+versi rapi + laporan apa yang dibuang dan berapa karakter hemat.
+
+Hitungannya terbaca di `/health` → `detail.slop` (`diperiksa`, `dibersihkan`,
+`diblokir`, `disamarkan`, `dipotong`).
+
+### Apa yang TIDAK dijamin
+
+Tidak ada mesin yang bisa menjamin nol kesalahan. Yang dijaga otomatis adalah
+**kesalahan bentuk**: kosong, rusak, bocor, kepanjangan, slop. Kesalahan **isi**
+— model salah fakta atau salah membaca foto — tidak bisa dijamin; itu sebabnya
+bot selalu menyebutkan alasan saat gagal, menyebutkan sumber saat mengutip, dan
+tidak pernah mengarang gambar/berkas yang tidak jadi.
+
+## Skill Hermes
+
+`official/creative/simple-english` (menulis ulang jadi bahasa sederhana) sudah
+terpasang di sisi Hermes. Skill hub tidak punya paket bernama "anti-slop" atau
+"unslop" — `hermes skills search slop` mengembalikan 4 hasil dan tidak satu pun
+cocok, jadi penegakannya dibuat di dalam bot (berkas di atas), bukan sekadar
+berkas aturan yang tidak pernah dijalankan.

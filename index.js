@@ -98,6 +98,9 @@ function tulisStatusBot(paksa = false) {
       visi: STATUS_BOT.visi,
       ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
       alat: Object.keys(alatAgen.ALAT).length,
+      slop: (() => {
+        try { return require('./lib/agen/anti-slop').angka(); } catch (_) { return {}; }
+      })(),
       kunci: (() => {
         try {
           const st = kunciRuntime.status().kunci;
