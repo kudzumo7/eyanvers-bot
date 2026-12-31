@@ -430,3 +430,30 @@ kosong padahal kamu mengirim foto, masalahnya bukan di pembaca gambar.
 Selain itu, semua jalur media sekarang berakhir pada jawaban jujur, tidak pernah
 diam: gagal unduh, video terlalu besar, berkas tak dikenal, atau media yang
 gagal diproses.
+
+## Avatar agen (live)
+
+Avatar 3D (VRM) disajikan oleh panel yang sama dengan bot:
+
+| Alamat | Isi |
+|---|---|
+| `/avatar?token=PASSWORD` | avatar 3D hidup di browser (WebGL), bicara & berkedip |
+| `/avatar?token=PASSWORD&model=mira` | pilih karakter (Alicia / Mira) |
+| `/avatar?token=PASSWORD&latar=0&papan=0` | tanpa latar & tanpa papan nama — untuk OBS / siaran |
+| `/avatar-2d` | versi SVG ringan (HP kentang / server tanpa WebGL) |
+| `/avatar.png?publik=1` | PNG untuk foto profil (butuh `AVATAR_PUBLIK=1`) |
+
+`token` = `DASHBOARD_PASS` kamu (sama seperti login dashboard). Param lain:
+`mood=netral|senang|sedih`, `status=siaga|bicara`, `bicara=1`, `blink=0`, `palet`.
+
+Untuk siaran (OBS): tambahkan **Browser Source** dengan alamat
+`https://<domain>/avatar?token=PASSWORD&latar=0&papan=0`, ukuran 720×1280 untuk
+potret, lalu centang "Shutdown source when not visible" agar tidak makan GPU.
+
+Halaman avatar membaca `/api/agent/status` tiap 2,5 detik, jadi tulisannya
+mengikuti keadaan sebenarnya: "Siaga · 4/15 model", "WhatsApp belum tersambung",
+atau "Belum ada model AI". Token ikut dikirim ke permintaan status itu — tanpa
+itu halaman selalu 401 dan statusnya tertahan di "Siaga".
+
+Model VRM diunduh otomatis (`npm run avatar:model`) dan tidak masuk git; kalau
+belum ada, halaman memakai avatar 2D dulu.

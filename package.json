@@ -17,6 +17,7 @@
     "cek:katalog": "node tools/cek-katalog-resmi.js",
     "cek:plugin": "node tools/plugin-hermes.js --periksa",
     "cek:sesi": "node tools/cek-sesi.js",
+    "cek:visi": "node tools/cek-visi.js",
     "check": "node --check index.js",
     "dashboard": "node web/server.js",
     "demo:panel": "node tools/demo-panel.js",
@@ -58,10 +59,10 @@
     "uji:panel-pairing": "node tools/uji-panel-pairing.js",
     "uji:pasang": "node tools/uji-pasang-skill.js",
     "uji:semua": "node tools/uji-gate.js",
+    "uji:serialize": "node tools/uji-serialize.js",
     "uji:sesi": "node tools/uji-sesi-mongo.js",
     "uji:sfx": "node tools/uji-sfx-semua.js",
-    "uji:start": "node tools/uji-start.js",
-    "cek:visi": "node tools/cek-visi.js"
+    "uji:start": "node tools/uji-start.js"
   },
   "engines": {
     "node": ">=20.0.0"

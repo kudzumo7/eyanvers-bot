@@ -320,3 +320,9 @@ Memori, fakta, jadwal, dan status bot disimpan lewat `lib/durable.js`:
 `DATA_DIR` → `/data` (volume hosting) → `database/` (lokal). Di Railway,
 pasang **Volume** dengan mount path `/data`, kalau tidak semuanya hilang saat
 deploy. Cek di `/health`: `"tahanRestart": true`.
+
+## Avatar live
+
+Buka `https://<domain>/avatar?token=<DASHBOARD_PASS>` — avatar 3D hidup (WebGL).
+Pilih karakter dengan `&model=mira`, sembunyikan latar & papan nama untuk OBS
+dengan `&latar=0&papan=0`. Versi ringan: `/avatar-2d`. Detail: `AGEN-TOTAL.md`.

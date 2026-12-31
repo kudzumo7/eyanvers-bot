@@ -477,15 +477,20 @@
 
   /* ---- 7. keadaaan agen (data nyata dari panel) ---- */
   var statusEl = el('status');
+  /* token ikut dikirim: halaman ini biasanya dibuka dengan ?token=…, dan tanpa
+     ini permintaan status selalu 401 sehingga avatar tampak "Siaga" terus. */
+  var TOKEN = new URLSearchParams(location.search).get('token') || localStorage.getItem('statusToken') || '';
   function periksa() {
-    fetch('api/agent/status', { headers: { 'Accept': 'application/json' } })
+    fetch('api/agent/status', { headers: Object.assign({ 'Accept': 'application/json' }, TOKEN ? { 'x-status-token': TOKEN } : {}) })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j) { statusEl.textContent = 'Siaga'; return; }
         var a = j.agent || {};
+        var bot = j.bot || {};
         var model = (a.modelSiap != null && a.modelTotal != null) ? (a.modelSiap + '/' + a.modelTotal + ' model') : '';
         var peny = Array.isArray(j.penyedia) ? j.penyedia.filter(function (p) { return p.siap; }).length : null;
         if (peny !== null && !peny) statusEl.textContent = 'Belum ada model AI';
+        else if (bot.connected === false) statusEl.textContent = 'WhatsApp belum tersambung';
         else statusEl.textContent = (bicara ? 'Bicara' : 'Siaga') + (model ? ' · ' + model : '');
       })
       .catch(function () { statusEl.textContent = bicara ? 'Bicara' : 'Siaga'; });

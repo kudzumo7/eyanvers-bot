@@ -26,6 +26,7 @@ const GATE = [
   ['migrasi hermes',     'uji-migrasi-hermes.js', 120],
   ['kode bersih',        'cek-kode-bersih.js', 120],
   ['bot bisa start',     'uji-start.js', 60],
+  ['baca pesan WA',      'uji-serialize.js', 60],
   ['dokumen',            'uji-dokumen.js', 60],
   ['avatar vtuber',      'uji-avatar.js', 120],
   ['mode agent',         'uji-agent.js', 120],
