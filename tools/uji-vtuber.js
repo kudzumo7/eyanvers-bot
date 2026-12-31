@@ -15,6 +15,9 @@
  *   8. obrolan nyata memakai inti agen yang sama dengan WhatsApp (kirim kosong,
  *      jadi tidak mungkin mengirim WhatsApp dari halaman)
  *   9. jawaban sungguhan dari AI (butuh kunci API) — DILEWATI bila tidak ada
+ *  10. mesin VTuber pihak ketiga (@livliv-dev/player, Apache-2.0) benar-benar
+ *      dilayani dari origin sendiri, halaman memakai <canvas>, dan kreditnya ada
+ *  11. gambar varian PNGTuber (open/blink) dibaca dari folder aset
  * ========================================================================== */
 const fs = require('fs');
 const path = require('path');
@@ -98,7 +101,7 @@ function panggil(modul, opsi) {
 
   await uji('4. tanpa aset luar (jalan tanpa internet)', async () => {
     for (const [nama, pola] of [
-      ['script src', /<script[^>]+src=/i],
+      ['script luar', /<script[^>]+src=["'](?:https?:)?\/\//i],
       ['link href', /<link[^>]+href=/i],
       ['font luar', /@import|fonts\.googleapis|@font-face/i],
       ['gambar luar', /<img[^>]+src=["']https?:/i],
@@ -172,7 +175,35 @@ function panggil(modul, opsi) {
     console.log('   alat   : ' + (j.alat.join(', ') || '–') + ' · ' + j.ms + ' ms');
   });
 
-  console.log('\n' + '='.repeat(70));
+  await uji('10. mesin VTuber GitHub dilayani & dipakai halaman', async () => {
+  const r = await panggil(modul, { jalur: '/vtuber/mesin.js' });
+  assert.strictEqual(r.kode, 200, 'mesin tidak dilayani: ' + r.kode);
+  assert.match(String(r.kepala['Content-Type']), /javascript/, 'bukan JavaScript');
+  const kode = String(r.badan);
+  assert.ok(kode.length > 20000, 'mesin terlalu kecil: ' + kode.length);
+  assert.match(kode, /VTUBER_MESIN/, 'mesin tidak mengekspor VTUBER_MESIN');
+  assert.match(halaman, /<canvas[^>]+id="kanvas"/, 'halaman tidak memakai <canvas>');
+  assert.match(halaman, /src="\/vtuber\/mesin.js"/, 'halaman tidak memuat mesin');
+  assert.match(halaman, /VTUBER_MESIN\.buat/, 'halaman tidak memanggil mesin');
+  assert.match(halaman, /livliv-dev\/player/, 'kredit pustaka (wajib Apache-2.0) tidak ada');
+  assert.match(halaman, /Mesin VTuber/, 'keterangan mesin tidak ada');
+  /* pembungkus sumber ikut di repo supaya mesin bisa dibangun ulang */
+  const sumber = fs.readFileSync(path.join(AKAR, 'web', 'vendor-src', 'vtuber-mesin.mjs'), 'utf8');
+  assert.match(sumber, /@livliv-dev\/player\/body/, 'pembungkus tidak mengimpor BodyPlayer');
+  assert.match(sumber, /@livliv-dev\/player\/png/, 'pembungkus tidak mengimpor PngBody');
+});
+
+await uji('11. varian gambar PNGTuber (open/blink) dibaca dari folder aset', async () => {
+  const v = aset.varian('yume');
+  assert.ok(v.closed && v.open, 'varian closed/open harus ada');
+  assert.strictEqual(v.open, v.closed, 'selama belum ada berkas open, open harus memakai potret yang sama');
+  const semua = aset.semuaVarian();
+  assert.deepStrictEqual(Object.keys(semua).sort(), ['sora', 'yume'], 'daftar varian salah');
+  assert.match(halaman, /__ASET_VTUBER__|var ASET = \{/, 'halaman tidak menerima daftar aset dari server');
+  assert.ok(!halaman.includes('__ASET_VTUBER__'), 'penanda aset belum diganti server');
+});
+
+console.log('\n' + '='.repeat(70));
   console.log(' LULUS ' + lulus + ' · GAGAL ' + gagal + (lewat ? ' · DILEWATI ' + lewat : ''));
   console.log('='.repeat(70));
   process.exit(gagal ? 1 : 0);

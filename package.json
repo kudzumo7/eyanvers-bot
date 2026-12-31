@@ -68,7 +68,8 @@
     "uji:sfx": "node tools/uji-sfx-semua.js",
     "uji:slop": "node tools/uji-antislop.js",
     "uji:start": "node tools/uji-start.js",
-    "uji:verifikasi": "node tools/uji-verifikasi.js"
+    "uji:verifikasi": "node tools/uji-verifikasi.js",
+    "vtuber:bangun": "esbuild web/vendor-src/vtuber-mesin.js --bundle --format=iife --global-name=VTUBER_MESIN --minify --outfile=web/vendor/vtuber.min.js"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -101,6 +102,7 @@
     "@pixiv/three-vrm": "^3.7.0",
     "esbuild": "^0.25.0",
     "mongodb-memory-server": "^12.1.0",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "@livliv-dev/player": "^0.7.5"
   }
 }

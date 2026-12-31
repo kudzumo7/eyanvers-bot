@@ -47,21 +47,19 @@
 
   /* ---------------- panggung ---------------- */
   .panggung{
-    position:relative;border-radius:22px;overflow:hidden;aspect-ratio:3/4;min-height:520px;
+    position:relative;border-radius:22px;overflow:hidden;aspect-ratio:616/940;min-height:520px;
     background:radial-gradient(120% 90% at 50% 0%,#1a1140 0%,#0a0d1d 70%);
     border:1px solid var(--garis);box-shadow:0 26px 70px -30px #000c,0 0 0 1px #ffffff08 inset;
     display:flex;flex-direction:column;justify-content:flex-end;
   }
   .wajah-bungkus{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+  /* kanvas diisi mesin VTuber pihak ketiga: napas, goyangan, gelengan kepala,
+     lompatan saat bicara — semuanya dari mesin, bukan animasi CSS buatan kita */
+  .kanvas{width:100%;height:100%;display:block}
   .wajah{
     width:100%;height:100%;object-fit:cover;object-position:50% 26%;
-    transform-origin:50% 30%;
-    transition:opacity .35s ease, filter .35s ease;
-    animation:nafas 5.6s ease-in-out infinite;
+    transition:opacity .35s ease;
   }
-  @keyframes nafas{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.012)}}
-  body.bicara .wajah{animation:ngomong .34s ease-in-out infinite}
-  @keyframes ngomong{0%,100%{transform:translateY(0) scale(1.004)}50%{transform:translateY(-3px) scale(1.018)}}
 
   .lingkar{
     position:absolute;left:50%;top:34%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);
@@ -140,7 +138,10 @@
 <body>
 <div class="studio">
   <section class="panggung" id="panggung">
-    <div class="wajah-bungkus"><img class="wajah" id="wajah" src="/vtuber/aset/yume.png" alt="Yume"></div>
+    <div class="wajah-bungkus">
+      <canvas class="kanvas" id="kanvas" width="616" height="940"></canvas>
+      <img class="wajah" id="wajah" src="/vtuber/aset/yume.png" alt="Yume" hidden>
+    </div>
     <div class="lingkar dalam"></div>
     <div class="lingkar"></div>
     <div class="kilau"></div>
@@ -172,6 +173,7 @@
       <button data-tanya="Siapa kamu? Jawab singkat.">Siapa kamu</button>
     </div>
     <div class="jejak" id="jejak">alat dipakai: <b>–</b></div>
+    <div class="jejak" style="padding-bottom:4px">Mesin VTuber: <b>@livliv-dev/player</b> (Apache-2.0, GitHub)</div>
     <form class="kaki" id="form">
       <input id="teks" placeholder="Tulis pertanyaan… (agen boleh pakai 41 alat plugin)" autocomplete="off">
       <button type="submit" class="kirim" id="kirim">Kirim</button>
@@ -179,9 +181,11 @@
   </section>
 </div>
 
+<script src="/vtuber/mesin.js"></script>
 <script>
 (function () {
   'use strict';
+  var ASET = __ASET_VTUBER__;
   var KAR = {
     yume: { nama: 'YUME', berkas: '/vtuber/aset/yume.png', aksen: '#a855f7', aksen2: '#22d3ee',
             sapa: 'Halo! Aku <b>Yume</b>, partner siber kamu. Mau hitung, bikin QR, atau tanya jam?' },
@@ -190,6 +194,9 @@
   };
   var akar = document.documentElement;
   var wajah = document.getElementById('wajah');
+  var kanvas = document.getElementById('kanvas');
+  var mesin = null;      /* pemain PNGTuber dari web/vendor/vtuber.min.js */
+  var adaMesin = false;
   var balon = document.getElementById('balon');
   var pesan = document.getElementById('pesan');
   var jejak = document.getElementById('jejak');
@@ -201,6 +208,7 @@
   var suaraNyala = ('speechSynthesis' in window);
   var karSekarang = 'yume';
   var sibuk = false;
+  var gerakTimer = null;
 
   /* ------- gelombang suara: 22 batang, tinggi acak saat bicara ------- */
   var batang = [];
@@ -213,6 +221,41 @@
     }
   }, 90);
 
+  /* ------- mesin VTuber: @livliv-dev/player (Apache-2.0) ------- */
+  function siapkanMesin() {
+    if (!window.VTUBER_MESIN || typeof window.VTUBER_MESIN.buat !== 'function') return false;
+    try {
+      mesin = window.VTUBER_MESIN.buat(kanvas);
+      adaMesin = !!mesin;
+    } catch (e) {
+      /* canvas 2D tidak bisa dipakai (mis. konteks sudah dipakai lain) */
+      adaMesin = false;
+      mesin = null;
+    }
+    return adaMesin;
+  }
+
+  function muatGambar(id) {
+    var k = KAR[id] || KAR.yume;
+    var gambar = ASET && ASET[id] ? ASET[id] : { closed: k.berkas, open: k.berkas };
+    if (adaMesin && mesin) {
+      mesin.muat(gambar).then(function () {
+        kanvas.hidden = false;
+        wajah.hidden = true;
+      }).catch(function () {
+        /* mesin gagal memuat gambar: pakai gambar biasa, jangan halaman kosong */
+        adaMesin = false;
+        kanvas.hidden = true;
+        wajah.hidden = false;
+        wajah.src = k.berkas;
+      });
+    } else {
+      wajah.hidden = false;
+      kanvas.hidden = true;
+      wajah.src = k.berkas;
+    }
+  }
+
   /* ------- tema warna mengikuti karakter ------- */
   function pakaiKarakter(id) {
     var k = KAR[id] || KAR.yume;
@@ -220,11 +263,11 @@
     akar.style.setProperty('--aksen', k.aksen);
     akar.style.setProperty('--aksen2', k.aksen2);
     namaKar.textContent = k.nama;
-    wajah.style.opacity = '0';
-    setTimeout(function () { wajah.src = k.berkas; wajah.style.opacity = '1'; }, 160);
+    muatGambar(karSekarang);
     balon.innerHTML = k.sapa;
     var tombol = document.querySelectorAll('#pilihKar [data-kar]');
     for (var i = 0; i < tombol.length; i++) tombol[i].classList.toggle('aktif', tombol[i].dataset.kar === karSekarang);
+    if (adaMesin && mesin) mesin.angguk('nod');
     baca(k.sapa.replace(/<[^>]+>/g, ''));
   }
   document.getElementById('pilihKar').addEventListener('click', function (e) {
@@ -254,8 +297,19 @@
       if (v) u.voice = v;
       u.lang = (v && v.lang) || 'id-ID';
       u.rate = 1.02; u.pitch = 1.12;
-      u.onstart = function () { document.body.classList.add('bicara'); };
-      u.onend = u.onerror = function () { document.body.classList.remove('bicara'); };
+      u.onstart = function () {
+        document.body.classList.add('bicara');
+        /* gerakkan kepala/ badan selama suara berbunyi (nilai 0..1) */
+        if (adaMesin && mesin) {
+          gerakTimer = setInterval(function () { mesin.gerak(0.35 + Math.random() * 0.65); }, 110);
+        }
+      };
+      u.onend = u.onerror = function () {
+        document.body.classList.remove('bicara');
+        clearInterval(gerakTimer);
+        gerakTimer = null;
+        if (adaMesin && mesin) mesin.gerak(0);
+      };
       window.speechSynthesis.speak(u);
     } catch (_) { /* peramban tanpa dukungan: cukup teks */ }
   }
@@ -268,7 +322,12 @@
     }
     suaraNyala = !suaraNyala;
     this.textContent = 'Suara: ' + (suaraNyala ? 'nyala' : 'mati');
-    if (!suaraNyala) { try { window.speechSynthesis.cancel(); } catch (_) {} document.body.classList.remove('bicara'); }
+    if (!suaraNyala) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+      document.body.classList.remove('bicara');
+      clearInterval(gerakTimer); gerakTimer = null;
+      if (adaMesin && mesin) mesin.gerak(0);
+    }
   });
 
   /* ------- suasana dari isi jawaban (dipakai untuk warna & label) ------- */
@@ -386,6 +445,7 @@
   }
 
   /* menyapa sekali saat halaman siap */
+  siapkanMesin();
   pakaiKarakter('yume');
   window.addEventListener('beforeunload', function () {
     clearInterval(detak);

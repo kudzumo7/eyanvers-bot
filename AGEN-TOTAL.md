@@ -776,12 +776,36 @@ owner).
 | Suara | ya | Web Speech API (`speechSynthesis`, id-ID bila tersedia); aura & gelombang bergerak selama suara berbunyi |
 | Masukan suara | ya, bila peramban mendukung | `webkitSpeechRecognition` (Chrome/Edge) |
 | Ganti tokoh | ya | tombol Yume/Sora mengganti potret + warna tema |
+| Mesin animasi | ya, pustaka GitHub | **@livliv-dev/player** (livliv-dev/player, Apache-2.0) dibundel ke `web/vendor/vtuber.min.js` lewat `npm run vtuber:bangun`; ia yang mengurus napas, goyang badan, geleng kepala, kedip, dan lompatan saat suara berbunyi |
 | Ekspresi per emosi | **tidak** | hanya satu potret per tokoh. Sel ekspresi di lembar aslinya cuma ±65 px; dibesarkan jadi pecah. Label suasana di layar ikut isi jawaban, gambarnya tetap |
 
 Rute: `GET /vtuber`, `GET /vtuber/aset/<yume|sora>.png`,
 `POST /api/vtuber/chat` (`{pesan, karakter}`). Semuanya di balik Basic Auth
 panel. Untuk mencoba tanpa login: `node tools/pratinjau-vtuber.js` (port 8099,
 khusus lokal).
+
+### Menambah mulut/kedip (opsional, tanpa ubah kode)
+
+Pustaka PNGTuber butuh gambar `closed` (mulut tertutup) dan `open` (mulut
+terbuka), pilihan `blink` dan `blink-open`. Sekarang baru ada potret mulut
+tertutup. Kalau pemilik menaruh berkas berikon nama ini di
+`web/aset-vtuber/`, halaman langsung memakainya:
+
+```
+yume.png            ← potret dasar (sudah ada)
+yume-open.png       ← mulut terbuka
+yume-blink.png      ← mata tertutup
+yume-blink-open.png ← mata tertutup + mulut terbuka
+sora.png / sora-open.png / sora-blink.png / sora-blink-open.png
+```
+
+Selama berkas itu belum ada, `open` memakai potret yang sama: **kepala tetap
+bergoyang dan bernapas, tetapi mulut belum terbuka**. Itu ditulis apa adanya,
+bukan diklaim.
+
+Lisensi pustaka: Apache-2.0 — salinan lisensi & NOTICE ada di
+`web/vendor/LISENSI-livliv-player.txt` dan `web/vendor/NOTICE-livliv-player.txt`,
+kredit tampil satu baris di halaman.
 
 Alat WhatsApp `avatar_agen` kini mengirim **potret asli** tokoh
 (`avatar-yume.png` / `avatar-sora.png`); gambar SVG hanya dipakai sebagai
