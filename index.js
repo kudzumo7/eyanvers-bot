@@ -116,6 +116,10 @@ function tulisStatusBot(paksa = false) {
       ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
       masuk: STATUS_BOT.masuk,
       koneksi: STATUS_BOT.koneksi,
+      /* balasan yang lewat m.reply (jalur perintah & agen) — dulu tidak
+         tercatat sama sekali sehingga "tidak ada balasan" tidak bisa dibedakan
+         dari "balasan dicoba lalu ditolak WhatsApp" */
+      balasan: (() => { try { return require('./lib/hitung-balas').ringkas(); } catch (_) { return null; } })(),
       dibalas: STATUS_BOT.dibalas,
       kirim: STATUS_BOT.kirim,
       penyedia: (() => {
