@@ -621,3 +621,45 @@ terpasang di sisi Hermes. Skill hub tidak punya paket bernama "anti-slop" atau
 "unslop" — `hermes skills search slop` mengembalikan 4 hasil dan tidak satu pun
 cocok, jadi penegakannya dibuat di dalam bot (berkas di atas), bukan sekadar
 berkas aturan yang tidak pernah dijalankan.
+
+## Verifikasi klaim — "jangan mengaku sudah melakukan"
+
+Kesalahan agen yang paling merusak bukan salah kata, tapi **klaim palsu**:
+
+| Klaim | Kenapa berbahaya |
+|---|---|
+| "Sudah kukirim filenya" (tanpa alat dijalankan) | orang menunggu berkas yang tidak akan datang |
+| "Harganya Rp 250.000" (tanpa sumber) | angka karangan dipakai untuk keputusan |
+| "Ketik `.download`" (perintah tidak ada) | pengguna mengetik, bot diam |
+| "Buka https://" (tautan rusak) | diklik, gagal |
+
+`lib/agen/verifikasi.js` menambahkan **satu** catatan pendek yang jujur saat
+klaim tidak didukung alat. Yang sudah didukung alat tidak disentuh sama sekali
+— itu yang membuat penjaga ini tidak berisik.
+
+Dua bug yang ditemukan uji saat membuatnya:
+- patokan "ada alat" memakai jumlah putaran percakapan, bukan daftar alat yang
+  benar-benar dijalankan → semua klaim dianggap sah, penjaga tidak menandai apa pun
+- sebutan lama seperti `.stiker` dituduh "perintah tidak ada" padahal alatnya
+  ada (`buat_stiker`) → sekarang dipetakan lewat daftar alias
+
+Hitungannya di `/health` → `detail.verifikasi`.
+
+## Skill Hermes yang dipakai
+
+`skills-manifest.json` berisi 19 skill yang **benar-benar menutup kemampuan di
+menu bot** (menulis, desain, dokumen, riset, rekayasa) — bukan daftar panjang
+supaya terlihat lengkap. Diperiksa dengan:
+
+```
+npm run skill:cek      # ada / kurang / mati (DILEWATI kalau `hermes` tak ada)
+npm run skill:pasang   # pasang yang kurang, satu per satu, laporkan gagal apa adanya
+```
+
+Hasil di mesin ini: **19 manifest · 19 terpasang · 0 kurang**. Kalau `hermes`
+tidak terpasang, pemeriksaan menyatakan DILEWATI — bukan lulus palsu.
+
+Catatan jujur: skill Hermes adalah sisi Python (`hermes`), sedangkan bot WhatsApp
+ini Node. Skill tidak mengubah kemampuan bot; ia panduan untuk kerja Hermes.
+Yang benar-benar menjaga jawaban tetap bersih dan jujur adalah `anti-slop.js`
+dan `verifikasi.js` di dalam bot.

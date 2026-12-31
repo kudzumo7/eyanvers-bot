@@ -1,0 +1,35 @@
+{
+  "catatan": "Skill Hermes yang benar-benar dipakai bot ini. Bukan daftar panjang supaya terlihat lengkap: setiap entri dipilih karena menutup satu kemampuan yang ada di menu bot. Diperiksa dengan tools/cek-skill-lengkap.js.",
+  "diperbarui": "2026-12-31",
+  "kategori": {
+    "menulis": [
+      { "id": "simple-english", "kategori": "creative", "sumber": "official", "untuk": "menulis ulang kalimat jadi sederhana — dasar anti-slop" },
+      { "id": "one-three-one-rule", "kategori": "communication", "sumber": "official", "untuk": "menyusun pesan: satu kesimpulan, tiga alasan, satu ajakan" }
+    ],
+    "desain": [
+      { "id": "auteur", "kategori": "creative", "sumber": "official", "untuk": "arahan visual tingkat editorial (dipakai buat_desain)" },
+      { "id": "impeccable", "kategori": "creative", "sumber": "official", "untuk": "kaidah tampilan depan: jarak, hierarki, kontras" },
+      { "id": "design-md", "kategori": "creative", "sumber": "official", "untuk": "spesifikasi desain tertulis yang bisa ditinjau" },
+      { "id": "mono-color", "kategori": "creative", "sumber": "official", "untuk": "poster satu-tinta (cetak murah)" },
+      { "id": "concept-diagrams", "kategori": "creative", "sumber": "official", "untuk": "diagram alur & arsitektur" }
+    ],
+    "dokumen": [
+      { "id": "excel-author", "kategori": "finance", "sumber": "official", "untuk": "membuat & merapikan spreadsheet" },
+      { "id": "pptx-author", "kategori": "finance", "sumber": "official", "untuk": "menyusun presentasi" },
+      { "id": "canvas", "kategori": "productivity", "sumber": "official", "untuk": "papan kerja visual" }
+    ],
+    "riset": [
+      { "id": "scrapling", "kategori": "research", "sumber": "official", "untuk": "membaca halaman yang memblokir pengambil biasa" },
+      { "id": "rss-feeds", "kategori": "research", "sumber": "official", "untuk": "memantau sumber berita tanpa API" },
+      { "id": "qmd", "kategori": "research", "sumber": "official", "untuk": "merapikan catatan riset" },
+      { "id": "llm-wiki", "kategori": "research", "sumber": "official", "untuk": "ringkasan pengetahuan yang bisa ditelusuri" }
+    ],
+    "rekayasa": [
+      { "id": "pr-lens", "kategori": "software-development", "sumber": "official", "untuk": "meninjau perubahan kode sebelum masuk" },
+      { "id": "python-debugpy", "kategori": "software-development", "sumber": "local", "untuk": "menelusuri kesalahan saat menjalankan kode" },
+      { "id": "rest-graphql-debug", "kategori": "software-development", "sumber": "official", "untuk": "memeriksa API saat alat gagal memanggil" },
+      { "id": "docker-management", "kategori": "devops", "sumber": "official", "untuk": "menjalankan & memeriksa layanan sandbox" },
+      { "id": "grill-me", "kategori": "software-development", "sumber": "official", "untuk": "menanyai balik sebelum mengerjakan permintaan kabur" }
+    ]
+  }
+}

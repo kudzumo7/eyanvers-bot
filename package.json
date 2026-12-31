@@ -39,6 +39,8 @@
     "push": "node tools/push-aman.js",
     "rekap:pasang": "node tools/rekap-pasang-skill.js",
     "siap:hosting": "node tools/siap-hosting.js",
+    "skill:cek": "node tools/cek-skill-lengkap.js",
+    "skill:pasang": "node tools/pasang-skill-manifest.js",
     "start": "node index.js",
     "status:sesi": "node tools/status-sesi.js",
     "uji:agen": "node tools/uji-agen-total.js",
@@ -64,7 +66,8 @@
     "uji:sesi": "node tools/uji-sesi-mongo.js",
     "uji:sfx": "node tools/uji-sfx-semua.js",
     "uji:slop": "node tools/uji-antislop.js",
-    "uji:start": "node tools/uji-start.js"
+    "uji:start": "node tools/uji-start.js",
+    "uji:verifikasi": "node tools/uji-verifikasi.js"
   },
   "engines": {
     "node": ">=20.0.0"

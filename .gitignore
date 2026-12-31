@@ -51,3 +51,4 @@ database/agen-jadwal.json
 database/agen-pakai.json
 database/ingatan.json
 tmp/agen-kerja/
+database/status-bot.json

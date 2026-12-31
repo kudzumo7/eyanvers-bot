@@ -30,6 +30,8 @@ const GATE = [
   ['panel & kunci',      'uji-panel.js', 60],
   ['penyedia gratis',    'uji-penyedia.js', 90],
   ['anti-slop',          'uji-antislop.js', 60],
+  ['verifikasi klaim',   'uji-verifikasi.js', 60],
+  ['skill manifest',      'uji-skill-manifest.js', 120],
   ['dokumen',            'uji-dokumen.js', 60],
   ['avatar vtuber',      'uji-avatar.js', 120],
   ['mode agent',         'uji-agent.js', 120],
