@@ -776,7 +776,7 @@ owner).
 | Suara | ya | Web Speech API (`speechSynthesis`, id-ID bila tersedia); aura & gelombang bergerak selama suara berbunyi |
 | Masukan suara | ya, bila peramban mendukung | `webkitSpeechRecognition` (Chrome/Edge) |
 | Ganti tokoh | ya | tombol Yume/Sora mengganti potret + warna tema |
-| Mesin animasi | ya, pustaka GitHub | **@livliv-dev/player** (livliv-dev/player, Apache-2.0) dibundel ke `web/vendor/vtuber.min.js` lewat `npm run vtuber:bangun`; ia yang mengurus napas, goyang badan, geleng kepala, kedip, dan lompatan saat suara berbunyi |
+| Mesin animasi | ya, pustaka GitHub | **@livliv-dev/player** (livliv-dev/player, Apache-2.0) dibundel ke `web/vendor/vtuber.min.js` lewat `npm run vtuber:bangun` (butuh `npm i -D esbuild @livliv-dev/player` di mesin pengembang — sengaja TIDAK masuk dependensi runtime supaya build server tidak ikut memasangnya); ia yang mengurus napas, goyang badan, geleng kepala, kedip, dan lompatan saat suara berbunyi |
 | Ekspresi per emosi | **tidak** | hanya satu potret per tokoh. Sel ekspresi di lembar aslinya cuma ±65 px; dibesarkan jadi pecah. Label suasana di layar ikut isi jawaban, gambarnya tetap |
 
 Rute: `GET /vtuber`, `GET /vtuber/aset/<yume|sora>.png`,

@@ -97,12 +97,5 @@
     "xlsx": "^0.18.5"
   },
   "author": "Eyanvers",
-  "license": "MIT",
-  "devDependencies": {
-    "@pixiv/three-vrm": "^3.7.0",
-    "esbuild": "^0.25.0",
-    "mongodb-memory-server": "^12.1.0",
-    "three": "^0.188.0",
-    "@livliv-dev/player": "^0.7.5"
-  }
+  "license": "MIT"
 }
