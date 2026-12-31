@@ -872,3 +872,34 @@ Perbaikan (bukan tambalan):
 - penjaga regresi: `tools/uji-kirim.js` menjalankan `kirimKaya` di kotak pasir
   dengan socket palsu dan menolak bila fungsinya kembali memakai variabel luar
   lingkup (uji ini akan GAGAL pada kode lama).
+
+## Jawaban basi (hafalan) — "siapa wakil presiden sekarang" dijawab Gibran
+
+Laporan pemilik bot: ditanya siapa wakil presiden sekarang, agen menjawab
+Gibran Rakabuming Raka, lalu menempelkan catatan "_Angka di atas belum kucek ke
+sumber resmi._". Yang salah bukan cuma catatannya:
+
+1. **Agen menjawab tanpa menjalankan alat** (`alatDipakai: []`). Hafalan model
+   memang berhenti di satu titik waktu; untuk hal yang berubah (pejabat, berita,
+   harga, jadwal) hafalan itu menjawab yakin tetapi salah. Menurut sumber resmi,
+   Gibran mengundurkan diri 12 November 2026 dan Andi Amran Sulaiman dilantik
+   sebagai Wapres ke-15 pada 11 Desember 2026 (wapresri.go.id, Kompas, ANTARA).
+2. **Catatan verifikasi muncul tanpa ada angka** — pemicunya kecocokan `\b(19|20)\d{2}\b`
+   (tahun masa jabatan), dan kalimatnya berbunyi seperti surat peringatan.
+
+Perbaikan:
+- `lib/agen/kesegaran.js` menilai pertanyaan: berpenanda waktu ("sekarang",
+  "terbaru", "harga", "jadwal", "presiden", …) → butuh data segar; tugas
+  karya/hitung ("buatkan puisi", "1+1") → tidak, supaya tetap cepat.
+- `lib/agen/inti.js` menjalankan **pracari**: `cari_web` dipanggil SEBELUM model
+  menjawab, hasilnya disisipkan ke pesan agen dengan tanggal hari itu. Jadi
+  putaran pertama sudah memegang fakta terbaru, bukan menebak dulu.
+  Jejak `/health.agen.jejak` mencatat `pracari`, `pracari-gagal`, `pracari-galat`.
+- Protokol agen ditambah aturan 5b: hafalan ada batasnya, untuk hal yang bisa
+  berubah wajib `cari_web` dulu; bila hasil pencarian bertentangan dengan
+  hafalan, percayai hasil pencarian.
+- Tanda verifikasi diganti jadi `_Belum kucek ke sumber resmi._` — pendek, tidak
+  menyalahkan, dan tidak lagi mengklaim "angka di atas" saat tidak ada angka.
+- Penjaga: `tools/uji-kesegaran.js` (dalam gate) memastikan pertanyaan
+  berpenanda waktu dikenali, pertanyaan karya tidak dipaksa mencari, dan
+  urutan pracari → agen tidak bisa dibalik tanpa uji gagal.

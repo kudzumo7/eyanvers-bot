@@ -35,7 +35,7 @@ const cek = async (nama, fn) => {
   await cek('3. angka & tanggal tanpa sumber → ditandai', () => {
     const r = v.periksaJawaban({ jawaban: 'Harganya Rp 250.000, dikirim Senin 14.00 WIB.', alatDipakai: [] });
     assert.ok(r.masalah.includes('angka-tanpa-sumber'));
-    assert.match(r.teks, /belum kucek/);
+    assert.match(r.teks, /belum kucek/i);
   });
 
   await cek('4. perintah yang tidak ada → ditandai', () => {

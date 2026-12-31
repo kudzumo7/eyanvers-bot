@@ -162,7 +162,15 @@ console.log('='.repeat(74));
         '{"jawaban":"Harga emas naik 2% (contoh.id)."}',
       ]);
       const h = await inti.tangani({ pesan: 'harga emas?', chat: 'c2', tanya, tinjau: false });
-      assert.deepEqual(dipanggil, [['cari_web', 'harga emas hari ini'], ['baca_halaman', 'https://contoh.id/berita']]);
+      /* DUA panggilan cari_web diharapkan sekarang:
+         1) pracari otomatis (pertanyaan berpenanda waktu "harga" → data segar
+            diambil SEBELUM model menjawab), lalu
+         2) alat yang dipilih model pada skripnya sendiri. */
+      assert.deepEqual(dipanggil, [
+        ['cari_web', 'harga emas'],
+        ['cari_web', 'harga emas hari ini'],
+        ['baca_halaman', 'https://contoh.id/berita'],
+      ]);
       assert.equal(h.langkah, 3);
       assert.match(h.jawaban, /naik 2%/);
     } finally {
