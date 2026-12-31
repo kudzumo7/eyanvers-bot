@@ -515,6 +515,9 @@ const server = http.createServer(async (req, res) => {
       const vrm = require('../lib/avatar-vrm');
       const q = u.searchParams;
       const opsi = {
+        /* karakter 2D (alicia | mira) — sebelumnya hanya ada di halaman 3D,
+           sehingga /avatar.png selalu menggambar orang yang sama. */
+        karakter: q.get('karakter') || '',
         mood: q.get('mood') || 'netral',
         palet: q.get('palet') || 'malam',
         status: q.get('status') || 'siaga',

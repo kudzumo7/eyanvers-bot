@@ -731,3 +731,32 @@ Alat jadi **30 → 35**. Aturan keselamatan pemuat:
 
 Cara menambah kemampuan sendiri: buat `plugins/nama.js`, isi `jalankan`, lalu
 `npm run uji:plugin`. Tidak ada langkah lain.
+
+## Avatar agen — dua karakter, 2D dan 3D
+
+| Bentuk | Dipakai untuk | Berkas |
+|---|---|---|
+| `avatar_agen` (alat) | mengirim wajah agen ke WhatsApp sebagai PNG | `lib/avatar-vtuber.js` |
+| halaman `/avatar` | avatar 3D VRM di panel web | `web/avatar-3d.html` + `web/vendor/vrm.min.js` |
+| `/avatar-2d`, `/avatar.svg`, `/avatar.png` | versi ringan tanpa WebGL | `lib/avatar-vtuber.js` |
+
+Dua karakter: **Alicia** (palet malam, dua ekor rambut, headset agen) dan
+**Mira** (palet sakura, satu ekor, pita rambut).
+
+Model 3D-nya model contoh VRM resmi yang diunduh sekali lalu disimpan, dan
+lisensinya ditulis apa adanya dari metadata di dalam berkas `.vrm`:
+
+| Model | Pemilik | Lisensi sebenarnya |
+|---|---|---|
+| `alicia.vrm` (AliciaSolid) | © DWANGO Co., Ltd. | ニコニ立体ちゃんライセンス — `licenseName: "Other"`, aturannya di `3d.nicovideo.jp/alicia/rule.html`. **Bukan** CC-BY, **bukan** VRM Public License. Boleh dipakai & diubah, tapi hak atas ubahan dipegang DWANGO, dilarang disublisensikan, dilarang mengaku resmi, dan boleh dihentikan kapan saja. |
+| `mira.vrm` (VRM1_Constraint_Twist_Sample) | pixiv Inc. | VRM 1.0 License, kredit tidak wajib, penyebaran ulang diizinkan. Catatan jujur: ini model **contoh teknis**, bukan karakter bernama Mira — jadi Mira yang benar-benar berbeda wujudnya ada di avatar 2D, bukan di 3D. |
+
+Karena lisensi Alicia milik DWANGO dan bisa dicabut, berkas modelnya **tidak
+ikut di repo** dan tidak disebarkan ulang; kalau butuh model bebas penuh,
+timpa `avatar-model/alicia.vrm` dengan model berlisensi CC0.
+
+Celah yang diperbaiki: `avatar_agen` sebelumnya **tidak punya parameter
+karakter**, jadi permintaan "gambar Mira" tetap menghasilkan wajah Alicia —
+"dua karakter" hanya benar di halaman 3D. Sekarang `karakter` ada di parameter
+alat, nama berkas memuat karakternya, dan uji membandingkan byte PNG kedua
+karakter supaya tidak bisa lagi diam-diam identik.

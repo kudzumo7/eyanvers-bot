@@ -233,7 +233,53 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
     });
   });
 
-  console.log('\n' + '='.repeat(70));
+  await uji('18. dua karakter menghasilkan wajah & palet berbeda', async () => {
+  const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
+  const a = avatar.svg({ karakter: 'alicia', mood: 'senang' });
+  const m = avatar.svg({ karakter: 'mira', mood: 'senang' });
+  assert.notStrictEqual(a.length, m.length, 'SVG kedua karakter identik panjangnya');
+  assert.ok(a.includes('Alicia'), 'nama karakter tidak muncul di papan (alicia)');
+  assert.ok(m.includes('Mira'), 'nama karakter tidak muncul di papan (mira)');
+  assert.ok(a !== m, 'SVG kedua karakter sama persis');
+  /* ciri pembeda harus benar-benar ada di gambar */
+  assert.ok(m.includes('pita') || m.includes('rotate(-18)'), 'pita Mira tidak digambar');
+  assert.ok(a.includes('headset'), 'keterangan headset Alicia hilang');
+});
+
+await uji('19. karakter tak dikenal jatuh ke Alicia (tidak rusak)', async () => {
+  const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
+  assert.strictEqual(avatar.ambilKarakter('zzz'), null);
+  const s2 = avatar.svg({ karakter: 'zzz', mood: 'netral' });
+  assert.ok(s2.startsWith('<svg'), 'SVG rusak untuk karakter asing');
+  assert.ok(!s2.includes('undefined'), 'ada nilai undefined');
+});
+
+await uji('20. alat avatar_agen menerima karakter dan menamai berkas sesuai karakter', async () => {
+  const alat = require(path.join(AKAR, 'lib', 'agen', 'alat'));
+  const m = await alat.pakai('avatar_agen', { karakter: 'mira', ekspresi: 'fokus', papan: 0 }, { chat: 'uji' });
+  assert.match(m.hasil, /avatar-mira-fokus-stiker\.png/, 'nama berkas tidak memuat karakter: ' + m.hasil);
+  assert.match(m.hasil, /mira/, 'laporan tidak menyebut karakter');
+  const a = await alat.pakai('avatar_agen', { karakter: 'alicia', ekspresi: 'senang' }, { chat: 'uji' });
+  const nm = /dibuat: (\S+)/.exec(m.hasil)[1];
+  const na = /dibuat: (\S+)/.exec(a.hasil)[1];
+  assert.notStrictEqual(na, nm, 'berkas dua karakter bertabrakan namanya');
+  const isiA = fs.readFileSync(alat.jalurKerja(na));
+  const isiM = fs.readFileSync(alat.jalurKerja(nm));
+  assert.ok(!isiA.equals(isiM), 'PNG dua karakter identik byte-per-byte');
+});
+
+await uji('21. catatan lisensi VRM jujur (bukan klaim karangan)', async () => {
+  const vrm = require(path.join(AKAR, 'lib', 'avatar-vrm'), { bustCache: true });
+  const semua = vrm.daftarModel();
+  const alicia = semua.find((m) => m.id === 'alicia');
+  assert.match(alicia.asal, /DWANGO/, 'asal Alicia tidak menyebut pemilik aslinya');
+  assert.ok(!/Public License/.test(alicia.lisensi), 'klaim VRM Public License pada Alicia masih ada');
+  assert.match(alicia.lisensi, /nicovideo\.jp/, 'tautan aturan lisensi hilang');
+  assert.ok(!/CC-BY/i.test(alicia.lisensi), 'klaim CC-BY tidak benar untuk berkas ini');
+  semua.forEach((m) => assert.ok(m.lisensi && m.lisensi.length > 5, 'model ' + m.id + ' tanpa lisensi'));
+});
+
+console.log('\n' + '='.repeat(70));
   console.log(' LULUS ' + lulus + ' · GAGAL ' + gagal + (lewat ? ' · DILEWATI ' + lewat : ''));
   console.log('='.repeat(70));
   process.exit(gagal ? 1 : 0);
