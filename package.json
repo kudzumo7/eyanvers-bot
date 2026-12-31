@@ -52,6 +52,7 @@
     "uji:hermes-cli": "node tools/uji-hermes-cli.js",
     "uji:hermes-ubuntu": "node tools/uji-hermes-ubuntu.js",
     "uji:jejak": "node tools/uji-jejak.js",
+    "uji:ketahanan": "node tools/uji-ketahanan.js",
     "uji:kode": "node tools/cek-kode-bersih.js",
     "uji:migrasi": "node tools/uji-migrasi-sesi.js",
     "uji:mongo-nyata": "node tools/uji-mongo-nyata.js",

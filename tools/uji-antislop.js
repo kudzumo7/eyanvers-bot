@@ -111,7 +111,10 @@ const cek = async (nama, fn) => {
     assert.ok(Array.isArray(hasil.slop) && hasil.slop.length, 'pelanggaran tidak dicatat di hasil');
   });
 
-  await cek('10. agen TIDAK mengirim jawaban rusak', async () => {
+  await cek('10. jawaban rusak diganti pesan jujur, bukan didiamkan', async () => {
+    /* Dulu uji ini menuntut "tidak ada yang dikirim". Tuntutan itu SALAH:
+       diam membuat pengguna mengira bot mati padahal bot sedang menolak
+       sampah. Yang wajib: sampahnya tidak lolos, DAN pengguna tetap dibalas. */
     const inti = require('../lib/agen/inti');
     const terkirim = [];
     await inti.tangani({
@@ -120,7 +123,9 @@ const cek = async (nama, fn) => {
       tanya: async () => 'hasilnya [object Object]',
       tinjau: false, ingatan: null,
     });
-    assert.strictEqual(terkirim.length, 0, 'jawaban rusak tetap dikirim: ' + terkirim[0]);
+    assert.strictEqual(terkirim.length, 1, 'pengguna tidak dibalas sama sekali');
+    assert.ok(!terkirim[0].includes('[object Object]'), 'sampah tetap terkirim: ' + terkirim[0]);
+    assert.match(terkirim[0], /rusak/i);
   });
 
   await cek('11. alat unslop terdaftar, jalan, dan ada di menu', async () => {

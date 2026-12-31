@@ -78,7 +78,15 @@ const alatAgen = require('./lib/agen/alat');
    Penghitung di bawah ditulis ke berkas supaya panel (web/server.js) bisa
    membacanya — panel dan bot beda proses. */
 const durable = require('./lib/durable');
-const STATUS_BOT = { mulai: Date.now(), media: {}, gagal: {}, visi: '', berkasStatus: durable.berkasData('status-bot.json') };
+const STATUS_BOT = {
+  mulai: Date.now(), media: {}, gagal: {}, visi: '',
+  /* PESAN MASUK. Tanpa pencatat ini, "bot tidak merespon" tidak bisa
+     dibedakan dari "pesan tidak pernah sampai" — dan kita menebak-nebak
+     padahal cukup satu angka. `masuk.total` naik = pesan diterima WhatsApp;
+     `dibalas` naik = bot benar-benar mengirim sesuatu. */
+  masuk: { total: 0, terakhir: null }, dibalas: 0,
+  berkasStatus: durable.berkasData('status-bot.json'),
+};
 let jamStatus = 0;
 function tulisStatusBot(paksa = false) {
   const sekarang = Date.now();
@@ -97,6 +105,21 @@ function tulisStatusBot(paksa = false) {
       gagal: STATUS_BOT.gagal,
       visi: STATUS_BOT.visi,
       ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
+      masuk: STATUS_BOT.masuk,
+      dibalas: STATUS_BOT.dibalas,
+      penyedia: (() => {
+        /* Siapa yang BISA menjawab, menurut daftar yang sama yang dipakai agen.
+           `/health.kunci` hanya membaca kunci-runtime (10 nama) sehingga bisa
+           berkata "tidak ada kunci" padahal ada penyedia tanpa kunci yang siap
+           — laporan yang menyesatkan lebih buruk daripada tidak ada laporan. */
+        try {
+          const k = require('./lib/kolektif');
+          const siap = k.daftarTersedia(aiLib.penyedia);
+          const catatan = typeof k.statusTerakhir === 'function'
+            ? siap.map((n) => ({ nama: n, ...(k.statusTerakhir(n) || {}) })) : [];
+          return { siap, jumlah: siap.length, catatan };
+        } catch (e) { return { siap: [], galat: String((e && e.message) || e).slice(0, 80) }; }
+      })(),
       alat: Object.keys(alatAgen.ALAT).length,
       verifikasi: (() => {
         try { return require('./lib/agen/verifikasi').angka(); } catch (_) { return {}; }
@@ -197,7 +220,7 @@ function kirimUntuk(m, msg) {
   /* isi bisa Buffer (hasil unduhan) atau jalur berkas */
   const isi = (x) => (Buffer.isBuffer(x) ? x : fs.readFileSync(x));
   return {
-    teks: (t) => kirimKaya(t),
+    teks: (t) => { STATUS_BOT.dibalas += 1; return kirimKaya(t); },
     berkas: async (jalur, opsi = {}) => sock.sendMessage(m.chat, {
       document: fs.readFileSync(jalur),
       fileName: path.basename(jalur),
@@ -598,6 +621,20 @@ async function startBot() {
     if (type !== 'notify') return;
     for (const msg of messages) {
       try {
+        /* catat SEBELUM diproses: kalau handler-nya melempar, tetap terbukti
+           pesannya sampai. */
+        try {
+          STATUS_BOT.masuk.total += 1;
+          const kunci = Object.keys(msg.message || {});
+          STATUS_BOT.masuk.terakhir = {
+            jam: new Date().toISOString(),
+            jenis: kunci[0] || 'kosong',
+            dari: (msg.key && msg.key.remoteJid) || '',
+            grup: String((msg.key && msg.key.remoteJid) || '').endsWith('@g.us'),
+            dariSaya: !!(msg.key && msg.key.fromMe),
+          };
+          tulisStatusBot(true);
+        } catch (_) {}
         await handleMessage(msg);
       } catch (e) {
         console.error('[HANDLER]', e);

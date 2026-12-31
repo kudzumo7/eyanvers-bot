@@ -663,3 +663,31 @@ Catatan jujur: skill Hermes adalah sisi Python (`hermes`), sedangkan bot WhatsAp
 ini Node. Skill tidak mengubah kemampuan bot; ia panduan untuk kerja Hermes.
 Yang benar-benar menjaga jawaban tetap bersih dan jujur adalah `anti-slop.js`
 dan `verifikasi.js` di dalam bot.
+
+## Ketahanan: empat akar "bot diam / bot lambat"
+
+Diuji di `tools/uji-ketahanan.js` (10 uji), bukan dirasakan lewat WhatsApp lalu
+ditebak.
+
+| Akar | Akibat yang terlihat | Perbaikan |
+|---|---|---|
+| Jawaban rusak dikosongkan lalu `return` | bot diam padahal ia menolak sampah | diganti satu kalimat jujur, tetap dikirim |
+| Alat tanpa batas waktu | "sedang mengetik" lalu diam selamanya | `AGEN_BATAS_ALAT_MS` (45 dtk), gagal dinyatakan |
+| Hasil alat raksasa & alat diulang | prompt membengkak → lambat / ditolak | hasil dipotong 3.000 karakter, pengulangan identik dihentikan |
+| 4 penyedia × 25 dtk | balasan datang setelah ±100 dtk | `AGEN_ANGGARAN_TANYA_MS` (40 dtk) total, penyedia gagal dilewati 60 dtk |
+
+Bug tambahan yang ketemu saat menulis uji ini: timer batas waktu tadinya
+di-`unref()` sehingga proses bisa keluar diam-diam saat hanya menunggu alat yang
+menggantung — persis gejala "bot mati tanpa pesan".
+
+## Diagnosa "bot tidak merespon"
+
+`GET /health` → `detail`:
+
+- `masuk.total` & `masuk.terakhir` — pesan benar-benar sampai WhatsApp atau tidak
+- `dibalas` — bot benar-benar mengirim balasan atau tidak
+- `penyedia.siap` — penyedia yang **bisa** menjawab sekarang (daftar yang sama
+  yang dipakai agen), bukan tebakan dari daftar kunci
+
+Dua angka pertama memisahkan dua dunia yang dulu tercampur: "pesan tidak
+sampai" vs "pesan sampai tapi jawabannya tidak keluar".
