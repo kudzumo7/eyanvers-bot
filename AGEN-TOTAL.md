@@ -510,3 +510,26 @@ ditampilkan utuh: di WhatsApp selalu tersamar (`AQ.Ab8…377 karakter`).
 Tautan `login` menukar token sekali-pakai menjadi cookie sesi 12 jam, sehingga
 halaman `/avatar` tidak minta sandi terus. Diuji di `npm run uji:panel`
 (18 pemeriksaan, termasuk server web sungguhan).
+
+## Penyedia AI: berlapis, dan semuanya kunci sendiri
+
+Membaca gambar tidak bergantung pada satu layanan lagi. Urutannya
+**Gemini → OpenRouter → NVIDIA → Z.ai → Requesty → Cloudflare**; yang tidak
+punya kunci hanya menambah satu baris alasan dan tidak memperlambat. Kuota
+gratis tiap penyedia kecil (Gemini 429, OpenRouter 50/hari), jadi berlapis itu
+yang membuat foto tetap terbaca saat satu layanan habis.
+
+Daftar penyedia, kuota, tautan pendaftaran, dan jebakannya ada di
+`docs/PROVIDER-GRATIS.md`. Ringkasnya diambil dari `lib/agen/penyedia.js` —
+satu sumber, jadi tidak ada dua daftar yang bisa bertentangan.
+
+**Kenapa tidak memakai kunci bocoran dari GitHub:** kunci orang lain bisa
+dicabut kapan saja, hampir selalu sudah dihabiskan (429 terus), melanggar
+ketentuan layanan, dan yang paling berbahaya — kunci yang sengaja ditanam
+dipakai untuk merekam siapa yang memakainya, sehingga seluruh isi chat, foto,
+dan dokumen ikut terkirim ke pihak tak dikenal.
+
+Yang menjaga kejujuran daftar ini: `npm run uji:penyedia` memanggil setiap
+alamat penyedia (harus hidup), memeriksa ulang katalog model NVIDIA (dulu
+`meta/llama-3.2-11b-vision-instruct` mati dengan 410), dan memastikan setiap
+penyedia bisa diisi lewat `kunci <nama> <KEY>` dari WhatsApp.

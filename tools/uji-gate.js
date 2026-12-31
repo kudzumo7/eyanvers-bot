@@ -28,6 +28,7 @@ const GATE = [
   ['bot bisa start',     'uji-start.js', 60],
   ['baca pesan WA',      'uji-serialize.js', 60],
   ['panel & kunci',      'uji-panel.js', 60],
+  ['penyedia gratis',    'uji-penyedia.js', 90],
   ['dokumen',            'uji-dokumen.js', 60],
   ['avatar vtuber',      'uji-avatar.js', 120],
   ['mode agent',         'uji-agent.js', 120],

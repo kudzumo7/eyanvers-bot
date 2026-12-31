@@ -58,6 +58,7 @@
     "uji:panel-agent": "node tools/uji-panel-agent.js",
     "uji:panel-pairing": "node tools/uji-panel-pairing.js",
     "uji:pasang": "node tools/uji-pasang-skill.js",
+    "uji:penyedia": "node tools/uji-penyedia.js",
     "uji:semua": "node tools/uji-gate.js",
     "uji:serialize": "node tools/uji-serialize.js",
     "uji:sesi": "node tools/uji-sesi-mongo.js",

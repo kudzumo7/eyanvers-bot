@@ -234,13 +234,15 @@ console.log('='.repeat(68));
     const ai = require(path.join(AKAR, 'lib', 'ai.js'));
     assert.ok(typeof ai.penyedia.nvidia === 'function', 'nvidia tidak ada di peta penyedia');
     assert.ok(typeof ai.penyedia.ollama === 'function', 'ollama tidak ada di peta penyedia');
-    assert.equal(Object.keys(ai.penyedia).length, 15, 'jumlah penyedia berubah');
+    /* Jumlah boleh bertambah (zai, requesty), tidak boleh berkurang. */
+    assert.ok(Object.keys(ai.penyedia).length >= 15, 'jumlah penyedia menyusut: ' + Object.keys(ai.penyedia).length);
   });
 
-  await cek('SEMUA alternatif AI di ALTERNATIF.md terdaftar (15 penyedia)', () => {
+  await cek('SEMUA alternatif AI di ALTERNATIF.md terdaftar (≥15 penyedia)', () => {
     const ai = require(path.join(AKAR, 'lib', 'ai.js'));
     const harus = ['hermes', 'gemini', 'groq', 'openrouter', 'nvidia', 'cerebras', 'cloudflare',
-      'mistral', 'together', 'deepseek', 'azure', 'pollinations', 'kilo', 'ollama', 'arena'];
+      'mistral', 'together', 'deepseek', 'azure', 'pollinations', 'kilo', 'ollama', 'arena',
+      'zai', 'requesty'];
     for (const nama of harus) {
       assert.ok(typeof ai.penyedia[nama] === 'function', `${nama} tidak ada di peta penyedia`);
       assert.ok(kolektif.URUTAN.includes(nama), `${nama} tidak ada di urutan prioritas`);

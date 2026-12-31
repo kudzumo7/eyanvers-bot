@@ -338,3 +338,9 @@ panjang lewat `AIRICH_BATAS_KARTU` (bawaan 600 karakter).
 Dari WhatsApp (owner, chat pribadi): `kunci gemini <KEY>` untuk pembaca gambar,
 `sandi <SANDI-BARU>` untuk login web, `login` untuk tautan masuk sekali pakai.
 Detail: `AGEN-TOTAL.md`.
+
+## Penyedia AI gratis
+
+Enam penyedia berlapis untuk membaca gambar & menjawab (semua kunci milik
+sendiri, gratis): lihat `docs/PROVIDER-GRATIS.md`. Pasang dari WhatsApp:
+`kunci zai <KEY>`, `uji kunci`.
