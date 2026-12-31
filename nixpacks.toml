@@ -13,7 +13,7 @@
 #
 # FONT YANG DIPASANG:
 #   dejavu_fonts      -> huruf latin baku (dipakai semua stiker teks)
-#   liberation_fonts  -> cadangan bentuk Arial/Times/Courier
+#   liberation_ttf  -> cadangan bentuk Arial/Times/Courier
 #   noto_fonts        -> emoji & aksara non-latin (biar emoji tidak jadi kotak)
 #   fontconfig        -> WAJIB: tanpa ini librsvg tidak menemukan font
 #
@@ -24,7 +24,7 @@ nixPkgs = [
   "imagemagick",
   "fontconfig",
   "dejavu_fonts",
-  "liberation_fonts",
+  "liberation_ttf",
   "noto-fonts",
   "noto-fonts-emoji",
 ]
