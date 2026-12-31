@@ -2,7 +2,8 @@
 
 Railway dipilih karena **punya volume permanen**, jadi sesi WhatsApp tidak hilang saat
 redeploy. Repo ini sudah siap: `railway.json`, `nixpacks.toml` (font + ImageMagick untuk
-stiker), dan `npm run hosting` yang menjalankan **web + bot dalam satu proses**.
+stiker), dan `npm run hosting` yang menjalankan **panel + bot dalam satu layanan**
+(`tools/hosting.js` → `web/server.js` menyalakan `index.js` sebagai proses anak).
 
 > **Aturan nomor satu: satu replika saja.** Jangan `numReplicas: 2`, dan jangan
 > menjalankan bot yang sama di Railway **dan** Heroku sekaligus dengan nomor yang sama —
@@ -37,7 +38,10 @@ Referensi harga: <https://railway.com/pricing> (FAQ "What does the Free plan inc
 
 Railway otomatis membaca `railway.json`:
 - builder **NIXPACKS**, paket sistem dari `nixpacks.toml` (imagemagick, fontconfig, font dejavu/liberation/noto) — ini yang bikin stiker teks tidak jadi kotak-kotak
-- start command **`npm run hosting`**
+- start command **`npm run hosting`** — panel DAN bot. Sejak perbaikan terakhir
+  launcher ini menyalakan keduanya; kalau kamu memakai start command lain
+  (`npm run dashboard`, `node web/server.js`), yang hidup hanya panel dan
+  WhatsApp tidak pernah tersambung (gejala: halaman terbuka, bot diam)
 - healthcheck **`/health`**
 
 **Langkah 2 — pasang volume (wajib)**
@@ -215,6 +219,31 @@ Langkah pendaftaran tiap layanan ada di `hermes-pack/ALTERNATIF.md`.
 
 
 ---
+
+## Kenapa dulu "halaman terbuka tapi bot diam"
+
+Dua bug yang sudah ditutup:
+
+1. **Start command hanya menyalakan panel.** `npm run hosting` dulu =
+   `node web/server.js` (dashboard). Bot (`index.js`) hanya dinyalakan kalau
+   `BOT_AUTOSTART=1` — dan variabel itu tidak pernah diisi. Dashboard terbuka,
+   `/health` membalas `ok`, tapi tidak ada yang tersambung ke WhatsApp.
+   Sekarang `npm run hosting` menjalankan `tools/hosting.js`: panel naik, lalu
+   bot dinyalakan otomatis begitu sesi WhatsApp tersedia.
+2. **Bot mati di detik pertama.** `index.js` masih `require('./commands/menu')`
+   padahal folder `commands/` sudah dihapus saat rombakan bot→agen. Di komputer
+   yang masih menyimpan berkas lama tidak kelihatan; di hosting (isi repo saja)
+   proses langsung berhenti dengan `Cannot find module` sehingga bot tidak
+   pernah online. Sekarang menu dibaca dari registry kosong dan `npm run uji:kode`
+   menolak require yang menunjuk berkas tidak ada.
+
+Cek cepat setelah deploy: buka `/health`, harus ada `"bot":"hidup"`.
+
+| Variabel | Arti |
+|---|---|
+| `BOT_AUTOSTART` | `1` (default saat `npm run hosting`) panel menyalakan bot; `0` panel saja |
+| `STATUS_PANEL` | `0` (default saat hosting) bot tidak menyalakan panel sendiri — port sudah dipakai dashboard |
+| `DASHBOARD_USER` / `DASHBOARD_PASS` | login dashboard; tanpa ini dashboard terbuka untuk umum |
 
 ## Bot hidup tapi diam — cek dari luar (tanpa masuk dashboard)
 

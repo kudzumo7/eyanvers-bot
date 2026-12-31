@@ -82,6 +82,35 @@ const skripSalah = Object.entries(pkg.scripts || {})
   .map(([k, v]) => `${k}: ${v}`);
 cek('skrip npm memakai perintah node yang sah', skripSalah.length === 0, skripSalah.join(', '));
 
+/* ------------------------------------------- 3b. require yang tidak menunjuk berkas
+   Perbaikan "bot mati di detik pertama": index.js dulu `require('./commands/menu')`
+   padahal berkasnya sudah dihapus — di hosting, proses langsung berhenti dengan
+   MODULE_NOT_FOUND sehingga bot tidak pernah tersambung ke WhatsApp. Di laptop
+   bug ini tidak kelihatan kalau berkas sisa masih ada. Diperiksa statis di sini
+   supaya tidak perlu menyalakan bot untuk mengetahuinya. */
+const TANPA_CEK_REQUIRE = new Set(['tools/cek-kode-bersih.js']);   /* berkas ini sendiri: penuh contoh string */
+const hilang = [];
+/* komentar dibuang dulu: banyak komentar/uji menyebut require sebagai contoh
+   teks, bukan pemanggilan sungguhan (mis. uji yang mencari string di index.js) */
+const tanpaKomentar = (isi) => isi
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/.*$/gm, '')
+  .replace(/([^:'"`])\/\/.*$/gm, '$1');
+for (const berkas2 of berkas) {
+  const rel = path.relative(AKAR, berkas2).split(path.sep).join('/');
+  if (TANPA_CEK_REQUIRE.has(rel)) continue;
+  const isi = tanpaKomentar(teks.get(berkas2) || '');
+  const cocok = isi.matchAll(/(^|[^'"`])require\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g);
+  for (const m of cocok) {
+    const target = path.resolve(path.dirname(berkas2), m[2]);
+    const ada = ['', '.js', '.json', '.cjs', '/index.js'].some((akhiran) => {
+      try { return fs.statSync(target + akhiran).isFile(); } catch (_) { return false; }
+    });
+    if (!ada) hilang.push(rel + ' → ' + m[2]);
+  }
+}
+cek('semua require berkas lokal menunjuk berkas yang ada', hilang.length === 0, [...new Set(hilang)].slice(0, 6).join(' · '));
+
 /* ------------------------------------------------- 4–5. periksa tiap halaman */
 const halaman = [
   ['ular', () => require('../lib/game-ular').halamanUlar({ nama: 'uji' })],

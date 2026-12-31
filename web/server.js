@@ -22,6 +22,39 @@ let botLog = [];
 const DASH_USER = process.env.DASHBOARD_USER || '';
 const DASH_PASS = process.env.DASHBOARD_PASS || '';
 const AUTH_AKTIF = !!(DASH_USER && DASH_PASS);
+/* HOSTING=1 dipasang tools/hosting.js — dipakai untuk memutuskan apakah panel
+   boleh menyalakan bot sendiri (jangan sampai laptop + hosting jalan bersama:
+   dua instance nomor sama saling tendang = 440 connectionReplaced). */
+const HOSTING = process.env.HOSTING === '1';
+
+/* Menyalakan bot (index.js) sebagai proses anak panel. Dulu panel hanya
+   menyalakan bot kalau BOT_AUTOSTART=1 dan TIDAK ADA yang mengaturnya, jadi
+   di hosting bot tidak pernah jalan: dashboard terbuka, bot diam. */
+function mulaiBot(sebab = '') {
+  if (botChild && botChild.exitCode === null) return false;
+  let credsPath = '';
+  try {
+    credsPath = path.resolve(ROOT, sessionsDirSafe(parseEnv()), 'creds.json');
+  } catch (_) { credsPath = ''; }
+  if (!credsPath || !fs.existsSync(credsPath)) {
+    console.log('\x1b[33m[BOT]\x1b[0m belum ada sesi WhatsApp — bot belum dijalankan' + (sebab ? ' (' + sebab + ')' : '') + '. Pairing dulu di dashboard.');
+    return false;
+  }
+  console.log('\x1b[32m[BOT]\x1b[0m menyalakan bot EYANVERS' + (sebab ? ' (' + sebab + ')' : '') + '…');
+  botChild = spawn('node', ['index.js'], { cwd: ROOT, env: { ...process.env, STATUS_PANEL: process.env.STATUS_PANEL || '0' } });
+  const catat = (aliran) => (d) => {
+    const t = d.toString();
+    aliran.write(t);
+    botLog.push(t);
+    if (botLog.length > 300) botLog.shift();
+  };
+  botChild.stdout.on('data', catat(process.stdout));
+  botChild.stderr.on('data', catat(process.stderr));
+  botChild.once('exit', (kode) => {
+    console.log('\x1b[31m[BOT]\x1b[0m proses bot berhenti (kode ' + kode + ') — pesan WhatsApp tidak akan dijawab sampai bot hidup lagi.');
+  });
+  return true;
+}
 
 function bertoken(req) {
   if (!AUTH_AKTIF) return true;
@@ -342,7 +375,11 @@ const server = http.createServer(async (req, res) => {
      isinya hanya "hidup", tidak membocorkan data apa pun. */
   if (u.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ ok: true, uptime: Math.round(process.uptime()) }));
+    return res.end(JSON.stringify({
+      ok: true,
+      uptime: Math.round(process.uptime()),
+      bot: (botChild && botChild.exitCode === null) ? 'hidup' : 'mati',
+    }));
   }
 
   /* ---- HTML MINI: halaman yang dibuat bot (tombol open_webview) ----
@@ -635,6 +672,9 @@ const server = http.createServer(async (req, res) => {
         if (creds.registered) linked = true;
       }
     } catch (_) {}
+    /* sesi ada tapi bot belum jalan → nyalakan sekarang (khusus hosting;
+       di laptop jangan, takut bentrok dengan `npm start` yang sudah hidup) */
+    if (linked && HOSTING && !(botChild && botChild.exitCode === null)) mulaiBot('sesi sudah ada');
     return json(res, 200, { phase: pairState.phase, code: pairState.code, number: pairState.number, linked, botBerjalan: !!(botChild && botChild.exitCode === null) });
   }
   if (req.method === 'POST' && u.pathname === '/api/reset-session') {
@@ -652,20 +692,14 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log('✨ EYANVERS Setup Dashboard → http://0.0.0.0:' + PORT);
-  /* ---- AUTO-START BOT: jika session sudah ada & mode start-bot ---- */
-  if (process.env.BOT_AUTOSTART === '1') {
-    try {
-      const env = parseEnv();
-      const credsPath = path.resolve(ROOT, sessionsDirSafe(env), 'creds.json');
-      if (fs.existsSync(credsPath)) {
-        console.log('🤖 Session ditemukan — menjalankan bot EYANVERS...');
-        botChild = spawn('node', ['index.js'], { cwd: ROOT, env: process.env });
-        botChild.stdout.on('data', d => { const t = d.toString(); process.stdout.write(t); botLog.push(t); if (botLog.length > 300) botLog.shift(); });
-        botChild.stderr.on('data', d => { const t = d.toString(); process.stderr.write(t); botLog.push(t); if (botLog.length > 300) botLog.shift(); });
-        pairState = { phase: 'tertautan', code: '', number: '', since: Date.now() };
-      } else {
-        console.log('ℹ️  Belum ada session — buka dashboard untuk pairing.');
-      }
-    } catch (e) { console.error('autostart gagal:', e.message); }
+  /* ---- AUTO-START BOT ----
+     `npm run hosting` (HOSTING=1) selalu menyalakan bot begitu sesinya ada.
+     `npm run dashboard` (dev di laptop) hanya kalau BOT_AUTOSTART=1 diminta
+     tegas — supaya tidak bentrok dengan `npm start` yang sudah jalan. */
+  const autostart = HOSTING ? process.env.BOT_AUTOSTART !== '0' : process.env.BOT_AUTOSTART === '1';
+  if (autostart) {
+    if (mulaiBot('autostart')) pairState = { phase: 'tertautan', code: '', number: '', since: Date.now() };
+  } else {
+    console.log('\x1b[33m[BOT]\x1b[0m panel saja — bot tidak dinyalakan (BOT_AUTOSTART belum aktif). Pesan WhatsApp tidak akan dijawab.');
   }
 });

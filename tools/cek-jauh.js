@@ -4,6 +4,9 @@
  *
  *   node tools/cek-jauh.js https://botmu.up.railway.app
  *   node tools/cek-jauh.js https://botmu.up.railway.app --token STATUS_TOKEN
+ *   node tools/cek-jauh.js https://botmu.up.railway.app --token X --coba
+ *                            (--coba: kirim satu pesan ke agen lewat HTTP,
+ *                             membuktikan AI menjawab tanpa lewat WhatsApp)
  *
  * Yang dijawab: apakah prosesnya hidup, apakah WhatsApp sudah tersambung,
  * dan apakah ada model AI yang siap. Tidak mengubah apa pun di server.
@@ -43,6 +46,25 @@ const ambil = async (jalur, batasMs = 15000) => {
   } catch (e) {
     const sebab = (e && e.name === 'TimeoutError') ? 'tidak menjawab dalam ' + (batasMs / 1000) + ' dtk' : String((e && e.message) || e);
     return { status: 0, data: null, teks: '', ms: Date.now() - mulai, galat: sebab };
+  }
+};
+
+const kirimJson = async (jalur, badan, batasMs = 120000) => {
+  const mulai = Date.now();
+  try {
+    const r = await fetch(dasar + jalur, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(TOKEN ? { 'x-status-token': TOKEN } : {}) },
+      body: JSON.stringify(badan),
+      signal: AbortSignal.timeout(batasMs),
+    });
+    const teks = await r.text();
+    let data = null;
+    try { data = JSON.parse(teks); } catch (_) { data = { mentah: teks.slice(0, 200) }; }
+    return { status: r.status, data, ms: Date.now() - mulai };
+  } catch (e) {
+    const sebab = (e && e.name === 'TimeoutError') ? 'lewat ' + Math.round(batasMs / 1000) + ' dtk' : String((e && e.message) || e);
+    return { status: 0, data: null, ms: Date.now() - mulai, galat: sebab };
   }
 };
 
@@ -104,11 +126,39 @@ const ambil = async (jalur, batasMs = 15000) => {
     console.log('3) AI            : tidak terbaca (status ' + agen.status + ')');
   }
 
+  /* uji agen lewat HTTP (opsional): membuktikan AI menjawab tanpa WhatsApp */
+  let agenMenjawab = null;
+  if (arg.includes('--coba')) {
+    console.log('4) UJI AGEN (HTTP)  : mengirim "halo" ke /api/agent/coba…');
+    const coba = await kirimJson('/api/agent/coba', { pesan: 'halo, ini uji dari cek-jauh' });
+    if (coba.status === 200 && coba.data && coba.data.jawaban) {
+      agenMenjawab = true;
+      console.log('   jawaban          : ' + String(coba.data.jawaban).replace(/\n+/g, ' ').slice(0, 140));
+      console.log('   waktu            : ' + (coba.ms / 1000).toFixed(1) + ' dtk · langkah ' + (coba.data.langkah || 0) +
+        ' · alat ' + ((coba.data.alat || []).join(', ') || '-'));
+    } else if (coba.status === 404) {
+      agenMenjawab = false;
+      console.log('   ⛔ endpoint /api/agent/coba TIDAK ADA (404).');
+      console.log('      Artinya server ini menjalankan kode LAMA (belum ada panel agen).');
+      console.log('      Pasang versi terbaru dari repo, lalu redeploy.');
+    } else if (coba.status === 401) {
+      console.log('   ⛔ 401 — STATUS_TOKEN salah/kosong.');
+    } else {
+      console.log('   ⛔ tidak menjawab: status ' + coba.status + (coba.galat ? ' · ' + coba.galat : ''));
+    }
+  }
+
   /* kesimpulan */
   console.log('\n' + '='.repeat(66));
   const sambung = !!(status.data && status.data.connected);
   const aiSiap = !!(agen.data && agen.data.agent && agen.data.agent.modelSiap > 0);
-  if (sambung && aiSiap) {
+  if (agenMenjawab === true) {
+    console.log(' ✓ AGEN MENJAWAB lewat HTTP — rangkaian AI + alat di servermu sehat.');
+    console.log('   Kalau WhatsApp masih diam, sebabnya di koneksi/sesi, bukan di agen:');
+    console.log('     • ' + (sambung ? 'tersambung, tapi pesan tidak sampai (cek log: baris "[AGEN] chat=…")' : 'WhatsApp belum tersambung — selesaikan pairing di ' + dasar + '/pair'));
+    console.log('     • .mati pernah dikirim (kirim .hidup dari nomor owner)');
+    console.log('     • nomor/chat diblokir, atau pesan dikirim di grup (AGENT_GRUP=1)');
+  } else if (sambung && aiSiap) {
     console.log(' ✓ Proses hidup, WhatsApp tersambung, AI siap.');
     console.log('   Kalau masih diam untuk nomor tertentu, sebabnya bukan koneksi/AI:');
     console.log('     • .mati pernah dikirim → settings.botMati (kirim .hidup dari nomor owner)');

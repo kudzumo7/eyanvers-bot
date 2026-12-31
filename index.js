@@ -48,14 +48,22 @@ const reminder = require('./lib/reminder');
 const adzan = require('./lib/adzan');
 const antispam = require('./lib/antispam');
 /* Tabel anti-fitur lanjutan (antilink per platform, antiforward, antiphoto, …)
-   dibaca SEKALI di sini supaya handler pesan tidak require berulang. */
-let antiLanjut = null;
-try { antiLanjut = require('./commands/grupkit').__anti; } catch (_) { antiLanjut = null; }
+   dulu diambil dari commands/grupkit — modul itu ikut terhapus saat rombakan
+   bot→agen, jadi sekarang kosong dan penjagaannya dilewati (tidak ada yang
+   crash karena kode pemakainya sudah memeriksa null). */
+const antiLanjut = null;
 const aiLib = require('./lib/ai');
 const tools = require('./lib/tools');
 const registry = require('./commands');
 const { sleep, isOwner, numberFromJid, tanggal } = require('./lib/utils');
-const menuCore = require('./commands/menu');
+/* commands/menu.js sudah dihapus saat rombakan bot→agen (lihat komentar di
+   commands/index.js). Dulu baris ini require tanpa pengaman: di hosting yang
+   hanya berisi berkas dari git, modul itu tidak ada sehingga proses bot MATI
+   di detik pertama ("Cannot find module './commands/menu'") — WhatsApp tidak
+   pernah tersambung dan semua pesan dibalas diam. Menu angka kini opsional. */
+/* menuCore = registry kosong (commands/index.js). Dipakai untuk navigasi menu
+   angka; tanpa perintah terdaftar, semua cabangnya otomatis tidak jalan. */
+const menuCore = require('./commands');
 
 const logger = pino({ level: 'silent' });
 let sock = null;
@@ -109,8 +117,11 @@ try {
   console.error('[PANEL-AGENT] tidak aktif:', String((e && e.message) || e).slice(0, 120));
 }
 
-const panel = require('./lib/statuspage').start({
-  port: process.env.PORT || 8080,
+/* STATUS_PANEL=0 → jangan nyalakan panel sendiri. Dipakai `npm run hosting`:
+   panel dipegang web/server.js, kalau keduanya pakai PORT yang sama,
+   statuspage gagal bind (EADDRINUSE) dan lognya jadi bising. */
+const panel = (process.env.STATUS_PANEL === '0') ? null : require('./lib/statuspage').start({
+  port: process.env.STATUS_PORT || process.env.PORT || 8080,
   state: () => ({ connected, code: pairingCode, codeAt: pairingAt, number: cfg.pairingNumber, busy: pairBusy || !!wantCode, error: wantCode && Date.now() - wantCode > 60000 ? (wantCode = 0, pairError = 'Koneksi ke WhatsApp belum siap. Klik Minta kode lagi.') : pairError, magick }),
   requestCode: () => requestPairingNow(true),
   panel: panelAgentHandler,
@@ -1212,17 +1223,6 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
               m.arg = (pilihUno.args || []).join(' ');
               m.prefix = cfg.prefix[0];
             }
-          }
-        } catch (_) {}
-        /* ---- balas angka setelah .spotifylive: langsung putar lagu itu ---- */
-        try {
-          const sp = require('./commands/spotifylive');
-          const sesiSp = sp.sesiAktif ? sp.sesiAktif(m.chat) : null;
-          if (!m.command && sesiSp && sesiSp.daftar && parseInt(mAngka[1], 10) <= sesiSp.daftar.length) {
-            m.command = 'spotifylive';
-            m.args = [String(parseInt(mAngka[1], 10))];
-            m.arg = String(parseInt(mAngka[1], 10));
-            m.prefix = cfg.prefix[0];
           }
         } catch (_) {}
         const tingkat = menuCore.tingkatMenu ? menuCore.tingkatMenu(m.chat) : null;
