@@ -1137,20 +1137,39 @@ nama tokoh:
 
 | Potret | Bentuk mulut | Cara |
 |---|---|---|
-| Yume | tipis & lebar (26×9 px) → tertutup | rongga mulut kecil digambar dari warna bibirnya sendiri, di atas kulit yang diambil dari dagu tokoh itu |
+| Yume | tipis & lebar (26×9 px) → tertutup | rongga mulut kecil digambar dari warna bibirnya sendiri, ukurannya ditentukan dari posisi bibir lama yang dicari di piksel |
 | Sora | tinggi (42×27 px) → sudah terbuka | potongan mulut aslinya dibesarkan 1,10× / 1,18× supaya bibir, gigi, dan bayangannya tetap karya owner |
 
-Rincian yang menentukan hasilnya wajar:
-- Warna **tidak dikarang**: kulit diambil dari dagu, bibir dari rata-rata kotak
-  mulut pada potret itu sendiri.
-- Mulut lama dibersihkan dulu dengan kulit di sebelahnya pada baris yang sama
-  (bukan warna rata), supaya gradasi pipi→dagu tetap mengalir. Tanpa langkah ini
-  hasilnya dua mulut bertumpuk — terlihat aneh, dan itu memang sempat terjadi.
-- Tepi tempelan dibuat kabur (blur 4 px) di semua sisi; gradien elips
-  menyisakan sudut bibir lama sebagai coretan pucat.
+Rincian yang menentukan hasilnya wajar (semua ini hasil percobaan yang gagal
+dulu, dicatat supaya tidak diulang):
+- **Tidak ada penambalan kulit.** Dua cara penambalan dicoba — lajur kulit dari
+  samping, lalu sambungan atas–bawah — dan keduanya tetap menyisakan kotak samar,
+  karena terang kulit berubah ke dua arah di wajah. Jalan yang bersih: mulut baru
+  dibuat cukup besar untuk **menutupi** bibir lama, tidak ada yang ditambal.
+- **Ukuran mulut baru tidak ditebak.** Bibir lama dicari di piksel (kemerahan
+  yang jelas lebih gelap dari kulit), lalu mulut baru dibuat dari kotak itu, dan
+  hasilnya **diperiksa**: kalau masih ada piksel bibir lama di luar mulut baru,
+  mulutnya dibesarkan dan diperiksa lagi (maksimal 4 putaran). Ambang pertama
+  terlalu longgar sehingga blush pipi ikut terhitung ("bibir" 43×54 px) — ambang
+  sekarang jauh lebih ketat.
+- **Bayangan lembut di bawah bibir** tidak terhitung sebagai bibir, tetapi kalau
+  dibiarkan tampak sebagai coretan. Kotak kecil di sekitar bibir diisi kulit dari
+  baris atas & bawah (sambungan gradien tegak) **sebelum** mulut baru digambar;
+  daerah itu hampir seluruhnya tertutup mulut, jadi sambungannya tidak terlihat.
+- Warna **tidak dikarang**: kulit dari dagu, bibir dari rata-rata kotak mulut
+  pada potret itu sendiri.
 - Keluaran 3 kanal seperti potret asli, ukuran kanvas **persis sama**.
 - Catatan teknis: `sharp(...).stats()` menghitung gambar MASUKAN dan mengabaikan
   `.extract()` di rantai yang sama — potongan harus dijadikan buffer dulu.
+
+Keluaran alat (nyata):
+
+```
+  bibir lama terdeteksi: 33×13 px di (298,489)
+    coba 1: 35×27 → sisa 0
+bingkai buka dibuat dari potret sendiri · yume 616×940
+  mulut (300,485) 26×9 px · cara: gambar → 35×27 px
+```
 
 Berkas hasil: `web/aset-vtuber/yume-open.png`, `web/aset-vtuber/sora-open.png`.
 Halaman `/vtuber` otomatis membaca daftar aset dari server, jadi labelnya
