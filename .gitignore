@@ -41,6 +41,9 @@ pratinjau/
 # paket zip hasil generate (bisa dibuat ulang)
 hermes-pack-*.zip
 
+# model 3D avatar (8–30 MB, lisensi milik pembuatnya) — diunduh saat pertama jalan
+avatar-model/
+
 # data runtime agen (jangan di-commit)
 database/agen-log.jsonl
 database/agen-fakta.json

@@ -86,7 +86,54 @@ dengan `AGEN_INGAT_OTOMATIS=0`) dan mencatat pemakaian kuota tiap penyedia
 
 ---
 
-## 4. Panel web
+## 4. Avatar VTuber (wajah agen)
+
+Wajah agen berupa **karakter 3D (VRM)** yang hidup di peramban: berkedip, menoleh
+mengikuti kursor, mulut bergerak saat bicara, rambut berayun. Digambar dengan
+`three.js` + `@pixiv/three-vrm` (keduanya MIT) — tanpa layanan luar, tanpa
+akun, dan mesinnya dilayani panel sendiri.
+
+| Alamat | Isi |
+|---|---|
+| `/avatar` | wajah 3D hidup — ekspresi, palet, tombol bicara |
+| `/avatar/info` | JSON: model apa yang dipakai, ukuran, lisensi |
+| `/avatar-2d` | versi 2D (SVG) — ringan, untuk perangkat tanpa WebGL |
+| `/avatar.svg?mood=senang` | satu gambar SVG, bisa ditanam di mana saja |
+| `/avatar.png?mood=fokus&lebar=1000&papan=0` | PNG lewat `sharp` — thumbnail & stiker WhatsApp |
+
+**Model karakter.** Berkas `.vrm` (7,5 MB) tidak disimpan di repo: ukurannya
+besar dan lisensinya milik pembuatnya. Saat pertama diminta, panel mengunduhnya
+dari sumber resmi ke `avatar-model/karakter.vrm` (masuk `.gitignore`), lalu
+melayaninya sendiri — sesudah itu tidak butuh internet lagi.
+
+```bash
+npm run avatar:model      # unduh model lebih dulu (disarankan saat pasang hosting)
+```
+
+Model bawaan: **AliciaSolid** (Niconi Solid-chan, *VRM Public License 1.0*).
+Mau karakter sendiri? Bikin gratis di VRoid Studio, lalu:
+
+```bash
+cp karakter-saya.vrm avatar-model/karakter.vrm     # atau set AVATAR_VRM=/jalur/karakter.vrm
+```
+
+**Ekspresi & palet** — 6 ekspresi (`netral · senang · fokus · kaget · sedih ·
+error`) dan 3 palet (`malam · sakura · siang`). Halaman mengikuti keadaan agen
+tiap 2,5 dtk, jadi lencana statusnya data nyata dari `/api/agent/status`.
+
+**Agen bisa mengirim wajahnya sendiri** lewat alat `avatar_agen`
+(`ekspresi`, `warna`, `papan`) → lalu `kirim_berkas`. Alat ini memakai jalur
+SVG + PNG, jadi tetap jalan di server tanpa GPU.
+
+Kalau peramban tidak punya WebGL atau model gagal dimuat, halaman **jujur
+turun** ke avatar 2D dan menuliskan alasannya — bukan layar kosong.
+
+```bash
+npm run uji:avatar        # 16 pemeriksaan (SVG, 6 ekspresi, PNG, alat, rute, mesin 3D)
+npm run avatar:bangun     # bangun ulang web/vendor/vrm.min.js (butuh esbuild)
+```
+
+## 5. Panel web
 
 ```bash
 PORT=8080 PAIR_TOKEN=<rahasia> npm run dashboard
@@ -102,7 +149,7 @@ kredensial akun WhatsApp — panel tidak pernah menampilkannya tanpa token sah.
 
 ---
 
-## 5. Sesi & data
+## 6. Sesi & data
 
 | Berkas/folder | Isi |
 |---|---|
@@ -117,7 +164,7 @@ Sesi bisa dibuat tahan restart: **`SESI-PERSISTEN.md`**
 
 ---
 
-## 6. Perintah npm yang penting
+## 7. Perintah npm yang penting
 
 | Perintah | Gunanya |
 |---|---|
@@ -132,13 +179,14 @@ Sesi bisa dibuat tahan restart: **`SESI-PERSISTEN.md`**
 | `npm run cek:plugin` | periksa katalog plugin Hermes (82 plugin) |
 | `npm run siap:hosting` | periksa kesiapan hosting (bloker + rahasia tidak dicetak utuh) |
 | `npm run diagnosa` | diagnosa bot: kunci, sesi, folder, jaringan |
+| `npm run uji:avatar` | 16 pemeriksaan avatar (3D + SVG + alat) |
 | `npm run uji:kode` | 53 pemeriksaan kebersihan kode |
 | `npm run uji:sfx` | 157 pemeriksaan efek suara game |
 | `npm run push` | push aman (fetch + rebase, tanpa `--force`) |
 
 ---
 
-## 7. Hasil uji terakhir (nyata)
+## 8. Hasil uji terakhir (nyata)
 
 ```
 npm run uji:semua            → 33 skrip: lulus semua
@@ -148,6 +196,7 @@ npm run cek:hermes -- --nyata → 5 lulus · 0 gagal
 npm run uji:kode             → 52 lulus · 0 gagal
 npm run uji:sfx              → 157 lulus · 0 gagal
 npm run cek:deploy           → 42 lulus · 0 gagal
+npm run uji:avatar           → 16 lulus · 0 gagal
 ```
 
 Uji yang butuh layanan luar (MongoDB, jaringan) **dilewati dengan jujur** dan
@@ -155,7 +204,7 @@ dilaporkan sebagai "DILEWATI", bukan dihitung lulus.
 
 ---
 
-## 8. Struktur repo
+## 9. Struktur repo
 
 ```
 index.js               masuk: pesan WhatsApp → agen → jawaban
@@ -165,6 +214,10 @@ lib/hermes.js          klien Hermes (mode cli + http)
 lib/kolektif.js        siapa yang "siap" jadi otak (termasuk Hermes)
 lib/ai.js              rantai 15 penyedia + pemilihan model gratis
 lib/cari-web.js        pencarian + alternatif sumber
+lib/avatar-vtuber.js   wajah agen 2D: SVG + PNG + halaman /avatar-2d
+lib/avatar-vrm.js      model 3D: unduh sekali, simpan, sajikan sendiri
+web/avatar-3d.html     halaman /avatar (WebGL, three.js + three-vrm)
+web/vendor/vrm.min.js  mesin 3D hasil bundel (dibangun ulang: npm run avatar:bangun)
 lib/panel-agent.js     halaman /agent
 lib/panel-pairing.js   halaman /pair
 lib/sesi-mongo.js      sesi tahan restart
@@ -176,7 +229,7 @@ database/              data runtime (tidak di-commit)
 
 ---
 
-## 9. Dokumen (9 berkas, sengaja sedikit)
+## 10. Dokumen (9 berkas, sengaja sedikit)
 
 | Dokumen | Isi |
 |---|---|
@@ -195,7 +248,7 @@ karena menjelaskan fitur yang tidak ada lagi — daftarnya di `AGEN-TOTAL.md`.
 
 ---
 
-## 10. Batasan yang perlu kamu tahu (jujur)
+## 11. Batasan yang perlu kamu tahu (jujur)
 
 - **Kuota gratis terbatas.** Kalau semua penyedia kena limit, agen menjawab
   jujur bahwa sedang tidak ada otak yang siap — bukan mengarang jawaban.

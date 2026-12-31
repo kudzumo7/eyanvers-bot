@@ -391,6 +391,91 @@ const server = http.createServer(async (req, res) => {
     return req.method === 'HEAD' ? res.end() : res.end(badan);
   }
 
+  /* ---- Avatar agen: /avatar (3D VRM), /avatar-2d (SVG hidup),
+     /avatar.svg, /avatar.png, /avatar/mesin.js, /avatar/model.vrm ----
+     Semua di balik Basic Auth seperti /agent. Pengecualian: PNG untuk foto
+     profil boleh publik HANYA bila AVATAR_PUBLIK=1. */
+  if (u.pathname === '/avatar' || u.pathname === '/avatar-2d' || u.pathname === '/avatar.svg'
+      || u.pathname === '/avatar.png' || u.pathname === '/avatar/mesin.js'
+      || u.pathname === '/avatar/model.vrm' || u.pathname === '/avatar/info') {
+    const publik = u.pathname === '/avatar.png' && u.searchParams.get('publik') === '1'
+      && String(process.env.AVATAR_PUBLIK || '0') === '1';
+    const lewat = publik || bertoken(req) || (() => {
+      try { return require('../lib/panel-pairing').tokenSah(req, u); } catch (_) { return false; }
+    })();
+    if (!lewat) {
+      res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="EYANVERS"' });
+      return res.end('Akses ditolak — isi username/password dashboard.');
+    }
+    try {
+      const avatar = require('../lib/avatar-vtuber');
+      const vrm = require('../lib/avatar-vrm');
+      const q = u.searchParams;
+      const opsi = {
+        mood: q.get('mood') || 'netral',
+        palet: q.get('palet') || 'malam',
+        status: q.get('status') || 'siaga',
+        nama: q.get('nama') || process.env.BOT_NAME || 'Eyan',
+        blink: q.get('blink'),
+        bicara: q.get('bicara'),
+        papan: q.get('papan') !== '0',
+        latar: q.get('latar') !== '0',
+      };
+
+      /* halaman 3D (utama) */
+      if (u.pathname === '/avatar') {
+        const badan = fs.readFileSync(path.join(__dirname, 'avatar-3d.html'), 'utf8');
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(badan), 'Cache-Control': 'no-store' });
+        return req.method === 'HEAD' ? res.end() : res.end(badan);
+      }
+      /* mesin 3D: three.js + three-vrm, satu berkas dari repo sendiri */
+      if (u.pathname === '/avatar/mesin.js') {
+        const berkas = fs.readFileSync(path.join(__dirname, 'vendor', 'vrm.min.js'));
+        res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Content-Length': berkas.length, 'Cache-Control': 'public, max-age=86400' });
+        return req.method === 'HEAD' ? res.end() : res.end(berkas);
+      }
+      /* model .vrm: unduh sekali dari CDN resmi, sesudah itu dari disk */
+      if (u.pathname === '/avatar/model.vrm') {
+        let k = vrm.keadaan();
+        if (!k.ada) {
+          try { k = await vrm.pastikan(); }
+          catch (e) {
+            res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+            return res.end('Model 3D belum bisa diunduh: ' + String(e.message).slice(0, 300));
+          }
+        }
+        const data = fs.readFileSync(k.jalur);
+        res.writeHead(200, { 'Content-Type': 'model/vrm', 'Content-Length': data.length, 'Cache-Control': 'public, max-age=86400' });
+        return req.method === 'HEAD' ? res.end() : res.end(data);
+      }
+      if (u.pathname === '/avatar/info') {
+        const k = vrm.keadaan();
+        const badan = JSON.stringify({
+          ada: k.ada, ukuran: k.ukuran, sumber: k.sumber ? k.sumber.nama : null,
+          lisensi: k.sumber ? k.sumber.lisensi : null, cadangan: k.sumberTersedia,
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(badan);
+      }
+      if (u.pathname === '/avatar.svg') {
+        res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(avatar.svg(opsi));
+      }
+      if (u.pathname === '/avatar.png') {
+        const buf = await avatar.png({ ...opsi, lebar: Number(q.get('lebar') || 900) });
+        res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': buf.length, 'Cache-Control': 'no-store' });
+        return req.method === 'HEAD' ? res.end() : res.end(buf);
+      }
+      /* /avatar-2d: halaman SVG hidup versi lama (ringan, tanpa WebGL) */
+      const badan = avatar.html(opsi);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(badan), 'Cache-Control': 'no-store' });
+      return req.method === 'HEAD' ? res.end() : res.end(badan);
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('avatar gagal: ' + String((e && e.message) || e).slice(0, 160));
+    }
+  }
+
   const pakaiTokenPair = (() => {
     try { return require('../lib/panel-pairing').tokenSah(req, u); } catch (_) { return false; }
   })();

@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avatar Agent · 3D</title>
+<style>
+  :root{
+    --latar1:#0b1024; --latar2:#1a2145; --aksen:#7b5cff; --sorot:#ffffff; --garis:#8f7bff;
+    --papan:#0f1530; --teks:#fff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--teks); background:
+      radial-gradient(1200px 700px at 50% -10%, rgba(123,92,255,.35), transparent 60%),
+      linear-gradient(160deg,var(--latar1),var(--latar2) 70%,var(--latar1));
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-height:100%; padding:18px 14px 10px; gap:14px; overflow:hidden;
+  }
+  /* panggung: kanvas + halo + papan nama */
+  .panggung{
+    position:relative; width:min(560px,92vw); aspect-ratio:3/4; max-height:76vh;
+    border-radius:26px; overflow:hidden; isolation:isolate;
+    background:
+      radial-gradient(120% 70% at 50% 8%, rgba(255,255,255,.14), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.045) 0 1px, transparent 1px 34px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 1px, transparent 1px 34px),
+      linear-gradient(180deg, color-mix(in srgb, var(--latar2) 82%, #000 18%), var(--latar1));
+    box-shadow: 0 26px 70px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.09);
+  }
+  .halo{
+    position:absolute; inset:auto 0 32% 0; margin:auto; width:78%; aspect-ratio:1;
+    border-radius:50%; background:radial-gradient(circle, color-mix(in srgb, var(--aksen) 55%, transparent), transparent 68%);
+    filter:blur(26px); z-index:0; pointer-events:none;
+  }
+  canvas{position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; touch-action:none}
+  /* papan nama */
+  .papan{
+    position:absolute; left:22px; right:22px; bottom:16px; z-index:3;
+    display:flex; align-items:center; gap:9px; padding:8px 13px;
+    border-radius:16px; background:color-mix(in srgb, var(--papan) 78%, transparent);
+    border:1px solid color-mix(in srgb, var(--garis) 45%, transparent);
+    backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px);
+  }
+  .papan b{font-size:16px; letter-spacing:.2px}
+  .papan .kanan{margin-left:auto; font-size:13px; opacity:.92; display:flex; align-items:center; gap:7px}
+  .titik{width:9px; height:9px; border-radius:50%; background:var(--aksen); box-shadow:0 0 0 0 var(--aksen); animation:denyut 2.2s infinite}
+  @keyframes denyut{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--aksen) 60%,transparent)}70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  /* keadaan memuat / gagal */
+  .tirai{
+    position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; padding:26px; text-align:center; font-size:14px; line-height:1.6;
+    background:linear-gradient(180deg, rgba(8,11,26,.72), rgba(8,11,26,.92));
+    transition:opacity .45s ease; 
+  }
+  .tirai.hilang{opacity:0; pointer-events:none}
+  .tirai img{width:min(240px,60%); border-radius:16px}
+  .pilin{width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,.22); border-top-color:var(--aksen); animation:putar 1s linear infinite}
+  @keyframes putar{to{transform:rotate(360deg)}}
+  /* kendali */
+  .kendali{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; width:min(560px,92vw)}
+  button{
+    font:inherit; font-size:13px; padding:7px 12px; border-radius:999px; cursor:pointer;
+    color:var(--teks); background:color-mix(in srgb, var(--teks) 7%, transparent);
+    border:1px solid color-mix(in srgb, var(--teks) 20%, transparent);
+    transition:transform .12s ease, background .2s ease, border-color .2s ease;
+  }
+  button:hover{background:color-mix(in srgb, var(--teks) 14%, transparent)}
+  button:active{transform:scale(.96)}
+  button[aria-pressed="true"]{background:color-mix(in srgb,var(--aksen) 78%,transparent); border-color:var(--aksen); color:#fff}
+  @media (prefers-reduced-motion:reduce){ .titik{animation:none} }
+</style>
+</head>
+<body>
+  <div class="panggung" id="panggung">
+    <div class="halo"></div>
+    <canvas id="kanvas" aria-label="Avatar 3D agen"></canvas>
+    <div class="papan">
+      <b id="nama">Eyan</b>
+      <span class="kanan"><span class="titik"></span><span id="status">Menyiapkan</span></span>
+    </div>
+    <div class="tirai" id="tirai">
+      <div class="pilin" id="pilin"></div>
+      <div id="pesan">Menyiapkan karakter…</div>
+    </div>
+  </div>
+
+  <div class="kendali" id="kendali">
+    <button data-mood="netral" aria-pressed="true">Netral</button>
+    <button data-mood="senang">Senang</button>
+    <button data-mood="fokus">Fokus</button>
+    <button data-mood="kaget">Kaget</button>
+    <button data-mood="sedih">Sedih</button>
+    <button data-mood="error">Error</button>
+    <button data-palet="malam" aria-pressed="true">Malam</button>
+    <button data-palet="sakura">Sakura</button>
+    <button data-palet="siang">Siang</button>
+    <button id="tombol-bicara" aria-pressed="false">Bicara</button>
+  </div>
+
+<script src="/avatar/mesin.js"></script>
+<script>
+'use strict';
+/* ============================================================================
+ * Halaman avatar 3D — memuat model .vrm dari server sendiri (bukan CDN),
+ * jadi tetap tampil walau peramban sedang tanpa internet.
+ * Bila WebGL mati atau model gagal dimuat, halaman jujur turun ke avatar SVG.
+ * ========================================================================== */
+(function () {
+  var el = function (id) { return document.getElementById(id); };
+  var panggung = el('panggung'), tirai = el('tirai'), pesan = el('pesan'), pilin = el('pilin');
+  var nama = new URLSearchParams(location.search).get('nama') || 'Eyan';
+  el('nama').textContent = nama;
+
+  var MOOD = {
+    netral: [{ n: 'relaxed', v: 0.12 }],
+    senang: [{ n: 'happy', v: 1 }],
+    fokus: [{ n: 'relaxed', v: 0.45 }, { n: 'angry', v: 0.18 }],
+    kaget: [{ n: 'happy', v: 0.6 }, { n: 'aa', v: 0.85 }],
+    sedih: [{ n: 'sad', v: 0.9 }],
+    error: [{ n: 'angry', v: 0.85 }],
+  };
+  var PALET = {
+    malam: { latar1: '#0b1024', latar2: '#1a2145', aksen: '#7b5cff', garis: '#8f7bff', papan: '#0f1530', sorot: '#ffffff', teks: '#ffffff' },
+    sakura: { latar1: '#ffd9ea', latar2: '#ffb3d1', aksen: '#e0387c', garis: '#c22a63', papan: '#fff2f8', sorot: '#3a1024', teks: '#40132a' },
+    siang: { latar1: '#cfe6fb', latar2: '#a8cfee', aksen: '#1f6cc0', garis: '#17538f', papan: '#f2f9ff', sorot: '#0c2038', teks: '#0d2438' },
+  };
+
+  var moodSekarang = 'netral', bicara = false, vrm = null, jam = null;
+  var bidikY = 1.2, ayunY = 0.15, lebarAyun = 0.3;   /* diisi saat model selesai dimuat */
+
+  function pakaiPalet(namaPalet) {
+    namaPalet = PALET[namaPalet] ? namaPalet : 'malam';
+    var p = PALET[namaPalet];
+    var akar = document.documentElement.style;
+    akar.setProperty('--latar1', p.latar1);
+    akar.setProperty('--latar2', p.latar2);
+    akar.setProperty('--aksen', p.aksen);
+    akar.setProperty('--garis', p.garis);
+    akar.setProperty('--papan', p.papan);
+    akar.setProperty('--sorot', p.sorot);
+    akar.setProperty('--teks', p.teks);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-palet]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.palet === namaPalet));
+    });
+  }
+
+  pakaiPalet('malam');
+
+  function gagal(teks, denganSvg) {
+    pilin.style.display = 'none';
+    pesan.innerHTML = teks;
+    if (denganSvg) {
+      var img = document.createElement('img');
+      img.src = '/avatar.svg?nama=' + encodeURIComponent(nama);
+      img.alt = 'Avatar agen (versi 2D)';
+      tirai.insertBefore(img, pesan);
+      pesan.innerHTML = teks + '<br>Ini versi 2D-nya.';
+    }
+  }
+
+  /* ---- 1. cek WebGL sebelum apa pun ---- */
+  function webglAda() {
+    try {
+      var c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    } catch (e) { return false; }
+  }
+  if (!webglAda()) return gagal('Peramban ini tidak mendukung WebGL.', true);
+  if (!window.EYANVRM) return gagal('Mesin 3D gagal dimuat.', true);
+
+  var THREE = window.EYANVRM.THREE, GLTFLoader = window.EYANVRM.GLTFLoader;
+  var VRMLoaderPlugin = window.EYANVRM.VRMLoaderPlugin, VRMUtils = window.EYANVRM.VRMUtils;
+
+  /* ---- 2. adegan ---- */
+  var kanvas = el('kanvas');
+  var renderer = new THREE.WebGLRenderer({ canvas: kanvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  var adegan = new THREE.Scene();
+  var kamera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
+  adegan.add(new THREE.AmbientLight(0xffffff, 0.85));
+  var kunci = new THREE.DirectionalLight(0xffffff, 1.05); kunci.position.set(1.2, 2.2, 2.4); adegan.add(kunci);
+  var isi = new THREE.DirectionalLight(0xbfa8ff, 0.5); isi.position.set(-2.2, 1.2, 1.6); adegan.add(isi);
+  var belakang = new THREE.DirectionalLight(0xffffff, 0.45); belakang.position.set(0, 1.6, -2.5); adegan.add(belakang);
+
+  var sasaran = new THREE.Object3D(); adegan.add(sasaran);   /* titik pandang mata agen */
+  var tatap = { x: 0, y: 0 };
+
+  function ukuran() {
+    var r = panggung.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    kamera.aspect = r.width / Math.max(1, r.height);
+    kamera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', ukuran);
+
+  /* ---- 3. muat model ---- */
+  var loader = new GLTFLoader();
+  loader.register(function (p) { return new VRMLoaderPlugin(p); });
+
+  pesan.textContent = 'Menyiapkan karakter…';
+
+  loader.load('/avatar/model.vrm', function (gltf) {
+    try {
+      vrm = gltf.userData.vrm;
+      if (!vrm) return gagal('Berkas model tidak sah.', true);
+      if ('1' !== String((vrm.meta && vrm.meta.metaVersion) || '0') && vrm.meta && vrm.meta.metaVersion === '0') {
+        /* VRM 0.x menghadap +Z; putar supaya menghadap kamera */
+      }
+      /* VRM 0.x menghadap ke belakang kamera → dibalik oleh bawaan pustaka */
+      try { if (vrm.meta && vrm.meta.metaVersion === '0') VRMUtils.rotateVRM0(vrm); } catch (e) {}
+      vrm.scene.traverse(function (o) { o.frustumCulled = false; });
+      adegan.add(vrm.scene);
+      /* pose diterapkan oleh vrm.update(); diukur SETELAH itu supaya kamera
+         memakai posisi tulang yang benar-benar digambar */
+      try { vrm.update(0); } catch (e) {}
+      adegan.updateMatrixWorld(true);
+
+      /* Bingkai potret kepala–dada. Patokannya TULANG (pose yang benar-benar
+         digambar), bukan kotak geometri: kotak geometri masih pose-bind,
+         sementara tulang VRM 0.x bisa punya skala & titik nol sendiri. */
+      var kepalaB = null, leherB = null;
+      try {
+        kepalaB = vrm.humanoid.getBoneNode('head');
+        leherB = vrm.humanoid.getBoneNode('neck') || vrm.humanoid.getBoneNode('upperChest');
+      } catch (e) {}
+      var pKepala = new THREE.Vector3(0, 1.45, 0), pLeher = new THREE.Vector3(0, 1.38, 0);
+      if (kepalaB) kepalaB.getWorldPosition(pKepala);
+      if (leherB) leherB.getWorldPosition(pLeher);
+      var tebalLeher = Math.max(0.02, Math.abs(pKepala.y - pLeher.y));
+      var puncak = pKepala.y + tebalLeher * 1.7;          /* ubun-ubun + rambut */
+      var dagu = pKepala.y - tebalLeher * 1.15;
+      var tinggiKepala = puncak - dagu;
+      var tengahKepala = (puncak + dagu) / 2;
+      var tinggiTerlihat = tinggiKepala * 3.2;            /* potret kepala–dada */
+      var jarak = (tinggiTerlihat / 2) / Math.tan((kamera.fov * Math.PI / 180) / 2);
+      kamera.position.set(0, tengahKepala + tinggiKepala * 0.04, jarak);
+      sasaran.position.set(0, pKepala.y - tinggiKepala * 0.1, 0.6);
+      kamera.lookAt(sasaran.position);
+      adegan.updateMatrixWorld(true);
+      bidikY = sasaran.position.y;
+      ayunY = tinggiKepala * 0.5;
+      lebarAyun = tinggiKepala * 1.1;
+      /* pose santai: tangan diturunkan dari T-pose */
+      try {
+        var lk = vrm.humanoid.getNormalizedBoneNode('leftUpperArm');
+        var kn = vrm.humanoid.getNormalizedBoneNode('rightUpperArm');
+        if (lk) { lk.rotation.z = 1.15; lk.rotation.y = -0.1; }
+        if (kn) { kn.rotation.z = -1.15; kn.rotation.y = 0.1; }
+      } catch (e) {}
+
+      if (vrm.lookAt) {
+        vrm.lookAt.target = sasaran;
+        vrm.lookAt.autoUpdate = true;
+      }
+      ukuran();
+      tirai.classList.add('hilang');
+      pasangMood(moodSekarang);
+      mulai();
+    } catch (e) {
+      if (window.console) console.error('pasang model:', e);
+      gagal('Model terbaca, tapi gagal dipasang.', true);
+    }
+  }, function (ev) {
+    if (ev && ev.total) pesan.textContent = 'Memuat ' + Math.round((ev.loaded / ev.total) * 100) + '%';
+  }, function (e) {
+    gagal('Model 3D belum tersedia.', true);
+  });
+
+  /* ---- 4. ekspresi ---- */
+  function setEkspresi(n, v) {
+    if (!vrm || !vrm.expressionManager) return;
+    try { vrm.expressionManager.setValue(n, v); } catch (e) {}
+  }
+  function bersihkanEkspresi() {
+    ['happy', 'angry', 'sad', 'relaxed', 'surprised', 'aa'].forEach(function (n) { setEkspresi(n, 0); });
+  }
+  function pasangMood(m) {
+    moodSekarang = MOOD[m] ? m : 'netral';
+    bersihkanEkspresi();
+    MOOD[moodSekarang].forEach(function (e) { setEkspresi(e.n, e.v); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mood]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.mood === moodSekarang));
+    });
+  }
+
+  /* ---- 5. animasi: napas, goyang, kedip, mulut bicara ---- */
+  function mulai() {
+    if (jam) return;
+    var t = 0, kedip = 0, sisaKedip = 2.5 + Math.random() * 2.5, buka = 0;
+    var pinggul = null, dada = null;
+    try {
+      pinggul = vrm.humanoid.getNormalizedBoneNode('hips');
+      dada = vrm.humanoid.getNormalizedBoneNode('chest') || vrm.humanoid.getNormalizedBoneNode('spine');
+    } catch (e) {}
+
+    function langkah() {
+      jam = requestAnimationFrame(langkah);
+      t += 1 / 60;
+
+      /* napas halus */
+      if (dada) {
+        var napas = Math.sin(t * 1.1) * 0.012;
+        dada.rotation.x = napas * 0.6;
+        if (pinggul) {
+          pinggul.rotation.y = Math.sin(t * 0.42) * 0.07 + tatap.x * 0.12;
+          pinggul.rotation.x = Math.sin(t * 0.9) * 0.008;
+        }
+      }
+      /* kepala mengikuti tetikus */
+      var leher = null;
+      try { leher = vrm.humanoid.getNormalizedBoneNode('neck'); } catch (e) {}
+      if (leher) {
+        leher.rotation.y += ((tatap.x * 0.5) - leher.rotation.y) * 0.09;
+        leher.rotation.x += ((-tatap.y * 0.28) - leher.rotation.x) * 0.09;
+      }
+      /* kedip acak (manusiawi: 0,1–0,16 dtk) */
+      sisaKedip -= 1 / 60;
+      if (sisaKedip <= 0 && kedip === 0) { sisaKedip = 2.4 + Math.random() * 3.6; kedip = 0.16; }
+      if (kedip > 0) {
+        kedip = Math.max(0, kedip - 1 / 60);
+        var f = kedip > 0.08 ? 1 : (kedip / 0.08);
+        setEkspresi('blink', f);
+      }
+      /* mulut: hanya saat "bicara" */
+      if (bicara) {
+        buka = 0.28 + Math.abs(Math.sin(t * 7.3)) * 0.55;
+        setEkspresi('aa', buka);
+      } else if (buka !== 0) {
+        buka = 0; 
+        var punyaAa = false;
+        try { punyaAa = !!(vrm.expressionManager && vrm.expressionManager.getExpression('aa')); } catch (e) {}
+        if (punyaAa && MOOD[moodSekarang].every(function (e) { return e.n !== 'aa'; })) setEkspresi('aa', 0);
+      }
+
+      /* titik pandang: sedikit di depan dagu, bergeser mengikuti tetikus
+         supaya mata & leher agen benar-benar mengikuti */
+      if (vrm) {
+        sasaran.position.x = tatap.x * lebarAyun;
+        sasaran.position.y = bidikY + ayunY * 0.45 - tatap.y * ayunY;
+        sasaran.position.z = 0.35;
+      }
+      try { vrm && vrm.update(1 / 60); } catch (e) {}
+      renderer.render(adegan, kamera);
+    }
+    langkah();
+  }
+
+  /* tetikus / sentuhan → agen menoleh */
+  function lihat(ev) {
+    var r = panggung.getBoundingClientRect();
+    var x = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width;
+    var y = ((ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top) / r.height;
+    tatap.x = Math.max(-1, Math.min(1, (x - 0.5) * 2));
+    tatap.y = Math.max(-1, Math.min(1, (y - 0.5) * 2));
+  }
+  panggung.addEventListener('mousemove', lihat);
+  panggung.addEventListener('touchmove', lihat, { passive: true });
+  panggung.addEventListener('mouseleave', function () { tatap.x = 0; tatap.y = 0; });
+  panggung.addEventListener('click', function () {
+    /* disentuh → senang sebentar, seperti vtuber betulan */
+    var asal = moodSekarang;
+    pasangMood('senang');
+    setTimeout(function () { if (moodSekarang === 'senang') pasangMood(asal); }, 1400);
+  });
+
+  /* ---- 6. tombol ---- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mood]'), function (b) {
+    b.addEventListener('click', function () { pasangMood(b.dataset.mood); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-palet]'), function (b) {
+    b.addEventListener('click', function () { pakaiPalet(b.dataset.palet); });
+  });
+  el('tombol-bicara').addEventListener('click', function () {
+    bicara = !bicara;
+    el('tombol-bicara').setAttribute('aria-pressed', String(bicara));
+  });
+
+  /* ---- 7. keadaaan agen (data nyata dari panel) ---- */
+  var statusEl = el('status');
+  function periksa() {
+    fetch('api/agent/status', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) { statusEl.textContent = 'Siaga'; return; }
+        var a = j.agent || {};
+        var model = (a.modelSiap != null && a.modelTotal != null) ? (a.modelSiap + '/' + a.modelTotal + ' model') : '';
+        var peny = Array.isArray(j.penyedia) ? j.penyedia.filter(function (p) { return p.siap; }).length : null;
+        if (peny !== null && !peny) statusEl.textContent = 'Belum ada model AI';
+        else statusEl.textContent = (bicara ? 'Bicara' : 'Siaga') + (model ? ' · ' + model : '');
+      })
+      .catch(function () { statusEl.textContent = bicara ? 'Bicara' : 'Siaga'; });
+  }
+  periksa();
+  setInterval(periksa, 2500);
+
+  /* dipakai halaman lain / bot untuk menyuruh agen bicara */
+  window.eyanAvatar = {
+    mood: pasangMood,
+    palet: pakaiPalet,
+    bicara: function (n) { bicara = n !== false; el('tombol-bicara').setAttribute('aria-pressed', String(bicara)); },
+    siap: function () { return !!vrm; },
+  };
+})();
+</script>
+</body>
+</html>

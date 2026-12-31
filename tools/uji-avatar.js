@@ -1,0 +1,217 @@
+'use strict';
+/* ============================================================================
+ * UJI AVATAR VTUBER — membuktikan wajah agen benar-benar digambar & hidup.
+ *
+ *   node tools/uji-avatar.js
+ *
+ * Yang diuji (semua lewat kode sungguhan):
+ *   1. SVG sah: diawali <svg>, tag seimbang, tanpa nilai "undefined"
+ *   2. bagian wajib ada (mata + kelopak, mulut, rambut, headset, papan nama)
+ *   3. enam ekspresi menghasilkan gambar berbeda
+ *   4. ekspresi tak dikenal jatuh ke "netral" (tidak rusak)
+ *   5. kedip 0 vs 1 mengubah kelopak; bicara > 0 membuka mulut
+ *   6. tiga palet berbeda warna; palet asing jatuh ke "malam"
+ *   7. papan nama bisa dimatikan (untuk stiker)
+ *   8. tanpa aset luar (tidak ada <script src>, <link href>, font/impor CDN)
+ *   9. PNG benar-benar PNG (magic bytes) dan ukurannya mengikuti parameter
+ *  10. halaman /avatar: satu berkas mandiri, poll status 2,5 dtk, ada tombol
+ *  11. alat agen `avatar_agen` terdaftar dan menghasilkan berkas nyata
+ *  12. server panel punya semua rute avatar (3D, mesin, model, 2D, svg, png)
+ *  13. halaman 3D: kanvas + mesin dari origin sendiri, tanpa teks kredit kecil
+ *  14. mesin 3D (web/vendor/vrm.min.js) ada dan benar-benar berisi three + three-vrm
+ *  15. modul model VRM jujur soal keberadaan berkas (unduh hanya bila perlu)
+ *  16. berkas .vrm yang tersimpan benar-benar berkas glTF
+ * ========================================================================== */
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const AKAR = path.resolve(__dirname, '..');
+let lulus = 0, gagal = 0, lewat = 0;
+const uji = async (nama, fn) => {
+  try { await fn(); lulus += 1; console.log(`✅ ${nama}`); }
+  catch (e) { gagal += 1; console.log(`❌ ${nama}\n   ${e.message}`); }
+};
+/* uji yang butuh internet / berkas model tidak dihitung lulus */
+const ujiOpsional = async (nama, fn) => {
+  try { await fn(); lulus += 1; console.log(`✅ ${nama}`); }
+  catch (e) {
+    if (e && e.lewat) { lewat += 1; console.log(`⏭️  ${nama} — DILEWATI (${e.message})`); return; }
+    gagal += 1; console.log(`❌ ${nama}\n   ${e.message}`);
+  }
+};
+
+const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
+
+(async () => {
+  console.log('='.repeat(70));
+  console.log(' UJI AVATAR VTUBER — wajah agen digambar & hidup');
+  console.log('='.repeat(70));
+
+  const dasar = avatar.svg({ mood: 'netral', palet: 'malam', nama: 'Eyan' });
+
+  await uji('1. SVG sah & tidak ada nilai undefined', () => {
+    assert.ok(dasar.startsWith('<svg '), 'harus diawali <svg');
+    assert.ok(dasar.trim().endsWith('</svg>'), 'harus diakhiri </svg>');
+    assert.ok(!/undefined/.test(dasar), 'ada nilai undefined di SVG');
+    const buka = (dasar.match(/<(?!\/)[a-zA-Z]/g) || []).length;
+    const tutup = (dasar.match(/<\/[a-zA-Z]/g) || []).length + (dasar.match(/\/>/g) || []).length;
+    assert.ok(Math.abs(buka - tutup) <= 2, `tag tidak seimbang: ${buka} vs ${tutup}`);
+  });
+
+  await uji('2. bagian wajib ada (mata, kelopak, mulut, rambut, headset, papan)', () => {
+    for (const bagian of ['kelopakKiri', 'kelopakKanan', 'id="mulut"', 'url(#rambut)', 'ellipse cx="186"', 'Eyan']) {
+      assert.ok(dasar.includes(bagian), `bagian "${bagian}" tidak ada`);
+    }
+    assert.ok(/clipPath id="kelopakKiriClip"/.test(dasar), 'clip mata kiri tidak ada');
+    assert.ok(/aria-label="Avatar agen/.test(dasar), 'label aksesibilitas tidak ada');
+  });
+
+  await uji('3. enam ekspresi menghasilkan gambar berbeda', () => {
+    const hasil = new Set(avatar.MOOD.map((m) => avatar.svg({ mood: m })));
+    assert.strictEqual(hasil.size, avatar.MOOD.length, `hanya ${hasil.size} variasi dari ${avatar.MOOD.length}`);
+  });
+
+  await uji('4. ekspresi tak dikenal jatuh ke netral', () => {
+    assert.strictEqual(avatar.svg({ mood: 'ngawur' }), avatar.svg({ mood: 'netral' }));
+  });
+
+  await uji('5. kedip menutup kelopak & bicara membuka mulut', () => {
+    const tutup = avatar.svg({ mood: 'netral', blink: 1 });
+    const buka = avatar.svg({ mood: 'netral', blink: 0 });
+    assert.notStrictEqual(tutup, buka, 'kedip tidak berpengaruh');
+    const tinggi = (s) => Number((s.match(/class="kelopak"[^>]*height="([\d.]+)"/) || [])[1]);
+    assert.strictEqual(tinggi(buka), 0, 'blink 0 harus menutup 0 px');
+    assert.ok(tinggi(tutup) > 80, 'blink 1 harus menutup penuh: ' + tinggi(tutup));
+    const bicara = avatar.svg({ mood: 'netral', bicara: 0.9 });
+    assert.ok(/<ellipse[^>]*fill="#732741"/.test(bicara), 'mulut tidak terbuka saat bicara');
+    assert.ok(!/<ellipse[^>]*fill="#732741"/.test(buka), 'mulut terbuka padahal diam');
+  });
+
+  await uji('6. tiga palet berbeda; palet asing jatuh ke malam', () => {
+    const warna = new Set(['malam', 'sakura', 'siang'].map((p) => avatar.svg({ palet: p })));
+    assert.strictEqual(warna.size, 3, 'palet tidak berbeda');
+    assert.strictEqual(avatar.svg({ palet: 'ungu' }), avatar.svg({ palet: 'malam' }));
+    assert.strictEqual(Object.keys(avatar.PALET).length, 3);
+  });
+
+  await uji('7. papan nama bisa dimatikan (stiker) & teks tetap terbaca di palet terang', () => {
+    assert.ok(!/<text/.test(avatar.svg({ papan: false })), 'papan nama masih muncul');
+    const sakura = avatar.svg({ palet: 'sakura', nama: 'Eyan' });
+    assert.ok(/#101736/.test(sakura), 'teks papan di palet terang harus gelap');
+  });
+
+  await uji('8. tanpa aset luar sama sekali', () => {
+    const h = avatar.html({ nama: 'Eyan' });
+    for (const [nama, pola] of [
+      ['script src', /<script[^>]+src=/i],
+      ['link href', /<link[^>]+href=/i],
+      ['font eksternal', /@import|fonts\.googleapis|@font-face/i],
+      ['gambar eksternal', /<img[^>]+src=["']https?:/i],
+      ['fetch ke host lain', /fetch\(["']https?:\/\//i],
+    ]) {
+      assert.ok(!pola.test(h), `${nama} tidak boleh ada di halaman avatar`);
+    }
+    assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(dasar), 'SVG memuat URL luar');
+  });
+
+  await uji('9. PNG benar-benar PNG dan ukurannya mengikuti parameter', async () => {
+    const buf = await avatar.png({ mood: 'senang', lebar: 480 });
+    assert.ok(buf.length > 20000, 'PNG terlalu kecil: ' + buf.length);
+    assert.deepStrictEqual([...buf.slice(0, 4)], [0x89, 0x50, 0x4e, 0x47], 'bukan magic PNG');
+    const meta = await require('sharp')(buf).metadata();
+    assert.strictEqual(meta.width, 480, `lebar ${meta.width} bukan 480`);
+    assert.ok(meta.height > 500, 'tinggi tidak wajar');
+  });
+
+  await uji('10. halaman /avatar mandiri, ada poll & kendali', () => {
+    const h = avatar.html({ nama: 'Eyan' });
+    assert.ok(/api\/agent\/status/.test(h), 'tidak mengikuti status agen');
+    assert.ok(/2500/.test(h), 'poll bukan 2,5 dtk');
+    assert.ok(/data-mood="senang"/.test(h) && /data-palet="sakura"/.test(h), 'tombol kendali tidak ada');
+    assert.ok(/avatar\.svg\?/.test(h), 'tidak meminta SVG baru saat ekspresi diganti');
+    assert.ok(/\.kelopak/.test(h), 'animasi kedip tidak terpasang');
+  });
+
+  await uji('11. alat agen avatar_agen terdaftar & menghasilkan berkas', async () => {
+    const alat = require(path.join(AKAR, 'lib', 'agen', 'alat'));
+    assert.ok(alat.ALAT && alat.ALAT.avatar_agen, 'avatar_agen tidak terdaftar di ALAT');
+    const r = await alat.pakai('avatar_agen', { ekspresi: 'fokus', warna: 'siang', papan: 0 }, { chat: 'uji-avatar' });
+    const teks = String(r && r.hasil);
+    assert.ok(/Avatar dibuat/.test(teks), 'balasan tidak menyebut avatar dibuat: ' + teks);
+    const namaBerkas = (teks.match(/avatar-[a-z-]+\.png/) || [])[0];
+    assert.ok(namaBerkas, 'nama berkas tidak ada di balasan');
+    const jalur = path.join(process.env.AGEN_KERJA || path.join(AKAR, 'tmp', 'agen-kerja'), namaBerkas);
+    assert.ok(fs.existsSync(jalur), 'berkas avatar tidak ditemukan: ' + jalur);
+    const meta = await require('sharp')(jalur).metadata();
+    assert.ok(meta.width >= 800, 'lebar berkas terlalu kecil: ' + meta.width);
+    fs.unlinkSync(jalur);
+  });
+
+  await uji('12. server panel punya semua rute avatar', () => {
+    const src = fs.readFileSync(path.join(AKAR, 'web', 'server.js'), 'utf8');
+    for (const rute of ['/avatar', '/avatar-2d', '/avatar.svg', '/avatar.png', '/avatar/mesin.js', '/avatar/model.vrm', '/avatar/info']) {
+      assert.ok(src.includes(`u.pathname === '${rute}'`), `rute ${rute} tidak ada`);
+    }
+    assert.ok(/AVATAR_PUBLIK/.test(src), 'tidak ada cara membuka PNG untuk foto profil');
+    assert.ok(/avatar-vrm/.test(src), 'server tidak memakai modul model VRM');
+  });
+
+  await uji('13. halaman 3D: kanvas, mesin dari origin sendiri, tanpa teks kredit kecil', () => {
+    const h = fs.readFileSync(path.join(AKAR, 'web', 'avatar-3d.html'), 'utf8');
+    assert.ok(/<canvas/.test(h), 'tidak ada <canvas>');
+    assert.ok(/src="\/avatar\/mesin.js"/.test(h), 'mesin 3D tidak dimuat dari server sendiri');
+    assert.ok(/\/avatar\/model\.vrm/.test(h), 'halaman tidak memuat model .vrm dari server');
+    assert.ok(!/https?:\/\//.test(h), 'halaman memanggil alamat luar (tidak akan jalan tanpa internet)');
+    assert.ok(!/three\.js|@pixiv\/three-vrm|MIT/i.test(h), 'masih ada teks kredit teknis di layar');
+    assert.ok(!/class="catatan"/.test(h), 'catatan kecil masih ada');
+    for (const tombol of ['Netral', 'Senang', 'Fokus', 'Kaget', 'Sedih', 'Error']) {
+      assert.ok(h.includes(`>${tombol}<`), `tombol ${tombol} tidak ada`);
+    }
+    assert.ok(/window\.eyanAvatar/.test(h), 'tidak ada API untuk menyuruh agen bicara');
+  });
+
+  await uji('14. mesin 3D ada dan benar-benar three + three-vrm', () => {
+    const jalur = path.join(AKAR, 'web', 'vendor', 'vrm.min.js');
+    assert.ok(fs.existsSync(jalur), 'web/vendor/vrm.min.js tidak ada (jalankan npm run avatar:bangun)');
+    const isi = fs.readFileSync(jalur, 'utf8');
+    assert.ok(isi.length > 200000, 'mesin terlalu kecil: ' + isi.length);
+    assert.ok(/EYANVRM/.test(isi), 'mesin tidak mengekspor EYANVRM');
+    assert.ok(/three-vrm|VRMLoaderPlugin|MToonMaterial/.test(isi), 'isi bukan three-vrm');
+  });
+
+  await ujiOpsional('15. modul model VRM jujur & tidak mengunduh ulang', async () => {
+    delete require.cache[require.resolve(path.join(AKAR, 'lib', 'avatar-vrm'))];
+    const vrm = require(path.join(AKAR, 'lib', 'avatar-vrm'));
+    const k = vrm.keadaan();
+    assert.strictEqual(typeof k.ada, 'boolean', 'keadaan() tidak melaporkan ada/tidak');
+    assert.ok(Array.isArray(k.sumberTersedia) && k.sumberTersedia.length >= 1, 'tidak ada sumber model');
+    if (!k.ada) {
+      const e = new Error('belum ada avatar-model/karakter.vrm (butuh internet untuk mengunduh)');
+      e.lewat = true;
+      throw e;
+    }
+    const k2 = await vrm.pastikan();
+    assert.ok(k2.ada && k2.ukuran === k.ukuran, 'pastikan() mengubah berkas yang sudah ada');
+  });
+
+  await ujiOpsional('16. berkas .vrm yang tersimpan benar-benar glTF', async () => {
+    const vrm = require(path.join(AKAR, 'lib', 'avatar-vrm'));
+    const k = vrm.keadaan();
+    if (!k.ada) {
+      const e = new Error('tidak ada berkas model untuk diperiksa');
+      e.lewat = true;
+      throw e;
+    }
+    const fd = fs.openSync(k.jalur, 'r');
+    const kepala = Buffer.alloc(4);
+    fs.readSync(fd, kepala, 0, 4, 0);
+    fs.closeSync(fd);
+    assert.strictEqual(kepala.toString('utf8'), 'glTF', 'bukan berkas glTF/VRM: ' + kepala.toString('utf8'));
+  });
+
+  console.log('\n' + '='.repeat(70));
+  console.log(' LULUS ' + lulus + ' · GAGAL ' + gagal + (lewat ? ' · DILEWATI ' + lewat : ''));
+  console.log('='.repeat(70));
+  process.exit(gagal ? 1 : 0);
+})();
