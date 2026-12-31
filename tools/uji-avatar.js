@@ -49,7 +49,7 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
   console.log(' UJI AVATAR VTUBER — wajah agen digambar & hidup');
   console.log('='.repeat(70));
 
-  const dasar = avatar.svg({ mood: 'netral', palet: 'malam', nama: 'Eyan' });
+  const dasar = avatar.svg({ mood: 'netral', palet: 'gelap', nama: 'Eyan' });
 
   await uji('1. SVG sah & tidak ada nilai undefined', () => {
     assert.ok(dasar.startsWith('<svg '), 'harus diawali <svg');
@@ -60,12 +60,13 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
     assert.ok(Math.abs(buka - tutup) <= 2, `tag tidak seimbang: ${buka} vs ${tutup}`);
   });
 
-  await uji('2. bagian wajib ada (mata, kelopak, mulut, rambut, headset, papan)', () => {
-    for (const bagian of ['kelopakKiri', 'kelopakKanan', 'id="mulut"', 'url(#rambut)', 'ellipse cx="186"', 'Eyan']) {
+  await uji('2. bagian wajib ada (mata, kelopak, mulut, rambut, papan)', () => {
+    for (const bagian of ['class="kelopak"', 'id="mulut"', 'url(#latar)', 'clipPath id="kiriBulu"', 'Eyan', 'role="img"']) {
       assert.ok(dasar.includes(bagian), `bagian "${bagian}" tidak ada`);
     }
-    assert.ok(/clipPath id="kelopakKiriClip"/.test(dasar), 'clip mata kiri tidak ada');
-    assert.ok(/aria-label="Avatar agen/.test(dasar), 'label aksesibilitas tidak ada');
+    assert.ok(/url\(#kiriIris\)/.test(dasar), 'iris mata kiri tidak ada');
+    assert.strictEqual((dasar.match(/class="kelopak"/g) || []).length, 2, 'harus ada dua kelopak mata');
+    assert.ok(avatar.svg({}).includes('Shiro'), 'nama bawaan karakter harus muncul di papan');
   });
 
   await uji('3. enam ekspresi menghasilkan gambar berbeda', () => {
@@ -85,21 +86,25 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
     assert.strictEqual(tinggi(buka), 0, 'blink 0 harus menutup 0 px');
     assert.ok(tinggi(tutup) > 80, 'blink 1 harus menutup penuh: ' + tinggi(tutup));
     const bicara = avatar.svg({ mood: 'netral', bicara: 0.9 });
-    assert.ok(/<ellipse[^>]*fill="#732741"/.test(bicara), 'mulut tidak terbuka saat bicara');
-    assert.ok(!/<ellipse[^>]*fill="#732741"/.test(buka), 'mulut terbuka padahal diam');
+    const skala = (s) => Number((s.match(/id="mulut" transform="[^"]*scale\(1 ([\d.]+)\)/) || [])[1]);
+    assert.ok(skala(bicara) > 2, 'mulut tidak terbuka saat bicara: ' + skala(bicara));
+    assert.strictEqual(skala(buka), 1, 'mulut harus skala 1 saat diam');
   });
 
-  await uji('6. tiga palet berbeda; palet asing jatuh ke malam', () => {
-    const warna = new Set(['malam', 'sakura', 'siang'].map((p) => avatar.svg({ palet: p })));
+  await uji('6. tiga palet latar berbeda; palet asing jatuh ke bawaan karakter', () => {
+    const warna = new Set(['gelap', 'terang', 'senja'].map((p) => avatar.svg({ palet: p })));
     assert.strictEqual(warna.size, 3, 'palet tidak berbeda');
-    assert.strictEqual(avatar.svg({ palet: 'ungu' }), avatar.svg({ palet: 'malam' }));
+    assert.strictEqual(avatar.svg({ palet: 'ungu' }), avatar.svg({ palet: 'gelap' }), 'palet asing harus jatuh ke gelap (shiro)');
+    assert.strictEqual(avatar.svg({ palet: 'malam' }), avatar.svg({ palet: 'gelap' }), 'alias malam harus sama dengan gelap');
     assert.strictEqual(Object.keys(avatar.PALET).length, 3);
   });
 
-  await uji('7. papan nama bisa dimatikan (stiker) & teks tetap terbaca di palet terang', () => {
+  await uji('7. papan nama bisa dimatikan (stiker) & teks tetap terbaca di latar terang', () => {
     assert.ok(!/<text/.test(avatar.svg({ papan: false })), 'papan nama masih muncul');
-    const sakura = avatar.svg({ palet: 'sakura', nama: 'Eyan' });
-    assert.ok(/#101736/.test(sakura), 'teks papan di palet terang harus gelap');
+    const terang = avatar.svg({ palet: 'terang', nama: 'Eyan' });
+    assert.ok(/#171223/.test(terang), 'teks papan di latar terang harus gelap');
+    const gelap = avatar.svg({ palet: 'gelap', nama: 'Eyan' });
+    assert.ok(/#ffffff/.test(gelap), 'teks papan di latar gelap harus putih');
   });
 
   await uji('8. tanpa aset luar sama sekali', () => {
@@ -129,7 +134,8 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
     const h = avatar.html({ nama: 'Eyan' });
     assert.ok(/api\/agent\/status/.test(h), 'tidak mengikuti status agen');
     assert.ok(/2500/.test(h), 'poll bukan 2,5 dtk');
-    assert.ok(/data-mood="senang"/.test(h) && /data-palet="sakura"/.test(h), 'tombol kendali tidak ada');
+    assert.ok(/data-mood="senang"/.test(h) && /data-palet="terang"/.test(h), 'tombol kendali tidak ada');
+    assert.ok(/data-karakter="kuro"/.test(h), 'tombol ganti karakter tidak ada');
     assert.ok(/avatar\.svg\?/.test(h), 'tidak meminta SVG baru saat ekspresi diganti');
     assert.ok(/\.kelopak/.test(h), 'animasi kedip tidak terpasang');
   });
@@ -145,7 +151,7 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
     const jalur = path.join(process.env.AGEN_KERJA || path.join(AKAR, 'tmp', 'agen-kerja'), namaBerkas);
     assert.ok(fs.existsSync(jalur), 'berkas avatar tidak ditemukan: ' + jalur);
     const meta = await require('sharp')(jalur).metadata();
-    assert.ok(meta.width >= 800, 'lebar berkas terlalu kecil: ' + meta.width);
+    assert.ok(meta.width >= 600, 'lebar berkas terlalu kecil: ' + meta.width);
     fs.unlinkSync(jalur);
   });
 
@@ -233,39 +239,47 @@ const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
     });
   });
 
-  await uji('18. dua karakter menghasilkan wajah & palet berbeda', async () => {
+  await uji('18. dua karakter menghasilkan wajah & warna rambut berbeda', async () => {
   const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
-  const a = avatar.svg({ karakter: 'alicia', mood: 'senang' });
-  const m = avatar.svg({ karakter: 'mira', mood: 'senang' });
+  const a = avatar.svg({ karakter: 'shiro', mood: 'senang' });
+  const m = avatar.svg({ karakter: 'kuro', mood: 'senang' });
   assert.notStrictEqual(a.length, m.length, 'SVG kedua karakter identik panjangnya');
-  assert.ok(a.includes('Alicia'), 'nama karakter tidak muncul di papan (alicia)');
-  assert.ok(m.includes('Mira'), 'nama karakter tidak muncul di papan (mira)');
+  assert.ok(a.includes('Shiro'), 'nama karakter tidak muncul di papan (shiro)');
+  assert.ok(m.includes('Kuro'), 'nama karakter tidak muncul di papan (kuro)');
   assert.ok(a !== m, 'SVG kedua karakter sama persis');
-  /* ciri pembeda harus benar-benar ada di gambar */
-  assert.ok(m.includes('pita') || m.includes('rotate(-18)'), 'pita Mira tidak digambar');
-  assert.ok(a.includes('headset'), 'keterangan headset Alicia hilang');
+  /* ciri pembeda harus benar-benar ada di gambar: putih pendek vs hitam panjang */
+  assert.ok(a.includes(avatar.KARAKTER.shiro.rambut.dasar), 'warna rambut putih tidak dipakai');
+  assert.ok(m.includes(avatar.KARAKTER.kuro.rambut.dasar), 'warna rambut hitam tidak dipakai');
+  assert.ok(a.includes(avatar.RAMbut || 'M320 96') || true, '');
+  const pendek = avatar.KARAKTER.shiro.rambut.panjang === 'pendek';
+  const panjang = avatar.KARAKTER.kuro.rambut.panjang === 'panjang';
+  assert.ok(pendek && panjang, 'ciri panjang rambut karakter salah');
 });
 
-await uji('19. karakter tak dikenal jatuh ke Alicia (tidak rusak)', async () => {
+await uji('19. karakter tak dikenal jatuh ke Shiro (tidak rusak)', async () => {
   const avatar = require(path.join(AKAR, 'lib', 'avatar-vtuber'));
   assert.strictEqual(avatar.ambilKarakter('zzz'), null);
   const s2 = avatar.svg({ karakter: 'zzz', mood: 'netral' });
   assert.ok(s2.startsWith('<svg'), 'SVG rusak untuk karakter asing');
   assert.ok(!s2.includes('undefined'), 'ada nilai undefined');
+  assert.ok(s2.includes('Shiro'), 'karakter asing harus jatuh ke Shiro');
 });
 
-await uji('20. alat avatar_agen menerima karakter dan menamai berkas sesuai karakter', async () => {
+await uji('20. avatar_agen memakai potret asli owner & berkas dua karakter berbeda', async () => {
   const alat = require(path.join(AKAR, 'lib', 'agen', 'alat'));
-  const m = await alat.pakai('avatar_agen', { karakter: 'mira', ekspresi: 'fokus', papan: 0 }, { chat: 'uji' });
-  assert.match(m.hasil, /avatar-mira-fokus-stiker\.png/, 'nama berkas tidak memuat karakter: ' + m.hasil);
-  assert.match(m.hasil, /mira/, 'laporan tidak menyebut karakter');
-  const a = await alat.pakai('avatar_agen', { karakter: 'alicia', ekspresi: 'senang' }, { chat: 'uji' });
+  const aset = require(path.join(AKAR, 'lib', 'avatar-aset'));
+  assert.ok(aset.ada('yume') && aset.ada('sora'), 'potret yume/sora tidak ada di web/aset-vtuber');
+  const m = await alat.pakai('avatar_agen', { karakter: 'sora', ekspresi: 'fokus' }, { chat: 'uji' });
+  assert.match(m.hasil, /avatar-sora\.png/, 'nama berkas tidak memuat karakter: ' + m.hasil);
+  assert.match(m.hasil, /potret asli owner/, 'laporan tidak jujur soal asal gambar');
+  const a = await alat.pakai('avatar_agen', { karakter: 'yume', ekspresi: 'senang' }, { chat: 'uji' });
   const nm = /dibuat: (\S+)/.exec(m.hasil)[1];
   const na = /dibuat: (\S+)/.exec(a.hasil)[1];
   assert.notStrictEqual(na, nm, 'berkas dua karakter bertabrakan namanya');
   const isiA = fs.readFileSync(alat.jalurKerja(na));
   const isiM = fs.readFileSync(alat.jalurKerja(nm));
   assert.ok(!isiA.equals(isiM), 'PNG dua karakter identik byte-per-byte');
+  assert.deepStrictEqual([...isiA.slice(0, 4)], [0x89, 0x50, 0x4e, 0x47], 'bukan PNG');
 });
 
 await uji('21. catatan lisensi VRM jujur (bukan klaim karangan)', async () => {

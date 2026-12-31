@@ -256,6 +256,13 @@ function html(cfg, st) {
     </div>
 
     <div class="card">
+      <h2>🎭 Wajah Agen</h2>
+      <a href="/vtuber" target="_blank" style="display:inline-block;margin-right:10px;font-size:13px;color:#0369a1;font-weight:600;text-decoration:none">🎬 VTuber interaktif (Yume &amp; Sora) →</a>
+      <a href="/avatar" target="_blank" style="display:inline-block;font-size:13px;color:#0369a1;font-weight:600;text-decoration:none">🧊 Avatar 3D →</a>
+      <div class="note">VTuber: obrolan langsung ke agen yang sama dengan WhatsApp, boleh memakai alat plugin. Suara memakai suara bawaan peramban.</div>
+    </div>
+
+    <div class="card">
       <h2>🔗 Pairing WhatsApp</h2>
       <label>Nomor WhatsApp yang akan jadi bot</label>
       <input id="pairNum" placeholder="628xxxxxxxxxx" value="${val('PAIRING_NUMBER')}">
@@ -388,6 +395,20 @@ try {
   });
 } catch (e) {
   console.error('[PANEL-AGENT] tidak aktif:', String((e && e.message) || e).slice(0, 120));
+}
+
+/* VTuber interaktif (/vtuber) — memakai inti agen yang sama dengan WhatsApp. */
+let vtuber = null;
+try {
+  const { buatVtuber } = require('../lib/vtuber');
+  const { buatIngatan, letakBerkas } = require('../lib/ingatan');
+  vtuber = buatVtuber({
+    aiLib: require('../lib/ai'),
+    kolektif: require('../lib/kolektif'),
+    ingatan: buatIngatan({ berkas: letakBerkas(require('../config').paths.db) }),
+  });
+} catch (e) {
+  console.error('[VTUBER] tidak aktif:', String((e && e.message) || e).slice(0, 120));
 }
 
 /* Panel pairing publik (/pair) — sengaja TIDAK di belakang Basic Auth supaya
@@ -598,6 +619,14 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,HEAD,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  /* /vtuber + /api/vtuber/chat — halaman VTuber interaktif (di balik Basic Auth) */
+  if (vtuber) {
+    try { if (await vtuber(req, res, u)) return; } catch (e) {
+      try { res.writeHead(500); res.end('error vtuber'); } catch (_) {}
+      return;
+    }
+  }
 
   /* /agent + /api/agent/* — panel kerja sama antar-AI (sudah di balik Basic Auth) */
   if (panelAgent) {

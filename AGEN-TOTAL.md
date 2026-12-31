@@ -760,3 +760,30 @@ karakter**, jadi permintaan "gambar Mira" tetap menghasilkan wajah Alicia —
 "dua karakter" hanya benar di halaman 3D. Sekarang `karakter` ada di parameter
 alat, nama berkas memuat karakternya, dan uji membandingkan byte PNG kedua
 karakter supaya tidak bisa lagi diam-diam identik.
+
+## VTuber interaktif — /vtuber
+
+Dua tokoh dari lembar karakter milik owner sendiri: **Yume** (rambut hitam
+panjang, telinga kucing, tema ungu-siber) dan **Sora** (rambut putih panjang,
+halo, tema biru-perak). Potret dipotong dari lembar itu, diperbesar 2×, disimpan
+di `web/aset-vtuber/` — **bukan** gambar hasil generator (hasil generator ditolak
+owner).
+
+| Bagian | Nyata? | Bukti |
+|---|---|---|
+| Obrolan ke agen | ya | `POST /api/vtuber/chat` memanggil `lib/agen/inti.js` yang sama dengan WhatsApp, `kirim: {}` jadi mustahil mengirim WhatsApp dari halaman |
+| Alat plugin | ya | jawaban membawa `alat` + `jejak` dari `lib/agen/alat.js` (41 alat) |
+| Suara | ya | Web Speech API (`speechSynthesis`, id-ID bila tersedia); aura & gelombang bergerak selama suara berbunyi |
+| Masukan suara | ya, bila peramban mendukung | `webkitSpeechRecognition` (Chrome/Edge) |
+| Ganti tokoh | ya | tombol Yume/Sora mengganti potret + warna tema |
+| Ekspresi per emosi | **tidak** | hanya satu potret per tokoh. Sel ekspresi di lembar aslinya cuma ±65 px; dibesarkan jadi pecah. Label suasana di layar ikut isi jawaban, gambarnya tetap |
+
+Rute: `GET /vtuber`, `GET /vtuber/aset/<yume|sora>.png`,
+`POST /api/vtuber/chat` (`{pesan, karakter}`). Semuanya di balik Basic Auth
+panel. Untuk mencoba tanpa login: `node tools/pratinjau-vtuber.js` (port 8099,
+khusus lokal).
+
+Alat WhatsApp `avatar_agen` kini mengirim **potret asli** tokoh
+(`avatar-yume.png` / `avatar-sora.png`); gambar SVG hanya dipakai sebagai
+cadangan kalau berkas potret hilang. Nama lama (`shiro`, `kuro`, `alicia`,
+`mira`) tetap diterima dan dipetakan ke Yume/Sora.

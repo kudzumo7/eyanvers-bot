@@ -36,6 +36,7 @@ const GATE = [
   ['katalog plugin bot', 'cek-plugin.js', 60],
   ['dokumen',            'uji-dokumen.js', 60],
   ['avatar vtuber',      'uji-avatar.js', 120],
+  ['vtuber interaktif',  'uji-vtuber.js', 150],
   ['mode agent',         'uji-agent.js', 120],
   ['panel agent',        'uji-panel-agent.js', 120],
   ['cari alternatif',    'uji-cari-alternatif.js', 90],
