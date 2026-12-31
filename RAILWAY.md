@@ -45,6 +45,16 @@ Service → **Settings → Volumes → Add Volume** → mount path `/data`.
 Tanpa ini, setiap redeploy meminta pairing ulang. `config.js` otomatis memakai
 `/data/sessions` bila folder `/data` ada.
 
+**Langkah 2b — periksa dulu dari laptop**
+
+```bash
+npm run siap:hosting -- --url https://nama-service.up.railway.app
+```
+
+Skrip ini memeriksa `PAIR_TOKEN`, `DASHBOARD_PASS`, `SESSION_DIR`, `PORT` yang
+salah isi, dan kunci AI — lalu mencetak daftar variabel + perintah
+`railway variables --set` siap salin. Rahasia ditampilkan tersamar.
+
 **Langkah 3 — isi variabel**
 Service → **Variables** → **Raw Editor** → tempel:
 

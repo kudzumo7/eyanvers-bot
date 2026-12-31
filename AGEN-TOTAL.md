@@ -88,6 +88,28 @@ Sisa `commands/index.js` hanyalah registry kosong, supaya kode lama yang masih
 `uji-arena`, `uji-multiplayer-baru`, `uji-hermes`) ikut dihapus karena fiturnya
 sudah tidak ada — bukan disembunyikan.
 
+## 4c. Ingat otomatis
+
+Agen menyimpan fakta penting **tanpa disuruh**: "namaku Budi", "aku tinggal di
+Pekanbaru", "jangan lupa saya kerja shift malam" → masuk memori jangka panjang
+dan ikut di setiap percakapan berikutnya.
+
+- Lapis **pola** (default, gratis, tanpa panggilan AI): 10 pola bahasa Indonesia.
+- Lapis **model** (`AGEN_INGAT_MODEL=1`): satu panggilan AI memilih fakta; dipakai
+  hanya bila lapis pola tidak menemukan apa pun.
+- Yang **tidak** disimpan: sapaan, pertanyaan, perintah, dan hitungan.
+- Maksimal `AGEN_INGAT_MAKS` fakta per pesan (default 3), kembar otomatis dibuang.
+- Setiap simpanan tercatat di audit sebagai `ingat-otomatis`.
+- Matikan: `AGEN_INGAT_OTOMATIS=0`.
+
+## 4d. Grafik pemakaian kuota
+
+`lib/agen/pemakaian.js` mencatat **setiap** panggilan penyedia: berapa kali,
+berhasil/gagal, rata-rata ms, galat terakhir. Angkanya tersimpan di
+`database/agen-pakai.json`, reset otomatis saat hari berganti dan rekor lama masuk
+`riwayat` (7 hari terakhir). Panel `/agent` menampilkannya sebagai bar, plus tombol
+**Nolkan hitungan**.
+
 ## 5. Pengaturan (`.env`)
 
 ```env
@@ -98,6 +120,10 @@ AGEN_BATAS_KODE_MS=20000 # batas waktu satu eksekusi kode
 AGEN_KERJA=              # folder kerja (default tmp/agen-kerja)
 AGEN_LOG=                # berkas audit
 AGEN_FAKTA_MAKS=200      # jumlah fakta yang disimpan
+AGEN_INGAT_OTOMATIS=1    # ingat otomatis dari percakapan
+AGEN_INGAT_MODEL=0       # 1 = pakai AI tambahan untuk memilih fakta
+AGEN_INGAT_MAKS=3        # maks fakta per pesan
+AGEN_PAKAI_PATH=         # berkas hitungan pemakaian
 ```
 
 ## 6. Keamanan — baca ini
@@ -117,7 +143,11 @@ cabut alat `jalankan_kode` dari `ALAT` — sisanya tetap jalan.
 
 ## 7. Hasil uji
 
-`npm run uji:agen` → **23 lulus · 0 gagal**, termasuk:
+`npm run uji:agen` → **31 lulus · 0 gagal**, termasuk ingat otomatis (sapaan &
+pertanyaan tidak disimpan, fakta kembar tidak digandakan, lapis model hanya saat
+diminta, model rusak tidak menyimpan sampah), pencatat pemakaian (hitungan,
+persen berhasil, persist ke berkas, reset harian + riwayat), dan `siap-hosting`
+(rahasia tidak dicetak utuh, bloker tanpa `PAIR_TOKEN` → kode keluar 1).
 routing semua pesan ke agen (+ `AGEN_SAJA=0`), agen memanggil alat dan memakai hasilnya,
 dua alat berurutan, batas langkah dipatuhi, JSON kotor tetap terurai, alat tak dikenal &
 path traversal ditolak, `node`/`sh` benar-benar dieksekusi, proses menggantung dibunuh,

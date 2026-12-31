@@ -363,6 +363,159 @@ console.log('='.repeat(74));
     assert.match(terkirim[0], /ringkas\.pdf$/);
   });
 
+  /* --------------------- ingat otomatis (lapis pola) ------------------- */
+  await cek('16a. fakta penting tersimpan otomatis, sapaan & pertanyaan tidak', async () => {
+    process.env.AGEN_INGAT_OTOMATIS = '1';
+    process.env.AGEN_INGAT_MODEL = '0';
+    const { periksaGiliran, dariPola } = require(path.join(AKAR, 'lib', 'agen', 'ingat-otomatis.js'));
+    const memori = buatMemoriPanjang({ berkas: path.join(SEMENTARA, 'fakta-16a.json') });
+
+    let r = await periksaGiliran({ pesan: 'Namaku Budi, aku tinggal di Pekanbaru', pengirim: 'budi', memori });
+    assert.ok(r.disimpan.length >= 2, 'fakta tidak tersimpan: ' + JSON.stringify(r.disimpan));
+    assert.ok(memori.untukPrompt('budi').includes('Budi'));
+
+    r = await periksaGiliran({ pesan: 'halo selamat pagi', pengirim: 'budi', memori });
+    assert.deepEqual(r.disimpan, [], 'sapaan ikut disimpan');
+
+    r = await periksaGiliran({ pesan: 'berapa 12 + 5?', pengirim: 'budi', memori });
+    assert.deepEqual(r.disimpan, [], 'pertanyaan ikut disimpan');
+
+    const sebelum = memori.jumlah();
+    r = await periksaGiliran({ pesan: 'Namaku Budi juga', pengirim: 'budi', memori });
+    assert.equal(memori.jumlah(), sebelum, 'fakta kembar disimpan dua kali');
+
+    assert.ok(dariPola('aku suka kopi tanpa gula').some((f) => /kopi/i.test(f)));
+    assert.ok(dariPola('jangan lupa saya kerja shift malam').length >= 1);
+    assert.deepEqual(dariPola('tolong buatkan pdf laporan'), []);
+  });
+
+  await cek('16b. AGEN_INGAT_OTOMATIS=0 mematikan ingat otomatis', async () => {
+    const { periksaGiliran } = require(path.join(AKAR, 'lib', 'agen', 'ingat-otomatis.js'));
+    const memori = buatMemoriPanjang({ berkas: path.join(SEMENTARA, 'fakta-16b.json') });
+    const r = await periksaGiliran({ pesan: 'namaku Siti', pengirim: 'x', memori, env: { AGEN_INGAT_OTOMATIS: '0' } });
+    assert.deepEqual(r.disimpan, []);
+    assert.equal(memori.jumlah(), 0);
+  });
+
+  await cek('16c. lapis model dipakai hanya bila diminta, dan gagal model tidak menyimpan sampah', async () => {
+    const { periksaGiliran } = require(path.join(AKAR, 'lib', 'agen', 'ingat-otomatis.js'));
+    const memori = buatMemoriPanjang({ berkas: path.join(SEMENTARA, 'fakta-16c.json') });
+    let dipanggil = 0;
+    const tanya = async () => { dipanggil += 1; return '{"fakta":["Pengguna bekerja sebagai guru SD"]}'; };
+    const r1 = await periksaGiliran({ pesan: 'aku ngajar tiap pagi', pengirim: 'g', memori, tanya, env: { AGEN_INGAT_MODEL: '0' } });
+    assert.equal(dipanggil, 0, 'model dipanggil padahal AGEN_INGAT_MODEL=0');
+    const r2 = await periksaGiliran({ pesan: 'aku ngajar tiap pagi', pengirim: 'g', memori, tanya, env: { AGEN_INGAT_MODEL: '1' } });
+    assert.equal(dipanggil, 1);
+    assert.ok(r2.disimpan.some((f) => /guru SD/i.test(f)), 'fakta dari model tidak disimpan: ' + JSON.stringify(r2.disimpan));
+
+    const tanyaRusak = async () => 'maaf saya tidak bisa';
+    const memori2 = buatMemoriPanjang({ berkas: path.join(SEMENTARA, 'fakta-16c2.json') });
+    const r3 = await periksaGiliran({ pesan: 'aku ngajar tiap pagi', pengirim: 'g', memori: memori2, tanya: tanyaRusak, env: { AGEN_INGAT_MODEL: '1' } });
+    assert.deepEqual(r3.disimpan, [], 'jawaban model yang bukan JSON dianggap fakta');
+  });
+
+  await cek('16d. agen memakai ingat otomatis di dalam satu giliran penuh', async () => {
+    process.env.AGEN_INGAT_OTOMATIS = '1';
+    process.env.AGEN_INGAT_MODEL = '0';
+    const memori = buatMemoriPanjang({ berkas: path.join(SEMENTARA, 'fakta-16d.json') });
+    const tanya = modelSkrip(['{"jawaban":"Halo Budi!"}']);
+    const h = await inti.tangani({ pesan: 'Namaku Budi dan aku suka kopi', chat: 'auto1', pengirim: 'budi', tanya, ingatanPanjang: memori, tinjau: false });
+    assert.match(h.jawaban, /Halo Budi/);
+    assert.ok(h.faktaBaru.length >= 1, 'hasil tangani tidak melaporkan fakta baru');
+    assert.match(memori.untukPrompt('budi'), /Budi/);
+    /* giliran berikutnya: fakta harus ikut ke prompt */
+    const tanya2 = modelSkrip([(m) => {
+      assert.match(m[0].content, /Budi/, 'fakta tidak ikut di prompt giliran berikutnya');
+      return '{"jawaban":"ok"}';
+    }]);
+    await inti.tangani({ pesan: 'halo lagi', chat: 'auto1', pengirim: 'budi', tanya: tanya2, ingatanPanjang: memori, tinjau: false });
+  });
+
+  /* --------------------------- pemakaian kuota -------------------------- */
+  await cek('17a. pencatat pemakaian: hitung, persen berhasil, rata-rata, dan simpan ke berkas', async () => {
+    const { buatPemakaian } = require(path.join(AKAR, 'lib', 'agen', 'pemakaian.js'));
+    const berkas = path.join(SEMENTARA, 'pakai.json');
+    const p = buatPemakaian({ berkas });
+    p.catat('groq', { ok: true, ms: 100 });
+    p.catat('groq', { ok: true, ms: 300 });
+    p.catat('groq', { ok: false, ms: 50, galat: 'HTTP 429' });
+    p.catat('gemini', { ok: true, ms: 200 });
+    const r = p.ringkas();
+    assert.equal(r.total, 4);
+    const groq = r.penyedia.find((x) => x.nama === 'groq');
+    assert.equal(groq.panggilan, 3);
+    assert.equal(groq.berhasil, 2);
+    assert.equal(groq.gagal, 1);
+    assert.equal(groq.rataMs, 150);
+    assert.equal(groq.persenBerhasil, 67);
+    assert.match(groq.galat, /429/);
+    assert.ok(fs.existsSync(berkas), 'tidak disimpan ke berkas');
+    /* dibaca ulang oleh instance baru (bukti persisten) */
+    const p2 = buatPemakaian({ berkas });
+    assert.equal(p2.ringkas().total, 4);
+    p2.kosongkan();
+    assert.equal(buatPemakaian({ berkas }).ringkas().total, 0);
+  });
+
+  await cek('17b. hari berganti → rekor lama masuk riwayat, hitungan harian mulai dari nol', async () => {
+    const { buatPemakaian } = require(path.join(AKAR, 'lib', 'agen', 'pemakaian.js'));
+    const berkas = path.join(SEMENTARA, 'pakai2.json');
+    let waktu = new Date('2026-12-10T10:00:00+07:00');
+    const p = buatPemakaian({ berkas, sekarang: () => waktu });
+    p.catat('groq', { ok: true, ms: 100 });
+    waktu = new Date('2026-12-11T09:00:00+07:00');
+    const r = p.ringkas();
+    assert.equal(r.total, 0, 'hitungan tidak direset di hari baru');
+    assert.equal(r.riwayat.length, 1);
+    assert.equal(r.riwayat[0].total, 1);
+  });
+
+  await cek('17c. panggilan penyedia sungguhan dari tanyaSatu tercatat otomatis', async () => {
+    const berkas = path.join(SEMENTARA, 'pakai3.json');
+    process.env.AGEN_PAKAI_PATH = berkas;
+    const aiLib = { penyedia: { bagus: async () => 'halo', jelek: async () => null } };
+    const kolektif = { daftarTersedia: () => ['jelek', 'bagus'] };
+    await inti.tanyaSatu({ aiLib, kolektif, messages: [{ role: 'user', content: 'hai' }], batasMs: 2000 });
+    const { buatPemakaian } = require(path.join(AKAR, 'lib', 'agen', 'pemakaian.js'));
+    const r = buatPemakaian({ berkas }).ringkas();
+    const jelek = r.penyedia.find((x) => x.nama === 'jelek');
+    const bagus = r.penyedia.find((x) => x.nama === 'bagus');
+    assert.ok(jelek && jelek.gagal === 1, 'kegagalan penyedia tidak dicatat');
+    assert.ok(bagus && bagus.berhasil === 1, 'keberhasilan penyedia tidak dicatat');
+    delete process.env.AGEN_PAKAI_PATH;
+  });
+
+  /* ----------------------- skrip kesiapan hosting ----------------------- */
+  await cek('18. siap-hosting: bloker dilaporkan, rahasia tidak dicetak utuh', async () => {
+    const { execFileSync } = require('child_process');
+    const rahasia = 'sk-RAHASIA-JANGAN-DICETAK-9876543210';
+    const envBersih = {
+      ...process.env,
+      PAIR_TOKEN: 'token-panjang-sekali-1234567890',
+      DASHBOARD_USER: 'admin',
+      DASHBOARD_PASS: 'sandi-panjang-1234',
+      OWNER_NUMBER: '628123456789',
+      SESSION_DIR: '/data/sessions',
+      GROQ_API_KEY: rahasia,
+      AGEN_SAJA: '1',
+      AGEN_MAKS_LANGKAH: '8',
+      SIAP_HOSTING_IZINKAN_PORT: '1',
+    };
+    delete envBersih.PORT;
+    const keluaran = execFileSync(process.execPath, ['tools/siap-hosting.js', '--url', 'https://contoh.up.railway.app'], { cwd: AKAR, env: envBersih, encoding: 'utf8' });
+    assert.match(keluaran, /BLOKER 0/, 'masih ada bloker: ' + keluaran.split('BLOKER')[1]);
+    assert.ok(keluaran.includes('https://contoh.up.railway.app/pair?token='), 'tautan /pair tidak dicetak');
+    assert.ok(!keluaran.includes(rahasia), 'KUNCI AI DICETAK UTUH — bocor!');
+    assert.match(keluaran, /gsk_|sk-R/, 'sidik jari rahasia tidak ada (malah kosong total)');
+
+    /* tanpa token → bloker, kode keluar 1 */
+    let kode = 0;
+    try {
+      execFileSync(process.execPath, ['tools/siap-hosting.js'], { cwd: AKAR, env: { ...envBersih, PAIR_TOKEN: '' }, encoding: 'utf8', stdio: 'pipe' });
+    } catch (e) { kode = e.status; }
+    assert.equal(kode, 1, 'tanpa PAIR_TOKEN seharusnya keluar dengan kode 1');
+  });
+
   /* bersih-bersih */
   try { fs.rmSync(SEMENTARA, { recursive: true, force: true }); } catch (_) {}
   console.log('\n=================================================');

@@ -224,6 +224,22 @@ console.log('='.repeat(70));
     } finally { await p2.tutup(); }
   });
 
+  await cek('GET /api/agent/pakai → angka pemakaian nyata dari panggilan di atas', async () => {
+    const r = await panel.ambil('/api/agent/pakai');
+    assert.equal(r.status, 200);
+    const j = JSON.parse(r.isi);
+    assert.ok(j.total >= 1, 'pemakaian kosong padahal penyedia sudah dipanggil');
+    assert.ok(Array.isArray(j.penyedia) && j.penyedia.length >= 1);
+    const p0 = j.penyedia[0];
+    for (const k of ['nama', 'panggilan', 'berhasil', 'gagal', 'rataMs', 'persenBerhasil']) {
+      assert.ok(Object.prototype.hasOwnProperty.call(p0, k), 'kunci ' + k + ' tidak ada');
+    }
+    const nol = await panel.ambil('/api/agent/pakai/nol', { method: 'POST', headers: { 'content-type': 'application/json' }, body: {} });
+    assert.equal(nol.status, 200);
+    const setelah = JSON.parse((await panel.ambil('/api/agent/pakai')).isi);
+    assert.equal(setelah.total, 0, 'nolkan tidak bekerja');
+  });
+
   await cek('rute agen baru tersedia: alat, fakta, jadwal', async () => {
     for (const jalur of ['/api/agent/alat', '/api/agent/fakta', '/api/agent/jadwal']) {
       const r = await panel.ambil(jalur);
