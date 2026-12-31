@@ -369,3 +369,8 @@ bocor disamarkan. Alat `unslop` merapikan teks bebas. Detail: `AGEN-TOTAL.md`.
 diperiksa dengan `npm run skill:cek` dan dipasang dengan `npm run skill:pasang`. Klaim palsu ("sudah kukirim" tanpa alat,
 angka tanpa sumber) ditandai oleh `lib/agen/verifikasi.js` — lihat
 `AGEN-TOTAL.md`.
+
+## Menambah kemampuan (plugin)
+
+Alat baru = satu berkas di `plugins/`, otomatis masuk prompt agen, menu, dan
+log audit. Lihat `AGEN-TOTAL.md` § Plugin.

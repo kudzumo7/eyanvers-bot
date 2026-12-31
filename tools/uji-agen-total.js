@@ -782,7 +782,17 @@ console.log('='.repeat(74));
     for (const [, isi] of alatAgen.MENU_BAGIAN) for (const [nama] of isi) disebut.add(nama);
     const tidakAda = [...disebut].filter((n) => !alatAgen.ALAT[n]);
     assert.deepStrictEqual(tidakAda, [], 'menu menyebut alat yang tidak terdaftar: ' + tidakAda.join(', '));
-    const terlewat = Object.keys(alatAgen.ALAT).filter((n) => !disebut.has(n));
+    /* Plugin tidak punya baris di MENU_BAGIAN (menu-nya dibangun otomatis dari
+       label plugin), jadi yang diperiksa untuk mereka: labelnya benar-benar
+       tercetak di menu. Aturannya tetap sama — tidak boleh ada alat yang
+       terdaftar tetapi tidak terlihat oleh pengguna. */
+    const terlewat = Object.keys(alatAgen.ALAT).filter((n) => {
+      if (disebut.has(n)) return false;
+      const def = alatAgen.ALAT[n];
+      if (!def || !def.plugin) return true;
+      const label = def.label || '';
+      return !label || !menu.includes(label);
+    });
     assert.deepStrictEqual(terlewat, [], 'alat tidak muncul di menu: ' + terlewat.join(', '));
     assert.doesNotMatch(menu, /Pakai kalau pengguna/i, 'menu masih memakai kalimat untuk model, bukan untuk manusia');
   });

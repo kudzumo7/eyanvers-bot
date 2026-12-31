@@ -63,6 +63,7 @@
     "uji:panel-pairing": "node tools/uji-panel-pairing.js",
     "uji:pasang": "node tools/uji-pasang-skill.js",
     "uji:penyedia": "node tools/uji-penyedia.js",
+    "uji:plugin": "node tools/uji-plugin.js",
     "uji:semua": "node tools/uji-gate.js",
     "uji:serialize": "node tools/uji-serialize.js",
     "uji:sesi": "node tools/uji-sesi-mongo.js",
@@ -83,11 +84,13 @@
     "jsqr": "^1.4.0",
     "mongodb": "^6.22.0",
     "msedge-tts": "^2.1.1",
+    "pdf-lib": "^1.17.1",
     "pino": "^9.5.0",
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0",
     "sharp": "^0.35.6",
-    "stockfish": "^19.0.1"
+    "stockfish": "^19.0.1",
+    "xlsx": "^0.18.5"
   },
   "author": "Eyanvers",
   "license": "MIT",

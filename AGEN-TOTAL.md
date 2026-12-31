@@ -67,7 +67,8 @@ alat di prompt dibuat dari objek itu (tidak ada dua tempat yang harus disamakan)
 | Berkas | Isi |
 |---|---|
 | `lib/agen/inti.js` | protokol, pengurai JSON, pemanggilan model, loop, peninjau |
-| `lib/agen/alat.js` | 17 alat nyata + audit log + pengamanan jalur berkas |
+| `lib/agen/alat.js` | 30 alat inti + audit log + pengamanan jalur berkas |
+| `lib/agen/plugin.js` + `plugins/` | 5 alat tambahan (QR, PDF, Excel, hitung) — total 35 |
 | `lib/agen/memori-panjang.js` | fakta yang tahan restart (`database/agen-fakta.json`) |
 | `lib/agen/jadwal.js` | penjadwal tugas (`database/agen-jadwal.json`) + `parseKapan` |
 | `tools/uji-agen-total.js` | 18 pemeriksaan perilaku |
@@ -735,3 +736,36 @@ Pencatat di `/health`: `kirim.ok`, `kirim.gagal`, `kirim.terakhir`
 (jam, tujuan, id, atau galat). `dibalas` kini hanya bertambah **setelah**
 kiriman berhasil — sebelumnya ia menghitung percobaan, sehingga laporan bisa
 berkata "sudah dibalas" padahal pengguna menerima nol pesan.
+
+## Plugin: kemampuan yang bertambah (bukan gimmick)
+
+"Skill Hermes" adalah panduan berbahasa untuk agen Python — ia **tidak**
+menambah satu pun tindakan yang bisa dilakukan bot WhatsApp ini. Yang menambah
+kemampuan adalah **alat**. Karena itu ada pemuat plugin:
+
+```
+plugins/*.js   →  lib/agen/plugin.js  →  ALAT  →  model bisa memanggilnya
+```
+
+Setiap berkas plugin mengekspor `{ id, label, keterangan, parameter, jalankan }`.
+Alatnya langsung ikut di prompt agen, di menu, dan di log audit — tidak perlu
+menyentuh `alat.js`.
+
+| Plugin | Yang benar-benar dikerjakan | Bukti uji |
+|---|---|---|
+| `buat_qr` | teks/tautan → **PNG** QR 720 px | berkas PNG nyata, > 500 byte |
+| `baca_qr` | foto berisi QR → isi teksnya (jsQR, piksel asli) | bolak-balik: QR dibuat lalu dibaca, isi cocok |
+| `olah_pdf` | gabung / ambil halaman / putar PDF (pdf-lib) | 2 PDF → 1 PDF, jumlah halaman bertambah |
+| `tabel_ke_excel` | CSV/TSV → **.xlsx** asli (SheetJS) | dibuka balik: sel `["Kopi", 15000]` |
+| `hitung` | aritmatika tepat, pengurai sendiri | `(1250000-350000)*12/100 = 108000`; `process.exit(1)` ditolak |
+
+Alat jadi **30 → 35**. Aturan keselamatan pemuat:
+
+1. plugin rusak **dilewati & dilaporkan** — satu berkas salah tidak mematikan bot
+2. id yang menimpa alat inti **ditolak**
+3. id ganda, id aneh, tanpa `jalankan`, tanpa keterangan → ditolak dengan alasan
+4. `hitung` **bukan `eval`**: hanya angka, `+ - * / % ^`, kurung, dan fungsi
+   bernama. Percobaan `require("fs")`, `process.exit(1)`, `alert(1)` dijawab GAGAL.
+
+Cara menambah kemampuan sendiri: buat `plugins/nama.js`, isi `jalankan`, lalu
+`npm run uji:plugin`. Tidak ada langkah lain.
