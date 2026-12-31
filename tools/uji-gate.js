@@ -27,6 +27,7 @@ const GATE = [
   ['kode bersih',        'cek-kode-bersih.js', 120],
   ['bot bisa start',     'uji-start.js', 60],
   ['baca pesan WA',      'uji-serialize.js', 60],
+  ['jalur kirim balasan', 'uji-kirim.js', 60],
   ['panel & kunci',      'uji-panel.js', 60],
   ['penyedia gratis',    'uji-penyedia.js', 90],
   ['anti-slop',          'uji-antislop.js', 60],

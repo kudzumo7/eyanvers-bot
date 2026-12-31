@@ -209,8 +209,21 @@ const AGEN_SAJA = String(process.env.AGEN_SAJA ?? '1') !== '0';
 const AIRICH_ON = String(process.env.AIRICH || 'on').toLowerCase() !== 'off';
 const BATAS_KARTU = Number(process.env.AIRICH_BATAS_KARTU || 600);
 
+/* AKAR "BOT TIDAK PERNAH MEMBALAS" (terukur 2026-12-31).
+ *
+ * Fungsi ini dulu memakai variabel `m` dan `msg` milik handleMessage,
+ * padahal keduanya TIDAK ada di lingkupnya. Setiap percobaan kirim melempar
+ * `ReferenceError: m is not defined` SEBELUM `sock.sendMessage`, lalu galatnya
+ * ditelan oleh pemanggil (`catch` di lib/agen/inti.js). Akibatnya: pesan masuk
+ * tercatat (masuk.total naik), jawaban jadi, tetapi tidak ada satu pun balasan
+ * keluar dan tidak ada penghitung yang bergerak — persis gejala "bot diam"
+ * yang dilaporkan. Karena itu alamat tujuan sekarang WAJIB diberikan pemanggil
+ * (`opsi.ke`), tidak lagi dipinjam dari variabel di luar lingkup. */
 async function kirimKaya(teks, opsi = {}) {
   const isi = String(teks || '');
+  const ke = String(opsi.ke || '');
+  const kutip = opsi.kutip || opsi.kirim || undefined;
+  if (!ke) { console.error('[KIRIM] alamat tujuan kosong — tidak dikirim'); return { tingkat: 'tanpa-alamat' }; }
   /* Jangan pernah mengirim pesan kosong: gelembung tanpa isi itulah yang
      membuat orang mengira bot "muncul tapi tidak menjawab". */
   if (!isi.trim()) { console.error('[KIRIM] teks kosong — tidak dikirim'); return { tingkat: 'kosong' }; }
@@ -218,12 +231,12 @@ async function kirimKaya(teks, opsi = {}) {
   if (mauKartu) {
     try {
       const { kirimKartu } = require('./lib/airich');
-      const hasil = await kirimKartu(sock, m.chat, {
+      const hasil = await kirimKartu(sock, ke, {
         judul: opsi.judul || (process.env.BOT_NAME || 'EYANVERS'),
         teks: opsi.bagian || [isi],
         tabel: opsi.tabel,
         kaki: opsi.kaki || 'asisten bot ini',
-        kirim: { quoted: msg },
+        kirim: kutip ? { quoted: kutip.quoted || kutip } : undefined,
       });
       /* kirimKartu() sudah MENGIRIM sendiri (termasuk saat jatuh ke teks).
          Jadi apa pun tingkatannya, jangan kirim lagi — dulu bisa dobel. */
@@ -233,25 +246,25 @@ async function kirimKaya(teks, opsi = {}) {
     }
   }
   try {
-    const r = await sock.sendMessage(m.chat, { text: isi }, { quoted: msg });
+    const r = await sock.sendMessage(ke, { text: isi }, kutip ? { quoted: kutip.quoted || kutip } : undefined);
     STATUS_BOT.kirim.ok += 1;
-    STATUS_BOT.kirim.terakhir = { jam: new Date().toISOString(), ke: m.chat, ok: true, id: (r && r.key && r.key.id) || '' };
+    STATUS_BOT.kirim.terakhir = { jam: new Date().toISOString(), ke, ok: true, id: (r && r.key && r.key.id) || '' };
     return r;
   } catch (e) {
     /* Cadangan: kalau alamat pertama ditolak, coba alamat alternatif (LID ↔
        nomor asli). Menebak satu alamat saja membuat sebagian chat pribadi
        tidak pernah menerima balasan sama sekali. */
-    const alt = m.chatLid && m.chatLid !== m.chat ? m.chatLid : '';
+    const alt = opsi.cadangan && opsi.cadangan !== ke ? String(opsi.cadangan) : '';
     if (alt) {
       try {
-        const r2 = await sock.sendMessage(alt, { text: isi }, { quoted: msg });
+        const r2 = await sock.sendMessage(alt, { text: isi }, kutip ? { quoted: kutip.quoted || kutip } : undefined);
         STATUS_BOT.kirim.ok += 1;
         STATUS_BOT.kirim.terakhir = { jam: new Date().toISOString(), ke: alt, ok: true, cadangan: true, id: (r2 && r2.key && r2.key.id) || '' };
         return r2;
       } catch (_) { /* lanjut ke pelaporan gagal di bawah */ }
     }
     STATUS_BOT.kirim.gagal += 1;
-    STATUS_BOT.kirim.terakhir = { jam: new Date().toISOString(), ke: m.chat, ok: false, galat: String((e && e.message) || e).slice(0, 120) };
+    STATUS_BOT.kirim.terakhir = { jam: new Date().toISOString(), ke, ok: false, galat: String((e && e.message) || e).slice(0, 120) };
     throw e;
   }
 }
@@ -261,7 +274,7 @@ function kirimUntuk(m, msg) {
   const isi = (x) => (Buffer.isBuffer(x) ? x : fs.readFileSync(x));
   return {
     teks: async (t) => {
-      const r = await kirimKaya(t);
+      const r = await kirimKaya(t, { ke: m.chat, kutip: { quoted: msg }, cadangan: m.chatLid });
       /* dihitung SETELAH kirim berhasil (kirimKaya melempar bila gagal) */
       STATUS_BOT.dibalas += 1;
       tulisStatusBot(true);
@@ -1351,6 +1364,7 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
       /* menu = kartu AIRich (judul, bagian, footer) bila didukung */
       const barisMenu = alatAgen.menuTeks().split('\n').filter((b) => b.trim());
       await kirimKaya(alatAgen.menuTeks(), {
+        ke: m.chat, kutip: { quoted: msg },
         paksa: true,
         judul: 'KEMAMPUAN ' + String(process.env.BOT_NAME || 'EYANVERS').toUpperCase(),
         bagian: barisMenu,

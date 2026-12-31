@@ -845,3 +845,30 @@ Dua kekeliruan yang ikut dibetulkan saat merombak:
 Cara membacanya: `masuk.total` **0** berarti pesannya tidak pernah sampai
 (masalah sambungan/nomor/sesi) — bukan masalah AI. Kalau `masuk.total` naik
 tetapi `dibalas` tidak, masalahnya di jalur jawab (penyedia AI atau alat).
+
+## Akar "bot tidak pernah membalas" (2026-12-31)
+
+Gejalanya: `/health` menunjukkan `connected:true`, `masuk.total` naik setiap
+pesan dikirim, tetapi `dibalas`, `kirim.ok`, dan `balasan.coba` tetap 0.
+Jawaban agen sudah jadi (terbukti dari `verifikasi.diperiksa` yang ikut naik),
+jadi bukan soal model AI menolak menjawab.
+
+Penyebabnya satu baris di `index.js`: pembungkus kirim `kirimKaya()` memakai
+variabel `m` dan `msg` milik `handleMessage`, padahal keduanya tidak ada di
+lingkup fungsi itu. Setiap balasan melempar `ReferenceError: m is not defined`
+SEBELUM `sock.sendMessage`, lalu galat itu ditelan `catch` di `lib/agen/inti.js`
+(hanya masuk `hasil.gagalKirim`, tidak pernah sampai ke pengguna atau log yang
+bisa dibaca dari luar).
+
+Perbaikan (bukan tambalan):
+- alamat tujuan sekarang **wajib diberikan pemanggil** lewat `opsi.ke`
+  (`kipas`, `kutip`, `cadangan`), tidak lagi dipinjam dari variabel luar;
+- alamat kosong ditolak rapi (`{tingkat:'tanpa-alamat'}`) alih-alih melempar;
+- `/health.balasan` menghitung percobaan/ok/gagal balasan `m.reply` beserta
+  5 galat terakhir (`lib/hitung-balas.js`), dan `/health.agen.jejak` mencatat
+  tahap keluar agen: `terkirim` · `tanpa-jalur-kirim` · `jawaban-kosong` ·
+  `kirim-ditolak` · `inti-melempar`. Jadi "bot diam" tidak lagi bisa terjadi
+  tanpa jejak.
+- penjaga regresi: `tools/uji-kirim.js` menjalankan `kirimKaya` di kotak pasir
+  dengan socket palsu dan menolak bila fungsinya kembali memakai variabel luar
+  lingkup (uji ini akan GAGAL pada kode lama).
