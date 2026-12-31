@@ -50,6 +50,13 @@
  *  43. riwayat ingatan benar-benar ikut dikirim ke model (bot tidak lupa)
  *  44. berkas data (ingatan/fakta/jadwal) memakai folder tahan-restart
  *  45. jawaban foto BENAR-BENAR dikirim lewat kirim.teks (dulu return tanpa kirim)
+ *  47. tanpa penyedia AI → pesan "belum siap" TETAP dikirim (akar bot diam)
+ *  48. teks kosong tidak pernah dikirim sebagai gelembung hampa
+ *  49. alat buat_gambar & buat_video terdaftar, berparameter, dan muncul di menu
+ *  50. buat_video sungguhan: 3 gambar → mp4 terkirim (ffmpeg-static)
+ *  51. buat_desain: enam jenis desain benar-benar jadi PNG dengan ukuran tepat
+ *  52. buat_desain terdaftar, berparameter, muncul di menu
+ *  53. judul panjang tidak pernah terpotong (huruf mengecil, bukan dipotong)
  * ========================================================================== */
 const assert = require('assert');
 const fs = require('fs');
@@ -874,6 +881,102 @@ console.log('='.repeat(74));
     });
     assert.strictEqual(terkirim.length, 1, 'pesan jujur tidak terkirim');
     assert.match(hasil.jawaban, /GEMINI_API_KEY/, 'petunjuk kunci tidak ada: ' + hasil.jawaban);
+  });
+
+  await cek('47. tanpa penyedia AI → pesan "belum siap" tetap terkirim', async () => {
+    const terkirim = [];
+    const hasil = await agenInti.tangani({
+      pesan: 'halo', chat: 'uji-tanpa-penyedia', pengirim: 'uji',
+      kirim: { teks: async (t) => terkirim.push(t) },
+      aiLib: null, kolektif: null, ingatan: null, tinjau: false,
+    });
+    assert.strictEqual(terkirim.length, 1, 'bot diam padahal tidak ada penyedia');
+    assert.match(String(terkirim[0]), /belum ada mesin AI|belum siap/i);
+    assert.match(String(terkirim[0]), /kunci /, 'tidak ada petunjuk cara memperbaiki');
+    assert.strictEqual(hasil.dikirim, true);
+  });
+
+  await cek('48. teks kosong tidak dikirim', async () => {
+    const terkirim = [];
+    await agenInti.tangani({
+      pesan: '', chat: 'uji-kosong', pengirim: 'uji',
+      kirim: { teks: async (t) => terkirim.push(t) }, ingatan: null, tinjau: false,
+    });
+    assert.strictEqual(terkirim.length, 0, 'mengirim gelembung kosong');
+  });
+
+  await cek('49. buat_gambar & buat_video terdaftar dan muncul di menu', async () => {
+    for (const nama of ['buat_gambar', 'buat_video']) {
+      assert.ok(alatAgen.ALAT[nama], nama + ' tidak terdaftar');
+      assert.ok(alatAgen.ALAT[nama].parameter, nama + ' tanpa parameter');
+      assert.ok(String(alatAgen.ALAT[nama].keterangan).length > 30, nama + ' tanpa keterangan yang jelas');
+      /* menu menampilkan LABEL (spasi), bukan nama alat (garis bawah) */
+      const label = nama.replace(/_/g, ' ');
+      assert.ok(alatAgen.menuTeks().toLowerCase().includes(label.split(' ')[0]), nama + ' tidak muncul di menu');
+      assert.ok(alatAgen.menuTeks().toLowerCase().includes(label.split(' ')[1] || label), nama + ' tidak muncul di menu');
+    }
+  });
+
+  await cek('50. buat_video menyusun mp4 sungguhan dari gambar', async () => {
+    const sharp = require('sharp');
+    const fsx = require('fs');
+    const osx = require('os');
+    const pathx = require('path');
+    const d = fsx.mkdtempSync(pathx.join(osx.tmpdir(), 'vid-uji-'));
+    for (let i = 1; i <= 3; i++) {
+      fsx.writeFileSync(pathx.join(d, `g${i}.jpg`), await sharp({ create: { width: 300, height: 480, channels: 3, background: '#2b6cb0' } }).jpeg().toBuffer());
+    }
+    const { dariGambar } = require('../lib/agen/video');
+    const v = await dariGambar({ daftar: [1, 2, 3].map((i) => fsx.readFileSync(pathx.join(d, `g${i}.jpg`))), durasi: 1, lebar: 360, tinggi: 640 });
+    assert.ok(v.ok, 'video gagal: ' + v.alasan);
+    assert.ok(v.ukuran > 1000, 'berkas video terlalu kecil: ' + v.ukuran);
+    assert.ok(Buffer.isBuffer(v.buffer) && v.buffer.slice(4, 8).toString() === 'ftyp', 'bukan mp4 yang sah');
+    assert.strictEqual(v.gambar, 3);
+  });
+
+  await cek('51. buat_desain menghasilkan PNG untuk enam jenis', async () => {
+    const { buatDesain, UKURAN } = require('../lib/agen/desain');
+    const kasus = [
+      { jenis: 'poster', ukuran: 'post', judul: 'Belajar Desain dari Nol', subjudul: 'Empat prinsip', kicker: 'kelas', poin: ['Grid', 'Aksen', 'Hierarki'], cta: 'Daftar' },
+      { jenis: 'kutipan', ukuran: 'persegi', judul: 'Desain yang baik terasa mudah.', subjudul: 'Budi' },
+      { jenis: 'promo', ukuran: 'story', judul: '50%', subjudul: 'Sampai Jumat', kicker: 'flash sale', cta: 'Ambil' },
+      { jenis: 'thumbnail', ukuran: 'thumb', judul: 'Bikin Poster Premium', kicker: 'baru' },
+      { jenis: 'kartu', ukuran: 'kartu', judul: 'Pemeliharaan Server', subjudul: 'Minggu 03.00-04.00 WIB' },
+      { jenis: 'ui', ukuran: 'ui', judul: 'Beranda', poin: ['Pesan', 'Pesanan', 'Faktur'], stat: '128' },
+    ];
+    for (const k of kasus) {
+      const r = await buatDesain(k);
+      assert.ok(r.ok, k.jenis + ' gagal: ' + r.alasan);
+      assert.ok(r.buffer.slice(1, 4).toString() === 'PNG', k.jenis + ' bukan PNG');
+      const target = UKURAN[k.ukuran];
+      const skala = k.jenis === 'ui' ? r.lebar / target.w : 1;
+      assert.strictEqual(Math.round(r.lebar / skala), target.w, k.jenis + ' lebar salah');
+      assert.strictEqual(Math.round(r.tinggi / skala), target.h, k.jenis + ' tinggi salah');
+      assert.ok(r.ukuran > 15000, k.jenis + ' terlalu kecil (' + r.ukuran + ' byte) — mungkin kosong');
+    }
+  });
+
+  await cek('52. buat_desain terdaftar, berparameter, muncul di menu', async () => {
+    const t = alatAgen.ALAT.buat_desain;
+    assert.ok(t, 'buat_desain tidak terdaftar');
+    for (const p of ['jenis', 'ukuran', 'judul', 'subjudul', 'kicker', 'poin', 'cta', 'aksen']) {
+      assert.ok(t.parameter[p], 'parameter ' + p + ' tidak ada');
+    }
+    assert.match(alatAgen.menuTeks().toLowerCase(), /desain/);
+  });
+
+  await cek('53. judul sangat panjang mengecil, tidak terpotong', async () => {
+    const { buatDesain, pasHuruf } = require('../lib/agen/desain');
+    const panjang = 'Cara Membuat Poster yang Terlihat Mahal Tanpa Canva Pro dan Tanpa Aset Berbayar Sama Sekali';
+    const r = await buatDesain({ jenis: 'poster', ukuran: 'post', judul: panjang });
+    assert.ok(r.ok && r.ukuran > 15000);
+    /* uji langsung fungsi penyusun huruf: semua kata harus muncul di baris */
+    const { createCanvas } = require('@napi-rs/canvas');
+    const ctx = createCanvas(1080, 1350).getContext('2d');
+    const hasil = pasHuruf(ctx, panjang, { maksLebar: 950, maksBaris: 3, mulai: 113, minimum: 48 });
+    const utuh = hasil.baris.join(' ').replace(/\s+/g, ' ').trim();
+    assert.strictEqual(utuh, panjang, 'ada kata yang hilang: ' + utuh);
+    assert.ok(hasil.ukuran < 113, 'huruf tidak mengecil sama sekali');
   });
 
   /* bersih-bersih */

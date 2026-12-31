@@ -533,3 +533,47 @@ Yang menjaga kejujuran daftar ini: `npm run uji:penyedia` memanggil setiap
 alamat penyedia (harus hidup), memeriksa ulang katalog model NVIDIA (dulu
 `meta/llama-3.2-11b-vision-instruct` mati dengan 410), dan memastikan setiap
 penyedia bisa diisi lewat `kunci <nama> <KEY>` dari WhatsApp.
+
+## Bot diam: akar kedua (bukan media, tapi teks)
+
+Setelah akar media dibereskan, masih ada satu jalan yang membuat bot diam untuk
+**semua** pesan teks: `tangani()` punya empat jalan keluar lebih awal, dan dulu
+hanya jalan keluar TERAKHIR yang mengirim balasan. Di server yang belum punya
+satu kunci pun, setiap pesan berakhir di "mesin AI belum siap" — dan jawaban itu
+tidak pernah dikirim. Bot tampak tersambung, `/health` hijau, tapi tidak menjawab.
+
+Sekarang pengiriman dipusatkan: `tanganiInti()` mengurus isi, `tangani()` menjamin
+apa pun jalan keluarnya, kalau ada jawaban dan belum terkirim, jawaban itu
+dikirim. Menambah jalan keluar baru tidak bisa lagi membuat bot diam (uji 47–48).
+
+## Membuat gambar & video
+
+| Alat | Yang benar-benar dilakukan |
+|---|---|
+| `buat_gambar` | membuat gambar BARU dari teks, lalu mengirimkannya |
+| `buat_video` | menyusun mp4 (slideshow halus) dari beberapa gambar — dari foto kiriman, berkas, atau gambar yang dibuat dulu dari teks |
+| `olah_gambar` | mengubah ukuran/format gambar yang sudah ada |
+| `buat_stiker` | menjadikan gambar stiker WhatsApp |
+
+`buat_gambar` berlapis: **Gemini image** (bila kuota ada) → **Cloudflare flux**
+(bila token ada) → **Pollinations** (tanpa kunci). Diperiksa 31-12-2026:
+Pollinations gratis hanya bila URL-nya **tanpa parameter** (parameter apa pun →
+`402 FREE_LIMIT`), dan layanannya sering `500`, jadi dicoba tiga kali dengan
+jeda. Kalau semuanya gagal, bot mengatakan alasannya — tidak mengarang gambar.
+
+`buat_video` **menyusun** gambar, bukan text-to-video: yang terakhir selalu
+berbayar dan jatah gratisnya tidak layak dijanjikan. ffmpeg-static bawaan bot
+menyusunnya (h264 + yuv420p, aman diputar di WhatsApp), diuji uji 50 dengan mp4
+sungguhan.
+
+## Desain di dalam bot
+
+Alat `buat_desain` menggambar poster, kutipan, promo, thumbnail, kartu
+pengumuman, dan **mockup UI aplikasi** langsung dari teks (PNG siap kirim).
+Bukan tempelan teks di atas kotak: ada grid 8 px, margin aman, hierarki huruf
+yang mengecil otomatis tanpa memotong kata, dan satu warna aksen.
+
+Kenapa tidak lewat Canva/Figma: API Figma hanya bisa MEMBACA berkas dan menulis
+komentar (tidak ada endpoint membuat desain), sedangkan Canva hanya bisa membuat
+desain kosong dari preset, impor berkas, dan mengisi brand template (Enterprise).
+Detail + tabel batasannya: `docs/DESAIN.md`. Contoh hasil: `contoh-desain/`.

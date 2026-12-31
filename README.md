@@ -344,3 +344,15 @@ Detail: `AGEN-TOTAL.md`.
 Enam penyedia berlapis untuk membaca gambar & menjawab (semua kunci milik
 sendiri, gratis): lihat `docs/PROVIDER-GRATIS.md`. Pasang dari WhatsApp:
 `kunci zai <KEY>`, `uji kunci`.
+
+## Membuat gambar & video
+
+`buat_gambar` (teks → gambar, berlapis Gemini/Cloudflare/Pollinations) dan
+`buat_video` (menyusun gambar jadi mp4 lewat ffmpeg bawaan). Detail:
+`AGEN-TOTAL.md` bagian "Membuat gambar & video".
+
+## Desain
+
+`buat_desain` membuat poster, kutipan, promo, thumbnail, kartu, dan mockup UI
+dari teks — tanpa Canva/Figma (API keduanya tidak bisa menyusun desain dari
+teks; lihat `docs/DESAIN.md`). Contoh hasil di `contoh-desain/`.
