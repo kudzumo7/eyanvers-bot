@@ -280,3 +280,16 @@ karena menjelaskan fitur yang tidak ada lagi — daftarnya di `AGEN-TOTAL.md`.
 - **`jalankan_kode` itu nyata.** Pemilik memilih "bebas", jadi agen boleh
   menjalankan perintah sistem. Jalankan bot sebagai user biasa, bukan root.
 - **Panel butuh `PAIR_TOKEN`.** Tanpa itu kode pairing tidak pernah tampil.
+
+## Bot di grup
+
+Di grup bot **tidak** menjawab semua pesan: hanya kalau dia di-tag
+(`@nomor bot`) atau pesannya membalas pesan bot. Di japri seperti biasa.
+Ingin bot menyahut semua pesan grup? `AGENT_GRUP_SEMUA=1`.
+
+## Identitas di chat
+
+Bot tidak menyebut mesin di baliknya. Jawaban yang menyebut nama model/penyedia
+(`Groq`, `Llama 3.3`, `GPT-4o`, …) disaring menjadi `mesin AI`, kecuali kalau
+pengguna memang menanyakan nama itu. Jejak sumber `— groq + gemini` mati secara
+bawaan; nyalakan dengan `AGENT_SUMBER=1`.

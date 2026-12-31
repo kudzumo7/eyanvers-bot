@@ -22,6 +22,18 @@
  *  15. jawab secepat model tercepat: model lambat tidak menahan balasan
  *  16. kalau satu-satunya yang cepat gagal, tetap menunggu yang sedang
  *  17. semua gagal → balik cepat tanpa menggantung
+ *  18. grup: diam kalau tidak di-tag dan bukan balasan
+ *  19. grup: menjawab kalau di-tag (@nomor bot)
+ *  20. grup: menjawab kalau membalas pesan bot
+ *  21. tag tetap dikenali walau nomor bot memakai LID / akhiran :device
+ *  22. japri tetap dijawab tanpa tag
+ *  23. AGENT_GRUP=1 memaksa jawab semua pesan grup (perilaku lama)
+ *  24. grup tanpa diketahui nomor bot → diam (tidak menebak)
+ *  25. tag dibuang dari teks sebelum dikirim ke model
+ *  26. nama model/penyedia tidak bocor di jawaban (diganti "mesin AI")
+ *  27. kalau pengguna sendiri menanyakan nama itu, jawaban tidak diobrak-abrik
+ *  28. prompt melarang agen mengaku memakai model tertentu
+ *  29. tangani() menyaring jawaban yang menyebut mesinnya sendiri
  * ========================================================================== */
 const assert = require('assert');
 const fs = require('fs');
@@ -559,6 +571,84 @@ console.log('='.repeat(74));
     assert.ok(Date.now() - mulai < 1000, 'menahan terlalu lama padahal semua gagal');
     assert.equal(hasil.berhasil.length, 0);
     assert.equal(hasil.semua.length, 2, 'catatan percobaan tidak lengkap');
+  });
+
+  /* ---------------- di grup: hanya menjawab kalau dipanggil ---------------- */
+  const agenInti = require(path.join(AKAR, 'lib', 'agen', 'inti'));
+  const GRUP = '120363000000000000@g.us';
+  const BOT = '6281234567890';
+  const buatPesan = (lebih = {}) => ({
+    chat: GRUP, sender: '6289999999999@s.whatsapp.net', isGroup: true,
+    text: 'halo semua', mentionedJid: [], quoted: null, ...lebih,
+  });
+
+  await cek('18. grup: diam kalau tidak di-tag dan bukan balasan', () => {
+    assert.strictEqual(agenInti.harusAgen(buatPesan(), { botNumber: BOT }, { AGEN_SAJA: '1' }), false);
+    assert.strictEqual(agenInti.dipanggilDiGrup(buatPesan(), { botNumber: BOT }, {}), false);
+  });
+
+  await cek('19. grup: menjawab kalau di-tag', () => {
+    const m = buatPesan({ text: '@6281234567890 ini apa', mentionedJid: ['6281234567890@s.whatsapp.net'] });
+    assert.strictEqual(agenInti.harusAgen(m, { botNumber: BOT }, { AGEN_SAJA: '1' }), true);
+  });
+
+  await cek('20. grup: menjawab kalau membalas pesan bot', () => {
+    const m = buatPesan({ text: 'maksudnya gimana?', quoted: { sender: BOT + '@s.whatsapp.net', text: 'jawaban bot' } });
+    assert.strictEqual(agenInti.harusAgen(m, { botNumber: BOT }, { AGEN_SAJA: '1' }), true);
+    const lain = buatPesan({ quoted: { sender: '6287777777777@s.whatsapp.net' } });
+    assert.strictEqual(agenInti.harusAgen(lain, { botNumber: BOT }, { AGEN_SAJA: '1' }), false, 'balasan ke orang lain bukan alasan menyahut');
+  });
+
+  await cek('21. tag dikenali walau nomor bot memakai LID / akhiran :device', () => {
+    const lid = buatPesan({ mentionedJid: ['6281234567890@lid'] });
+    assert.strictEqual(agenInti.dipanggilDiGrup(lid, { botNumber: BOT }, {}), true);
+    const device = buatPesan({ mentionedJid: ['6281234567890:12@s.whatsapp.net'] });
+    assert.strictEqual(agenInti.dipanggilDiGrup(device, { botNumber: BOT }, {}), true);
+  });
+
+  await cek('22. japri tetap dijawab tanpa tag', () => {
+    const japri = { chat: '6289999999999@s.whatsapp.net', sender: '6289999999999@s.whatsapp.net', isGroup: false, text: 'halo bot' };
+    assert.strictEqual(agenInti.harusAgen(japri, { botNumber: BOT }, { AGEN_SAJA: '1' }), true);
+  });
+
+  await cek('23. AGENT_GRUP=1 memaksa jawab semua pesan grup', () => {
+    assert.strictEqual(agenInti.dipanggilDiGrup(buatPesan(), { botNumber: BOT }, { AGENT_GRUP: '1' }), true);
+    assert.strictEqual(agenInti.dipanggilDiGrup(buatPesan(), { botNumber: BOT }, { AGENT_GRUP_SEMUA: '1' }), true);
+  });
+
+  await cek('24. grup tanpa diketahui nomor bot → diam, tidak menebak', () => {
+    assert.strictEqual(agenInti.dipanggilDiGrup(buatPesan({ mentionedJid: ['6281111111111@s.whatsapp.net'] }), {}, {}), false);
+  });
+
+  await cek('25. tag dibuang dari teks sebelum dikirim ke model', () => {
+    assert.strictEqual(agenInti.tanpaTag('@6281234567890 ini apa?', BOT), 'ini apa?');
+    assert.strictEqual(agenInti.tanpaTag('coba   @6281234567890   jelaskan', BOT), 'coba jelaskan');
+    assert.strictEqual(agenInti.tanpaTag('tanpa tag', BOT), 'tanpa tag');
+  });
+
+  /* ---------------- jangan bocorkan mesin di balik bot ---------------- */
+  await cek('26. nama model/penyedia diganti "mesin AI" di jawaban', () => {
+    assert.strictEqual(agenInti.sensorPenyedia('Aku dijalankan pakai Groq dengan model Llama 3.3.', 'halo'), 'Aku dijalankan pakai mesin AI dengan mesin AI.');
+    assert.strictEqual(agenInti.sensorPenyedia('Saya Gemini Pro dari Google.', 'siapa kamu'), 'Saya mesin AI dari Google.');
+    assert.strictEqual(agenInti.sensorPenyedia('Jawaban.\n\n_— groq + gemini (kolektif)_', 'halo'), 'Jawaban.');
+  });
+
+  await cek('27. pengguna bertanya soal penyedia → jawaban tidak diubah', () => {
+    const tanya = 'apa itu Groq?';
+    assert.strictEqual(agenInti.sensorPenyedia('Groq itu penyedia API cepat.', tanya), 'Groq itu penyedia API cepat.');
+  });
+
+  await cek('28. prompt melarang mengaku memakai model tertentu', () => {
+    const prompt = agenInti.susunPrompt({});
+    assert.match(prompt, /JANGAN menyebut nama model atau penyedia/i);
+    assert.match(prompt, /Aku EYANVERS, asisten di bot ini/i);
+  });
+
+  await cek('29. tangani() menyaring jawaban model sebelum dikirim', async () => {
+    const tanya = async () => JSON.stringify({ pikir: 'menjawab', jawaban: 'Halo! Saya Groq dengan model Llama 3.3.' });
+    const hasil = await agenInti.tangani({ pesan: 'kamu siapa', chat: 'uji-bocor', pengirim: 'uji', kirim: {}, tanya, tinjau: false });
+    assert.doesNotMatch(hasil.jawaban, /groq|llama/i, 'nama mesin masih terbaca: ' + hasil.jawaban);
+    assert.match(hasil.jawaban, /mesin AI/i);
   });
 
   /* bersih-bersih */

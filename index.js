@@ -261,6 +261,8 @@ async function startBot() {
       connected = true;
       lastOpenAt = Date.now();
       pairingCode = '';
+      /* nomor bot sendiri — dipakai memutuskan apakah dia DI-TAG di grup */
+      try { cfg.botNumber = numberFromJid(sock.user?.id || '') || cfg.botNumber || ''; } catch (_) {}
       console.log('\x1b[32m[CONNECTED]\x1b[0m 🌸 EYANVERS terhubung ke WhatsApp!');
       /* penjadwal tugas agen: pengingat berkala yang tersimpan di disk */
       if (!jadwalBerhenti) {
@@ -1007,8 +1009,13 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     } catch (_) {}
   }
 
+  /* Di grup, sapaan otomatis (auto-translate, jawaban katalog bot, kata kunci)
+     ikut aturan yang sama dengan agen: hanya kalau bot DI-TAG atau dibalas.
+     Tanpa ini bot nyerocos di grup meski agennya sudah dibatasi. */
+  const disapaDiGrup = !m.isGroup || agenInti.dipanggilDiGrup(m, cfg);
+
   /* auto-translate grup */
-  if (g && g.autoTranslate && !m.prefix && m.text && m.text.length > 5 && !m.isBot) {
+  if (disapaDiGrup && g && g.autoTranslate && !m.prefix && m.text && m.text.length > 5 && !m.isBot) {
     try {
       const out = await aiLib.translate(m.text, g.autoTranslate);
       if (out && !out.toLowerCase().startsWith(m.text.toLowerCase().slice(0, 15))) {
@@ -1101,12 +1108,15 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
   }
 
   if (AGEN_SAJA && agenInti.harusAgen(m, cfg)) {
+    /* Di grup pesan yang masuk biasanya berbentuk "@628123 halo" — tag itu
+       dibuang dulu supaya AI tidak menganggapnya bagian pertanyaan. */
+    const teksAgen = m.isGroup ? (agenInti.tanpaTag(m.text, cfg.botNumber) || 'halo') : String(m.text || '');
     try {
       if (m.chat) sock.sendPresenceUpdate?.('composing', m.chat).catch?.(() => {});
     } catch (_) {}
     try {
       const hasil = await agenInti.tangani({
-        pesan: String(m.text || ''),
+        pesan: teksAgen,
         chat: m.chat,
         pengirim: String(m.sender || m.chat || ''),
         kirim: kirimUntuk(m, msg),
@@ -1135,7 +1145,7 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
    * dijawab AI lebih dulu — AI tidak tahu katalog, jawabannya mengarang.
    * Sekarang pertanyaan soal bot dijawab dari data bot (lib/pengetahuan.js).
    * ================================================================ */
-  try {
+  if (disapaDiGrup) try {
     const sudahSadar = await require('./lib/sadar-chat').tangani({
       sock, m, msg, registry: registry, cfg, settings, ownerMode
     });
@@ -1143,7 +1153,7 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
   } catch (e) { console.error('[SADAR]', String((e && e.message) || e).slice(0, 110)); }
 
   /* ---- AUTO-RESPON KATA KUNCI (ref: zxcoderid "Auto-respon kata kunci + media") ---- */
-  if (!m.fromMe) {
+  if (!m.fromMe && disapaDiGrup) {
     try {
       const st = require('./lib/pengaturan');
       if (m.text) st.catatPesan(m.chat, m.sender);
@@ -1326,7 +1336,8 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
      Grup : hanya kalau AGENT_GRUP=1, karena bot bisa dianggap spam.
      Perintah tanpa titik ("menu", "stiker 2") DIJALANKAN sebagai perintah —
      lib/agent.js yang memutuskan; baris ini tidak mengubah jalur prefix lama. */
-  if (cfg.agent && cfg.agent.aktif && !m.command && String(m.text || '').trim() && (cfg.agent.grup || !m.isGroup)) {
+  const agentBolehDiSini = !m.isGroup || agenInti.dipanggilDiGrup(m, cfg);
+  if (cfg.agent && cfg.agent.aktif && !m.command && String(m.text || '').trim() && agentBolehDiSini) {
     try {
       const hasilAgent = await require('./lib/agent').tangani({
         m, registry, cfg,

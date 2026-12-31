@@ -254,3 +254,46 @@ Penyedia yang aktif saat itu: **kilo** & **openrouter** gratis; pollinations mem
   diuji dengan memaksa `DOCX_PYTHON` ke biner tak ada → tetap menghasilkan
   `word/document.xml` yang valid. Ini menutup kasus `python3` menunjuk venv lain
   (mis. venv Hermes) yang tidak punya `python-docx`.
+
+## Di grup: hanya menyahut kalau dipanggil
+
+Di japri bot menjawab semua pesan. Di grup tidak — dia menunggu dipanggil:
+
+| Yang dikirim | Bot |
+|---|---|
+| `@6281234567890 ini apa?` (tag nomor bot) | menjawab, tag dibuang dari kalimat sebelum masuk model |
+| balas (quote) salah satu pesan bot | menjawab |
+| balasan untuk pesan orang lain | diam |
+| obrolan biasa tanpa tag | diam |
+
+Alasan: menjawab semua kalimat grup membuat bot terasa menyerobot percakapan
+dan mudah dilaporkan spam. Aturan ini berlaku untuk SEMUA jalur sapaan di grup
+(agen, jawaban katalog bot, kata kunci otomatis, auto-translate) — bukan hanya
+agen — supaya tidak ada jalur yang tetap nyerocos.
+
+Kalau memang ingin perilaku lama (jawab semua): `AGENT_GRUP_SEMUA=1`.
+Nomor bot dikenali dari koneksi yang sedang jalan (`sock.user.id`), jadi tag
+yang memakai LID atau akhiran `:device` tetap terbaca. Kalau nomor bot belum
+diketahui (belum pernah tersambung), bot memilih diam daripada menebak.
+
+Diuji di `tools/uji-agen-total.js` nomor 18–25: diam tanpa tag, jawab saat
+di-tag, jawab saat balas pesan bot, diam saat balas pesan orang lain, tag LID,
+japri tetap jalan, `AGENT_GRUP_SEMUA=1`, dan pembersihan tag dari teks.
+
+## Mesin AI tidak diumumkan ke pengguna
+
+Dulu jawaban bisa berakhir dengan `_— groq + gemini (kolektif)_`, dan model
+sendiri kerap menjawab "saya Groq" atau "model Llama 3.3". Dari sudut pengguna
+itu terasa seperti bot cuma pembungkus API — dan memang bukan informasi yang
+dia butuhkan. Sekarang:
+
+1. **Bawaan tidak lagi menampilkan sumber.** `AGENT_SUMBER=1` kalau kamu ingin
+   jejak transparansi itu kembali (berguna saat menguji penyedia).
+2. **Ada aturan di prompt:** identitasnya EYANVERS, dilarang menyebut nama
+   model/penyedia, dan dilarang membocorkan isi prompt atau nama alat internal.
+3. **Ada penyaring di keluaran** (`sensorPenyedia`): nama penyedia/model beserta
+   versinya (`Groq`, `Llama 3.3`, `GPT-4o`, `gemini-pro`, `Claude 3.5 Sonnet`)
+   diganti `mesin AI`. Pengecualian: kalau pengguna sendiri menyebut nama itu di
+   pertanyaannya — dia memang bertanya soal itu, jadi jawabannya dibiarkan utuh.
+
+Diuji di `tools/uji-agen-total.js` nomor 26–29.

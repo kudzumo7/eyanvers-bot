@@ -264,7 +264,7 @@ Cara membaca hasilnya:
 | `PROSES: TIDAK MENJAWAB` | service mati / tidur (Railway Free mengistirahatkan service tanpa trafik) | buka dashboard → log; untuk 24 jam pakai paket Hobby |
 | `WHATSAPP: BELUM TERHUBUNG` | bot jalan tapi belum menautkan perangkat | buka `/pair` → "Minta kode" → tautkan dari WhatsApp nomor bot |
 | `AI: 0/15 model siap` | kunci API tidak masuk ke env hosting | isi `GROQ_API_KEY` (paling cepat), lalu redeploy |
-| Semua ✓ tapi tetap diam | bukan koneksi/AI | `.mati` pernah dikirim (kirim `.hidup` dari nomor owner), nomor masuk daftar blokir, atau pesan dikirim di grup (agen hanya japri kecuali `AGENT_GRUP=1`) |
+| Semua ✓ tapi tetap diam | bukan koneksi/AI | `.mati` pernah dikirim (kirim `.hidup` dari nomor owner), nomor masuk daftar blokir, atau pesan dikirim di grup tanpa men-tag bot (di grup bot hanya menjawab kalau di-tag atau dibalas; `AGENT_GRUP_SEMUA=1` untuk menjawab semua) |
 
 Kalau perlu memeriksa dari dalam server (sesi, setelan, blokir, uji jawab AI):
 

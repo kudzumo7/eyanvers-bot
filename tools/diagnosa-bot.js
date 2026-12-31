@@ -258,7 +258,8 @@ const ok = [];
   console.log('   2. .menu          → memakai prefix, bukan chat biasa');
   console.log('   3. .hermes        → status Hermes (owner)');
   console.log('   4. .hidup         → kalau sebelumnya tidak sengaja .mati (owner)');
-  console.log('   5. chat biasa     → hanya di JAPRI; di grup perlu AGENT_GRUP=1');
+  console.log('   5. chat biasa     → JAPRI dijawab semua; di GRUP hanya kalau bot di-tag');
+  console.log('                       atau dibalas pesannya (AGENT_GRUP_SEMUA=1 = jawab semua)');
   console.log('='.repeat(70));
 
   process.exit(blocker.length ? 1 : 0);

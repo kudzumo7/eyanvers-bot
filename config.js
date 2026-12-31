@@ -148,14 +148,16 @@ const cfg = {
      (beberapa model sekaligus, lihat lib/kolektif.js). Di grup tetap prefix
      supaya bot tidak menjawab obrolan member.
        AGENT_MODE=0     matikan mode agent (kembali 100% prefix)
-       AGENT_GRUP=1     aktifkan juga di grup (risiko dianggap spam)
-       AGENT_SUMBER=0   jangan tampilkan "— groq + gemini" di akhir jawaban
+       Di grup bot HANYA menjawab kalau dia di-tag atau dibalas pesannya.
+       AGENT_GRUP=1     paksa jawab semua pesan grup (perilaku lama, spam)
+       AGENT_SUMBER=1   tampilkan "— groq + gemini" di akhir jawaban (bawaan: TIDAK,
+                        mesin AI tidak perlu diumumkan ke pengguna)
        AGENT_BATAS_MS   batas waktu tiap model (default 25000) */
   agent: {
     aktif: String(process.env.AGENT_MODE || '1') !== '0',
-    grup: String(process.env.AGENT_GRUP || '0') === '1',
+    grup: String(process.env.AGENT_GRUP || '0') === '1' || String(process.env.AGENT_GRUP_SEMUA || '0') === '1',
     batasMs: Number(process.env.AGENT_BATAS_MS || 25000),
-    tampilkanSumber: String(process.env.AGENT_SUMBER || '1') !== '0',
+    tampilkanSumber: String(process.env.AGENT_SUMBER || '0') === '1',
     maksModel: Math.min(Math.max(Number(process.env.AGENT_MAKS_MODEL || 4) || 4, 1), 15),
     /* jeda tunggu sesudah jawaban pertama yang sah (ms). 0 = langsung jawab,
        makin besar makin sabar menunggu model lain ikut menyumbang. */
