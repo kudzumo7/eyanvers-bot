@@ -293,6 +293,76 @@ console.log('='.repeat(74));
     assert.ok(baris.every((b) => { try { JSON.parse(b); return true; } catch (_) { return false; } }), 'log bukan JSON per baris');
   });
 
+  /* -------------------- berkas office & suara -------------------------- */
+  await cek('15a. buat_pdf menghasilkan PDF yang benar-benar bisa dibuka', async () => {
+    const r = await alat.pakai('buat_pdf', { nama: 'laporan.pdf', judul: 'Laporan Uji', isi: 'Baris satu.\n## Bagian\n- poin A\n- poin B' }, { chat: 'o1' });
+    assert.match(r.hasil, /PDF dibuat/);
+    const jalur = path.join(process.env.AGEN_KERJA, 'laporan.pdf');
+    const isi = fs.readFileSync(jalur);
+    assert.equal(isi.slice(0, 8).toString(), '%PDF-1.4', 'header PDF salah');
+    assert.match(isi.slice(-20).toString(), /%%EOF/, 'penutup PDF tidak ada');
+    assert.ok(isi.length > 500, 'PDF terlalu kecil');
+    /* xref harus menunjuk offset yang benar */
+    const teks = isi.toString('latin1');
+    const startxref = Number((teks.match(/startxref\s+(\d+)/) || [])[1]);
+    assert.ok(startxref > 0 && startxref < teks.length, 'startxref di luar berkas');
+    assert.match(teks.slice(startxref, startxref + 4), /xref/, 'tabel xref tidak di posisi yang ditunjuk');
+  });
+
+  await cek('15b. buat_docx menghasilkan DOCX (zip) berisi word/document.xml', async () => {
+    const r = await alat.pakai('buat_docx', { nama: 'surat.docx', judul: 'Surat Uji', isi: 'Halo\n- poin' }, { chat: 'o1' });
+    assert.match(r.hasil, /DOCX dibuat/);
+    const jalur = path.join(process.env.AGEN_KERJA, 'surat.docx');
+    const isi = fs.readFileSync(jalur);
+    assert.equal(isi.slice(0, 2).toString(), 'PK', 'bukan berkas zip/OOXML');
+    const { execFileSync } = require('child_process');
+    const daftar = execFileSync('unzip', ['-l', jalur], { encoding: 'utf8' });
+    assert.match(daftar, /word\/document\.xml/, 'document.xml tidak ada di dalam docx');
+  });
+
+  await cek('15c. olah_gambar mengubah ukuran & format nyata', async () => {
+    const sharp = require('sharp');
+    const masuk = path.join(process.env.AGEN_KERJA, 'foto.png');
+    await sharp({ create: { width: 1600, height: 900, channels: 3, background: '#2244aa' } }).png().toFile(masuk);
+    const r = await alat.pakai('olah_gambar', { berkas: 'foto.png', lebar: 400, format: 'webp' }, { chat: 'o2' });
+    assert.match(r.hasil, /400x225/, 'ukuran hasil tidak sesuai: ' + r.hasil);
+    const keluaran = fs.readdirSync(process.env.AGEN_KERJA).find((f) => f.startsWith('foto-') && f.endsWith('.webp'));
+    assert.ok(keluaran, 'berkas webp tidak dibuat');
+    const meta = await sharp(path.join(process.env.AGEN_KERJA, keluaran)).metadata();
+    assert.equal(meta.format, 'webp');
+    assert.equal(meta.width, 400);
+    const salah = await alat.pakai('olah_gambar', { berkas: 'foto.png', format: 'gif' }, { chat: 'o2' });
+    assert.match(salah.hasil, /GAGAL/);
+  });
+
+  await cek('15d. transkrip_suara memakai layanan STT & jujur bila tidak ada', async () => {
+    const jalur = path.join(process.env.AGEN_KERJA, 'suara.ogg');
+    fs.writeFileSync(jalur, Buffer.alloc(2048));
+    const tanpa = await alat.pakai('transkrip_suara', { berkas: 'suara.ogg' }, { chat: 'o3', aiLib: {} });
+    assert.match(tanpa.hasil, /GAGAL: layanan transkripsi/);
+    let dipanggil = null;
+    const ada = await alat.pakai('transkrip_suara', { berkas: 'suara.ogg' }, { chat: 'o3', aiLib: { sttTranskripsi: async (buf, bahasa) => { dipanggil = { ukuran: buf.length, bahasa }; return 'halo ini rekaman'; } } });
+    assert.match(ada.hasil, /Transkrip: halo ini rekaman/);
+    assert.equal(dipanggil.ukuran, 2048);
+    assert.equal(dipanggil.bahasa, 'id');
+  });
+
+  await cek('15e. agen memakai alat baru lewat loop (bukan cuma tersedia)', async () => {
+    const tanya = modelSkrip([
+      '{"alat":"buat_pdf","argumen":{"nama":"ringkas.pdf","judul":"Ringkas","isi":"isi singkat"}}',
+      '{"alat":"kirim_berkas","argumen":{"nama":"ringkas.pdf","keterangan":"laporannya"}}',
+      (m) => {
+        assert.match(m[m.length - 1].content, /sudah dikirim/);
+        return '{"jawaban":"PDF ringkasannya sudah saya kirim."}';
+      },
+    ]);
+    const terkirim = [];
+    const h = await inti.tangani({ pesan: 'buatkan pdf ringkasan', chat: 'o4', tanya, tinjau: false, kirim: { berkas: async (j) => terkirim.push(j) } });
+    assert.deepEqual(h.alatDipakai, ['buat_pdf', 'kirim_berkas']);
+    assert.equal(terkirim.length, 1);
+    assert.match(terkirim[0], /ringkas\.pdf$/);
+  });
+
   /* bersih-bersih */
   try { fs.rmSync(SEMENTARA, { recursive: true, force: true }); } catch (_) {}
   console.log('\n=================================================');

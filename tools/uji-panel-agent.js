@@ -93,7 +93,15 @@ console.log('='.repeat(70));
         if (perilaku === 'kosong') return '';
         return 'siap';
       },
-      pollinations: async () => { panggilan += 1; return 'siap juga'; },
+      pollinations: async (messages) => {
+        panggilan += 1;
+        /* dipakai uji "coba agen": balas JSON protokol alat, lalu jawaban akhir */
+        const isi = messages.map((m) => String(m.content || '')).join('\n');
+        if (isi.includes('[HASIL ALAT waktu_sekarang]')) {
+          return JSON.stringify({ pikir: 'sudah dapat jam', jawaban: 'Jam dari alat: ' + (isi.match(/"lokal":"([^"]+)"/) || [, '?'])[1] });
+        }
+        return JSON.stringify({ pikir: 'perlu jam', alat: 'waktu_sekarang', argumen: {} });
+      },
     },
   };
   kolektif.kosongkanCatatan();
@@ -190,6 +198,42 @@ console.log('='.repeat(70));
     const isi = ing2.ambil('chat');
     assert.ok(isi.length <= 6, `masih ${isi.length} giliran`);
     assert.equal(isi[isi.length - 1].tanya, 't19');
+  });
+
+  await cek('POST /api/agent/coba → agen SUNGGUHAN jalan dari panel (memakai 1 alat)', async () => {
+    const r = await panel.ambil('/api/agent/coba', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: { pesan: 'jam berapa sekarang?' },
+    });
+    assert.equal(r.status, 200);
+    const j = JSON.parse(r.isi);
+    assert.equal(j.ok, true);
+    assert.deepEqual(j.alat, ['waktu_sekarang'], 'alat tidak dipakai: ' + JSON.stringify(j.alat));
+    assert.ok(j.langkah >= 2, 'langkah tidak tercatat');
+    assert.match(j.jawaban, /Jam dari alat/);
+    assert.ok(Array.isArray(j.jejak) && j.jejak.some((l) => l.alat === 'waktu_sekarang'), 'jejak audit tidak dikirim');
+  });
+
+  await cek('POST /api/agent/coba tanpa token → 401; pesan kosong → 400', async () => {
+    const p2 = await jalankanPanel({ cfg, aiLib, kolektif, ingatan, token: 'rahasia' });
+    try {
+      const a = await p2.ambil('/api/agent/coba', { method: 'POST', headers: { 'content-type': 'application/json' }, body: { pesan: 'halo' } });
+      assert.equal(a.status, 401);
+      const b = await p2.ambil('/api/agent/coba', { method: 'POST', headers: { 'content-type': 'application/json', 'x-status-token': 'rahasia' }, body: { pesan: ' ' } });
+      assert.equal(b.status, 400);
+    } finally { await p2.tutup(); }
+  });
+
+  await cek('rute agen baru tersedia: alat, fakta, jadwal', async () => {
+    for (const jalur of ['/api/agent/alat', '/api/agent/fakta', '/api/agent/jadwal']) {
+      const r = await panel.ambil(jalur);
+      assert.equal(r.status, 200, jalur + ' → ' + r.status);
+    }
+    const a = JSON.parse((await panel.ambil('/api/agent/alat')).isi);
+    assert.ok(a.alat.length >= 17, 'alat kurang: ' + a.alat.length);
+    assert.ok(a.alat.some((x) => x.nama === 'buat_pdf'));
+    assert.ok(a.alat.some((x) => x.nama === 'buat_docx'));
+    assert.ok(a.alat.some((x) => x.nama === 'transkrip_suara'));
   });
 
   await panel.tutup();

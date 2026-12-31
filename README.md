@@ -1,3 +1,9 @@
+# EYANVERS — agen WhatsApp
+
+> **Bot ini sekarang AGEN, bukan bot perintah.** Semua pesan ditangani `lib/agen/inti.js`
+> (17 alat, memori jangka panjang, tugas terjadwal). Menu & 112 perintah lama sudah
+> dihapus. Baca **AGEN-TOTAL.md**.
+
 # 🌸 EYANVERS — WhatsApp Bot AI Interaktif (Edisi Desember 2026)
 
 Bot WhatsApp lengkap dengan **login kode pairing** (tanpa QR), **menu interaktif + banner anime bergerak**, **game multiplayer** (Werewolf, Siapa Spy, dll), **sticker video+audio**, **AI Eyan**, dan puluhan fitur modern lainnya.

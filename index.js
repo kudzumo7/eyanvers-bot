@@ -1072,6 +1072,23 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
    * Alur perintah/menu di bawah TIDAK PERNAH dijalankan pada mode ini.
    * Kembali ke alur lama: AGEN_SAJA=0.
    * ================================================================ */
+  /* Voice note: transkrip dulu, lalu diperlakukan sebagai pesan teks agen.
+     Tanpa ini, voice note dianggap "tidak ada teks" dan bot diam. */
+  if (AGEN_SAJA && !String(m.text || '').trim() && msg.message?.audioMessage) {
+    try {
+      const buf = await m.download();
+      if (buf && buf.length > 500 && typeof aiLib.sttTranskripsi === 'function') {
+        const teksSuara = await aiLib.sttTranskripsi(buf, 'id');
+        if (teksSuara) m.text = String(teksSuara).trim();
+      }
+      if (!String(m.text || '').trim()) {
+        await m.reply('🎤 Rekaman tidak bisa saya dengar (transkripsi belum siap). Coba ketik pesannya, atau isi kunci STT (Groq) di hosting.');
+      }
+    } catch (e) {
+      console.error('[AGEN] transkrip suara gagal:', String((e && e.message) || e).slice(0, 140));
+    }
+  }
+
   if (AGEN_SAJA && agenInti.harusAgen(m, cfg)) {
     try {
       if (m.chat) sock.sendPresenceUpdate?.('composing', m.chat).catch?.(() => {});

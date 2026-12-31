@@ -52,6 +52,10 @@ dari pengamatan yang benar-benar dijalankan. Kalau alat gagal, agen diminta bila
 | `kirim_berkas` | kirim berkas hasil kerja ke chat sebagai dokumen |
 | `ingat` / `lupa` | tulis/hapus fakta memori jangka panjang |
 | `jadwalkan` / `daftar_jadwal` / `batal_jadwal` | pengingat & tugas terjadwal ("10 menit", "besok 07:00") |
+| `buat_pdf` | bikin PDF sungguhan (penulis PDF 1.4 sendiri, tanpa layanan luar) |
+| `buat_docx` | bikin dokumen Word (.docx) lewat python-docx |
+| `olah_gambar` | ubah ukuran/format gambar (jpg/png/webp) lewat sharp |
+| `transkrip_suara` | ubah rekaman suara jadi teks (STT Groq) |
 
 Semua alat terdaftar di `lib/agen/alat.js`. Menambah alat = menambah satu entri di
 `ALAT` (keterangan + parameter + fungsi). Agen langsung bisa memakainya karena daftar
@@ -62,11 +66,27 @@ alat di prompt dibuat dari objek itu (tidak ada dua tempat yang harus disamakan)
 | Berkas | Isi |
 |---|---|
 | `lib/agen/inti.js` | protokol, pengurai JSON, pemanggilan model, loop, peninjau |
-| `lib/agen/alat.js` | 13 alat nyata + audit log + pengamanan jalur berkas |
+| `lib/agen/alat.js` | 17 alat nyata + audit log + pengamanan jalur berkas |
 | `lib/agen/memori-panjang.js` | fakta yang tahan restart (`database/agen-fakta.json`) |
 | `lib/agen/jadwal.js` | penjadwal tugas (`database/agen-jadwal.json`) + `parseKapan` |
 | `tools/uji-agen-total.js` | 18 pemeriksaan perilaku |
-| `lib/panel-agent.js` | panel `/agent`: alat, jejak aksi, fakta, jadwal |
+| `lib/panel-agent.js` | panel `/agent`: alat, jejak aksi, fakta, jadwal, dan tombol **Coba agen** |
+
+## 4b. Perintah/menu lama sudah DIHAPUS
+
+Folder `commands/` (112 berkas) dihapus dari repo, begitu juga 23 modul `lib/` yang
+hanya dipakai perintah itu. Isinya tetap bisa diambil dari riwayat git:
+
+```bash
+git log --oneline -- commands/ | head        # lihat commit terakhir yang memuatnya
+git show <commit>:commands/menu.js           # ambil satu berkas
+```
+
+Sisa `commands/index.js` hanyalah registry kosong, supaya kode lama yang masih
+`require('../commands')` tidak crash. Skrip uji yang menguji menu/tombol
+(`uji-tombol`, `audit-tombol`, `cek-menu-lengkap`, `uji-menu-kartu`, `uji-mabar`,
+`uji-arena`, `uji-multiplayer-baru`, `uji-hermes`) ikut dihapus karena fiturnya
+sudah tidak ada — bukan disembunyikan.
 
 ## 5. Pengaturan (`.env`)
 
@@ -97,13 +117,17 @@ cabut alat `jalankan_kode` dari `ALAT` — sisanya tetap jalan.
 
 ## 7. Hasil uji
 
-`npm run uji:agen` → **18 lulus · 0 gagal**, termasuk:
+`npm run uji:agen` → **23 lulus · 0 gagal**, termasuk:
 routing semua pesan ke agen (+ `AGEN_SAJA=0`), agen memanggil alat dan memakai hasilnya,
 dua alat berurutan, batas langkah dipatuhi, JSON kotor tetap terurai, alat tak dikenal &
 path traversal ditolak, `node`/`sh` benar-benar dieksekusi, proses menggantung dibunuh,
 berkas tulis→baca→kirim, memori ingat→pakai→lupa, `parseKapan` (menit/jam/besok/jam
 terdekat), pengingat terkirim & ditandai, peninjau memperbaiki jawaban, semua penyedia
-mati → jawaban jujur, dan audit log valid.
+mati → jawaban jujur, dan audit log valid. Tambahan: PDF benar-benar valid (header
+`%PDF-1.4`, `%%EOF`, tabel xref menunjuk posisi yang benar), DOCX benar-benar OOXML
+(`word/document.xml` ada di dalam zip), `olah_gambar` mengubah ukuran & format nyata,
+`transkrip_suara` memanggil STT dengan isi berkas yang benar, dan agen memakai alat
+baru itu di dalam loop lalu mengirim berkasnya.
 
 **Uji nyata ke model sungguhan** (bukan tiruan), dijalankan di sandbox:
 

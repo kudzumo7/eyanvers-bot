@@ -59,7 +59,20 @@ for (const [f, t] of teks) {
   }
 }
 const lib = fs.readdirSync('lib').filter((f) => f.endsWith('.js')).map((f) => path.resolve('lib', f));
-const yatim = lib.filter((p) => !dipakai.has(p)).map((p) => path.relative(AKAR, p));
+/* Sebagian modul memang tidak di-`require` tapi dibaca sebagai TEKS lalu
+   disisipkan ke HTML (lib/catur-html.js membaca catur-ai.js), atau dirujuk
+   berkas lain lewat nama. Jadi "dipakai" = di-require ATAU namanya muncul di
+   berkas lain. Tanpa aturan ini, modul yang benar-benar hidup ikut dilaporkan
+   yatim. */
+const disebut = (p) => {
+  const nama = path.basename(p);
+  for (const [f, t] of teks) {
+    if (path.resolve(f) === p) continue;
+    if (t.includes(nama)) return true;
+  }
+  return false;
+};
+const yatim = lib.filter((p) => !dipakai.has(p) && !disebut(p)).map((p) => path.relative(AKAR, p));
 cek(`tidak ada modul lib yatim (${lib.length} modul)`, yatim.length === 0, yatim.join(', '));
 
 /* ------------------------------------------------- 3. skrip package.json */
