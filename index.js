@@ -251,6 +251,7 @@ async function kirimKaya(teks, opsi = {}) {
         judul: opsi.judul || (process.env.BOT_NAME || 'EYANVERS'),
         teks: opsi.bagian || [isi],
         tabel: opsi.tabel,
+        saran: opsi.saran,
         kaki: opsi.kaki || 'asisten bot ini',
         kirim: kutip ? { quoted: kutip.quoted || kutip } : undefined,
       });
@@ -1396,6 +1397,12 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
       await kirimKaya(alatAgen.menuTeks(), {
         ke: m.chat, kutip: { quoted: msg },
         paksa: true,
+        /* TOMBOL CEPAT. Kartu nativeFlow tanpa tombol tampil seperti teks
+           biasa di sebagian HP — pemilik bot melaporkan "masih teks biasa"
+           padahal /health.kartu mencatat tingkat 'kartu'. Dua tombol ini yang
+           membedakannya, dan ketukannya masuk sebagai pesan teks biasa yang
+           sudah bisa dijawab agen. */
+        saran: ['apa saja kemampuannya', 'contoh pakai alat'],
         judul: 'KEMAMPUAN ' + String(process.env.BOT_NAME || 'EYANVERS').toUpperCase(),
         bagian: barisMenu,
         kaki: Object.keys(alatAgen.ALAT).length + ' kemampuan · foto, video, dokumen ikut dibaca',
@@ -1560,6 +1567,9 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         dikirim: !!hasil.dikirim,
         gagalKirim: hasil.gagalKirim || null,
         panjangJawaban: String(hasil.jawaban || '').length,
+        /* cuplikan jawaban yang benar-benar dikirim: tanpa ini, "bot menjawab
+           apa?" hanya bisa dijawab dari HP pemilik. */
+        cuplikan: String(hasil.jawaban || '').slice(0, 140),
         alat: hasil.alatDipakai || [],
       };
       tulisStatusBot(true);
