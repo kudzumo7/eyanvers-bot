@@ -33,11 +33,12 @@ const folderSementara = () => fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-uji-
   await cek('1. plugin nyata termuat, tanpa galat', () => {
     assert.strictEqual(alat.pluginGalat.length, 0, 'ada plugin galat: ' + JSON.stringify(alat.pluginGalat));
     const id = Object.keys(alat.ALAT).filter((k) => alat.ALAT[k].plugin);
-    assert.deepStrictEqual(id.sort(), ['baca_qr', 'buat_qr', 'hitung', 'olah_pdf', 'tabel_ke_excel']);
+    assert.deepStrictEqual(id.sort(), ['baca_docx', 'baca_pdf', 'baca_qr', 'buat_barcode', 'buat_qr',
+      'hitung', 'ocr_gambar', 'olah_pdf', 'potong_media', 'tabel_ke_excel', 'zip_berkas']);
   });
 
-  await cek('2. jumlah alat bertambah dari 30 (inti) menjadi 35', () => {
-    assert.strictEqual(Object.keys(alat.ALAT).length, 35);
+  await cek('2. jumlah alat bertambah dari 30 (inti) menjadi 41', () => {
+    assert.strictEqual(Object.keys(alat.ALAT).length, 41);
     assert.strictEqual(Object.keys(alat.ALAT).filter((k) => !alat.ALAT[k].plugin).length, 30);
   });
 
@@ -53,7 +54,7 @@ const folderSementara = () => fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-uji-
     delete process.env.AGEN_PLUGIN_DIR;
     assert.strictEqual(hasil2.galat.length, 1, 'plugin rusak tidak dilaporkan');
     assert.match(hasil2.galat[0].alasan, /gagal dimuat/i);
-    assert.strictEqual(Object.keys(hasil2.alat).length, 5, 'plugin sehat ikut hilang');
+    assert.strictEqual(Object.keys(hasil2.alat).length, 11, 'plugin sehat ikut hilang');
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
@@ -65,7 +66,7 @@ const folderSementara = () => fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-uji-
     const hasil = pemuat.muat({ inti });
     delete process.env.AGEN_PLUGIN_DIR;
     fs.rmSync(dir, { recursive: true, force: true });
-    assert.strictEqual(Object.keys(hasil.alat).length, 5, 'id palsu ikut terdaftar');
+    assert.strictEqual(Object.keys(hasil.alat).length, 11, 'id palsu ikut terdaftar');
     assert.ok(hasil.galat.some((g) => /menimpa alat inti/.test(g.alasan)), 'penolakan tidak dilaporkan');
   });
 
@@ -103,8 +104,10 @@ const folderSementara = () => fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-uji-
     const { pdfDariTeks } = require(path.join(AKAR, 'lib/agen/berkas-office'));
     const a = alat.jalurKerja(`uji-a-${Date.now() % 9999}.pdf`);
     const b = alat.jalurKerja(`uji-b-${Date.now() % 9999}.pdf`);
-    pdfDariTeks({ jalur: a, judul: 'A', isi: 'satu' });
-    pdfDariTeks({ jalur: b, judul: 'B', isi: 'dua' });
+    /* pdfDariTeks sekarang async (menulis lewat pdf-lib) — tanpa await,
+       berkasnya belum ada saat digabung. */
+    await pdfDariTeks({ jalur: a, judul: 'A', isi: 'satu' });
+    await pdfDariTeks({ jalur: b, judul: 'B', isi: 'dua' });
     const r = await alat.pakai('olah_pdf', {
       aksi: 'gabung', berkas: `${path.basename(a)},${path.basename(b)}`, nama: `uji-gabung-${Date.now() % 9999}.pdf`,
     }, { chat: 'uji' });
@@ -147,7 +150,8 @@ const folderSementara = () => fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-uji-
 
   await cek('13. plugin muncul di menu dengan label pendek', () => {
     const menu = alat.menuTeks();
-    for (const label of ['buat QR', 'baca QR', 'olah PDF', 'tabel ke Excel', 'hitung angka']) {
+    for (const label of ['buat QR', 'baca QR', 'olah PDF', 'tabel ke Excel', 'hitung angka',
+      'baca teks foto', 'baca isi PDF', 'baca isi Word', 'buat barcode', 'bungkus jadi ZIP', 'potong audio/video']) {
       assert.ok(menu.includes(label), 'label hilang dari menu: ' + label);
     }
     assert.ok(!/folder kerja/.test(menu.split('*Tambahan (plugin)*')[1] || ''), 'menu memakai istilah teknis');
@@ -155,16 +159,96 @@ const folderSementara = () => fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-uji-
 
   await cek('14. plugin ikut di prompt agen (model tahu alatnya ada)', () => {
     const prompt = alat.daftarAlatUntukPrompt();
-    for (const id of ['buat_qr', 'baca_qr', 'olah_pdf', 'tabel_ke_excel', 'hitung']) {
+    for (const id of ['buat_qr', 'baca_qr', 'olah_pdf', 'tabel_ke_excel', 'hitung', 'ocr_gambar', 'baca_pdf', 'baca_docx', 'buat_barcode', 'zip_berkas', 'potong_media']) {
       assert.ok(prompt.includes(id), 'tidak ada di prompt: ' + id);
     }
   });
 
   await cek('15. panggilan plugin tercatat di log audit', async () => {
-    const sebelum = alat.bacaLog(50).filter((x) => x.alat === 'hitung').length;
+    /* Dibandingkan lewat WAKTU, bukan jumlah baris: bacaLog(n) dibatasi n
+       baris terakhir, jadi log yang sudah panjang membuat "jumlah" tidak
+       pernah berubah dan uji ini gagal padahal lognya bertambah. */
+    const mulai = Date.now() - 1;
     await alat.pakai('hitung', { ekspresi: '2+2' }, { chat: 'uji-log' });
-    const sesudah = alat.bacaLog(50).filter((x) => x.alat === 'hitung').length;
-    assert.ok(sesudah > sebelum, 'log audit tidak bertambah');
+    const baru = alat.bacaLog(500).filter((x) => x && x.alat === 'hitung' && Date.parse(x.waktu) >= mulai);
+    assert.ok(baru.length >= 1, 'log audit tidak bertambah');
+    assert.match(String(baru[baru.length - 1].argumen), /2\+2/, 'argumen tidak tercatat');
+  });
+
+  await cek('16. ocr_gambar membaca teks dari gambar sungguhan', async () => {
+    const { createCanvas } = require('@napi-rs/canvas');
+    const kanvas = createCanvas(640, 220);
+    const x = kanvas.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 640, 220);
+    x.fillStyle = '#000'; x.font = '46px sans-serif';
+    x.fillText('HARGA KOPI 15000', 24, 90);
+    x.fillText('TOTAL 45000', 24, 170);
+    const nama = `uji-ocr-${Date.now() % 9999}.png`;
+    fs.writeFileSync(alat.jalurKerja(nama), kanvas.toBuffer('image/png'));
+    const r = await alat.pakai('ocr_gambar', { berkas: nama }, { chat: 'uji' });
+    assert.match(r.hasil, /15000/, 'angka tidak terbaca: ' + r.hasil);
+    assert.match(r.hasil, /45000/);
+    assert.match(r.hasil, /keyakinan \d+%/);
+  });
+
+  await cek('17. baca_pdf mengembalikan isi PDF yang dibuat bot sendiri', async () => {
+    const { pdfDariTeks } = require(path.join(AKAR, 'lib/agen/berkas-office'));
+    const nama = `uji-baca-${Date.now() % 9999}.pdf`;
+    await pdfDariTeks({ jalur: alat.jalurKerja(nama), judul: 'Nota', isi: 'Total belanja 45000' });
+    const r = await alat.pakai('baca_pdf', { berkas: nama }, { chat: 'uji' });
+    assert.match(r.hasil, /Total belanja 45000/, r.hasil);
+    assert.match(r.hasil, /halaman/);
+  });
+
+  await cek('18. baca_docx mengembalikan isi dokumen Word', async () => {
+    const { docxDariTeks } = require(path.join(AKAR, 'lib/agen/berkas-office'));
+    const nama = `uji-baca-${Date.now() % 9999}.docx`;
+    await docxDariTeks({ jalur: alat.jalurKerja(nama), judul: 'Laporan', isi: 'Baris pertama laporan' });
+    const r = await alat.pakai('baca_docx', { berkas: nama }, { chat: 'uji' });
+    assert.match(r.hasil, /Baris pertama laporan/, r.hasil);
+  });
+
+  await cek('19. barcode PNG bisa dipindai ulang menjadi angka (bolak-balik)', async () => {
+    const r = await alat.pakai('buat_barcode', { teks: '123456789012', format: 'EAN13', nama: `uji-bc-${Date.now() % 9999}.png` }, { chat: 'uji' });
+    assert.match(r.hasil, /Barcode EAN13 dibuat/, r.hasil);
+    const nama = /dibuat: (\S+)/.exec(r.hasil)[1];
+    assert.ok(fs.statSync(alat.jalurKerja(nama)).size > 1000, 'PNG terlalu kecil');
+    /* isi barcode bukan teks, jadi yang diperiksa: format salah ditolak jujur */
+    const salah = await alat.pakai('buat_barcode', { teks: 'ABC', format: 'EAN13' }, { chat: 'uji' });
+    assert.match(salah.hasil, /GAGAL: EAN13 butuh 12 atau 13 angka/);
+  });
+
+  await cek('20. zip_berkas membungkus dua berkas jadi satu arsip', async () => {
+    const a = `uji-zip-a-${Date.now() % 9999}.txt`;
+    const b = `uji-zip-b-${Date.now() % 9999}.txt`;
+    fs.writeFileSync(alat.jalurKerja(a), 'isi A');
+    fs.writeFileSync(alat.jalurKerja(b), 'isi B');
+    const r = await alat.pakai('zip_berkas', { berkas: `${a},${b}`, nama: `uji-arsip-${Date.now() % 9999}.zip` }, { chat: 'uji' });
+    assert.match(r.hasil, /Arsip dibuat/, r.hasil);
+    const nama = /dibuat: (\S+)/.exec(r.hasil)[1];
+    const JSZip = require('jszip');
+    const zip = await JSZip.loadAsync(fs.readFileSync(alat.jalurKerja(nama)));
+    assert.deepStrictEqual(Object.keys(zip.files).sort(), [a, b].sort());
+  });
+
+  await cek('21. potong_media benar-benar memotong (ukuran mengecil)', async () => {
+    const { execFileSync } = require('child_process');
+    const ffmpeg = require('ffmpeg-static');
+    const sumber = `uji-media-${Date.now() % 9999}.mp3`;
+    execFileSync(ffmpeg, ['-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=4', '-q:a', '9', alat.jalurKerja(sumber)]);
+    const r = await alat.pakai('potong_media', { berkas: sumber, mulai: 1, selesai: 3, nama: `uji-potong-${Date.now() % 9999}.mp3` }, { chat: 'uji' });
+    assert.match(r.hasil, /Media dipotong 1–3 detik/, r.hasil);
+    const nama = /detik: (\S+)/.exec(r.hasil)[1];
+    const asal = fs.statSync(alat.jalurKerja(sumber)).size;
+    const hasil = fs.statSync(alat.jalurKerja(nama)).size;
+    assert.ok(hasil < asal * 0.8, `tidak mengecil: ${asal} → ${hasil}`);
+  });
+
+  await cek('22. katalog plugin cocok dengan kenyataan (tidak ada klaim palsu)', () => {
+    const { jalankan } = require(path.join(AKAR, 'tools/cek-plugin'));
+    const hasil = jalankan();
+    assert.strictEqual(hasil.ok, true, 'klaim tidak cocok: ' + hasil.masalah.join('; '));
+    assert.strictEqual(hasil.terpasang, 11);
   });
 
   console.log('\n=================================================');

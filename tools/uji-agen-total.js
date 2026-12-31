@@ -337,14 +337,18 @@ console.log('='.repeat(74));
     assert.match(r.hasil, /PDF dibuat/);
     const jalur = path.join(process.env.AGEN_KERJA, 'laporan.pdf');
     const isi = fs.readFileSync(jalur);
-    assert.equal(isi.slice(0, 8).toString(), '%PDF-1.4', 'header PDF salah');
+    /* Versi PDF tidak dikunci ke 1.4: yang wajib adalah strukturnya sah dan
+       berkasnya bisa DIBACA pembaca lain. Dulu uji ini hanya memeriksa string,
+       sehingga PDF yang ditolak pdf.js tetap dianggap lulus. */
+    assert.match(isi.slice(0, 8).toString(), /^%PDF-1\.\d/, 'header PDF salah');
     assert.match(isi.slice(-20).toString(), /%%EOF/, 'penutup PDF tidak ada');
     assert.ok(isi.length > 500, 'PDF terlalu kecil');
-    /* xref harus menunjuk offset yang benar */
-    const teks = isi.toString('latin1');
-    const startxref = Number((teks.match(/startxref\s+(\d+)/) || [])[1]);
-    assert.ok(startxref > 0 && startxref < teks.length, 'startxref di luar berkas');
-    assert.match(teks.slice(startxref, startxref + 4), /xref/, 'tabel xref tidak di posisi yang ditunjuk');
+    const { getDocumentProxy, extractText } = require('unpdf');
+    const dokumen = await getDocumentProxy(new Uint8Array(isi));
+    const hasil = await extractText(dokumen, { mergePages: true });
+    assert.strictEqual(hasil.totalPages, 1, 'jumlah halaman salah');
+    assert.match(String(hasil.text), /Laporan Uji/, 'judul tidak terbaca pembaca PDF lain');
+    assert.match(String(hasil.text), /poin A/, 'isi tidak terbaca pembaca PDF lain');
   });
 
   await cek('15b. buat_docx menghasilkan DOCX (zip) berisi word/document.xml', async () => {

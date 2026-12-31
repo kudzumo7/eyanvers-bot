@@ -615,14 +615,6 @@ Tidak ada mesin yang bisa menjamin nol kesalahan. Yang dijaga otomatis adalah
 bot selalu menyebutkan alasan saat gagal, menyebutkan sumber saat mengutip, dan
 tidak pernah mengarang gambar/berkas yang tidak jadi.
 
-## Skill Hermes
-
-`official/creative/simple-english` (menulis ulang jadi bahasa sederhana) sudah
-terpasang di sisi Hermes. Skill hub tidak punya paket bernama "anti-slop" atau
-"unslop" — `hermes skills search slop` mengembalikan 4 hasil dan tidak satu pun
-cocok, jadi penegakannya dibuat di dalam bot (berkas di atas), bukan sekadar
-berkas aturan yang tidak pernah dijalankan.
-
 ## Verifikasi klaim — "jangan mengaku sudah melakukan"
 
 Kesalahan agen yang paling merusak bukan salah kata, tapi **klaim palsu**:
@@ -646,49 +638,19 @@ Dua bug yang ditemukan uji saat membuatnya:
 
 Hitungannya di `/health` → `detail.verifikasi`.
 
-## Skill Hermes — 150 skill, dibangkitkan dari disk
+## Skill Hermes DIHAPUS — diganti plugin yang benar-benar bekerja
 
-`skills-manifest.json` **tidak diketik tangan**. Ia dibangkitkan dari keadaan
-nyata di disk:
+Percobaan sebelumnya memasang **150 skill Hermes** lalu mengklaim "kemampuan
+lengkap". Itu keliru dan sudah dibuang: `skills-manifest.json`, alat
+pasang/periksanya, dan 150 berkas `SKILL.md` **tidak ada lagi** di repo ini.
+Alasannya sederhana — tidak satu pun dari berkas itu menambah tindakan yang
+bisa dilakukan bot WhatsApp ini.
 
-```
-npm run skill:manifest     # tulis ulang manifest dari <HERMES_HOME>/skills
-npm run skill:cek          # ada / kurang / mati (DILEWATI kalau `hermes` tak ada)
-npm run skill:pasang       # pasang yang kurang, satu per satu, laporkan gagal apa adanya
-```
+Penggantinya: **plugin** yang benar-benar menghasilkan sesuatu. Lihat
+`docs/PLUGIN.md` dan `plugins-manifest.json`. Katalog plugin mencatat, untuk
+tiap kemampuan: pustaka GitHub yang dipakai, alat yang terdaftar, hasil uji,
+dan — untuk yang gagal — alasannya.
 
-| Sumber | Jumlah | Keterangan |
-|---|---|---|
-| `official` (Nous Research, 142 katalog) | **117** | kurasi resmi, dipindai `skills-guard` (verdict SAFE) |
-| `hub` (Anthropic, OpenAI, LobeHub, K2) | **33** | docx/pdf/pptx/xlsx, canvas-design, figma, transcribe, playwright, dll. |
-| **Total terpasang** | **150** | 27 kategori · **150/150 aktif**, 0 kurang |
-
-Diperiksa sungguhan dengan `PATH` berisi `hermes`: **150 manifest · 150 terpasang
-· 0 kurang**. Kalau `hermes` tidak ada (mis. sandbox CI), pemeriksa menyatakan
-**DILEWATI** — bukan lulus palsu.
-
-Dua bug pelaporan yang ketemu saat memperbanyak skill:
-
-- `hermes skills list` memotong nama panjang (`agent-merge-conflic…`) karena
-  lebar terminal → 16 skill yang SUDAH terpasang dilaporkan "kurang". Kini
-  `COLUMNS=400` dipaksa saat membaca daftar.
-- Sebagian skill dipasang bertingkat (`skills/mlops/training/dspy`), sedangkan
-  pemeriksa hanya mencari dua tingkat → dilaporkan "tanpa SKILL.md". Kini
-  ditelusuri sampai 4 tingkat.
-
-Yang **gagal** dipasang dan dilaporkan terbuka: 25 skill resmi (`anatomy`,
-`dcf-model`, `blogwatcher`, …) dan 6 dari sumber lain **tidak bisa diambil dari
-hub** meski berkasnya ada di GitHub (`HTTP 200` lewat API). Penyebabnya di sisi
-hub, bukan sandbox; tidak ada yang dipalsukan sebagai "berhasil".
-
-### Batas jujur
-
-Skill Hermes hidup di sisi **Python** (`hermes`). Bot WhatsApp ini Node:
-skill **tidak menambah kemampuan bot** dan tidak mengubah jawabannya. Yang
-menjaga jawaban tetap bersih dan jujur adalah `anti-slop.js` dan
-`verifikasi.js` di dalam bot. Skill dipakai saat kerja dengan Hermes/agen
-(desain, dokumen, riset, rekayasa), dan manifestnya mencegah kita menjual
-kemampuan yang tidak ada.
 
 ## Ketahanan: empat akar "bot diam / bot lambat"
 

@@ -34,15 +34,23 @@ module.exports = {
 Setelah itu: `npm run uji:plugin`. Tidak ada langkah lain — alat langsung ikut
 di prompt agen, di menu, dan di log audit.
 
-## Yang sudah ada (5 plugin, alat 30 → 35)
+## Yang sudah ada (11 plugin, alat 30 → 41)
 
 | id | Kemampuan | Pustaka |
 |---|---|---|
-| `buat_qr` | teks/tautan → PNG QR 720 px | `qrcode` |
-| `baca_qr` | foto berisi QR → isi teksnya | `jsqr` + `sharp` |
+| `ocr_gambar` | **teks dari foto** (struk, nota, papan tulis) — OCR lokal ind+eng | `tesseract.js` |
+| `baca_pdf` | isi teks + jumlah halaman PDF | `unpdf` |
+| `baca_docx` | isi teks dokumen Word | `mammoth` |
 | `olah_pdf` | gabung / ambil halaman / putar PDF | `pdf-lib` |
 | `tabel_ke_excel` | CSV/TSV → `.xlsx` asli, angka sebagai angka | `xlsx` |
+| `buat_qr` | teks/tautan → PNG QR 720 px | `qrcode` |
+| `baca_qr` | foto berisi QR → isi teksnya | `jsqr` + `sharp` |
+| `buat_barcode` | PNG CODE128/EAN13/CODE39 | `jsbarcode` |
+| `zip_berkas` | beberapa berkas → satu `.zip` | `jszip` |
+| `potong_media` | potong audio/video (detik ke detik) | `ffmpeg-static` |
 | `hitung` | aritmatika tepat, pengurai sendiri (bukan `eval`) | — |
+
+Total: **11 plugin · 41 alat** (30 inti + 11 plugin).
 
 ## Pengaman
 
@@ -62,3 +70,19 @@ di prompt agen, di menu, dan di log audit.
   sel `["Kopi", 15000]`.
 - Menu memuat kelima label; prompt agen memuat kelima id.
 - Setiap panggilan tercatat di `database/agen-log.jsonl`.
+
+
+## Yang BELUM — ditulis terbuka, bukan disembunyikan
+
+`plugins-manifest.json` bagian `belum` memuat 9 kemampuan yang **tidak** saya
+pasang, lengkap dengan alasannya. Contoh:
+
+- **suara jadi teks (TTS)**: `msedge-tts` diuji 4 cara (`toFile`, `toStream`,
+  `arrayBuffer`) — layanan menutup koneksi sebelum audio selesai. Tidak ada mp3
+  yang terbukti dihasilkan → tidak dipasang.
+- **screenshot web**: butuh browser ±300 MB (Playwright), risiko build Railway.
+- **kompres video**: ffmpeg ada, tapi batas CPU server belum diukur.
+
+Periksa sendiri: `npm run plugin:cek` — skrip ini gagal (exit 1) kalau ada klaim
+"terpasang" yang tidak cocok dengan kenyataan, atau klaim "belum" yang ternyata
+sudah ada.

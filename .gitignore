@@ -52,3 +52,7 @@ database/agen-pakai.json
 database/ingatan.json
 tmp/agen-kerja/
 database/status-bot.json
+
+# data bahasa OCR (diunduh sekali saat dipakai, disimpan di folder data)
+*.traineddata
+database/tesseract/
