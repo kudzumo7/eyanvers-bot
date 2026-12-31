@@ -63,6 +63,15 @@ cek('teks utuh terbaca kembali', /Baris teks biasa/.test(rich.teksDariRich(paylo
   const isiPesan = JSON.stringify(paket || {});
   cek('isi kartu memuat judul & kedua baris', /KEMAMPUAN/.test(isiPesan) && /baris satu/.test(isiPesan) && /baris dua/.test(isiPesan), String(paket && Object.keys(paket)));
   cek('tanpa relayMessage jatuh ke teks (tidak hilang)', hasil.tingkat === 'teks', 'tingkat=' + hasil.tingkat);
+  /* REGRESI "cuma bubblechat, tidak ada jawaban": jalur native dulu aktif
+     bawaan, dan dari nomor biasa gelembungnya kosong di HP penerima. */
+  cek('bawaan mengirim TEKS (bukan kartu native yang bisa kosong)',
+    new AIRich('Uji bawaan').tingkat() === 'teks', 'tingkat=' + new AIRich('Uji bawaan').tingkat());
+  const sebelum = terkirim.length;
+  await kirimKartu(sockTiruan, '628111@s.whatsapp.net', { judul: 'Kosong', teks: ['', '   '], kirim: {} });
+  cek('teks kosong tidak dikirim sebagai gelembung hampa', terkirim.length === sebelum + 1
+    && JSON.stringify(terkirim[terkirim.length - 1].paket).includes('Kosong'),
+    'terkirim=' + (terkirim.length - sebelum));
 
   console.log(`\n${lulus} lulus, ${gagal} gagal`);
   process.exit(gagal ? 1 : 0);

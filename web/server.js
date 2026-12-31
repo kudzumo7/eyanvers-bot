@@ -19,9 +19,23 @@ const ENV = path.join(ROOT, '.env');
 const PORT = process.env.PORT || process.env.WEB_PORT || 8080;
 let botChild = null;
 let botLog = [];
-const DASH_USER = process.env.DASHBOARD_USER || '';
-const DASH_PASS = process.env.DASHBOARD_PASS || '';
-const AUTH_AKTIF = !!(DASH_USER && DASH_PASS);
+/* Sandi panel bisa datang dari env hosting ATAU dari berkas yang diisi pemilik
+   lewat WhatsApp (`sandi <baru>`), jadi dibaca ulang tiap permintaan — bukan
+   dikunci sebagai konstanta saat modul dimuat. Dulu `AUTH_AKTIF` konstanta:
+   sandi yang diganti dari WhatsApp tidak akan pernah berlaku sebelum restart. */
+const kunciRuntime = require('../lib/kunci-runtime');
+kunciRuntime.muat();
+let _panelCache = { pada: 0, user: '', pass: '' };
+function panelSandi() {
+  const now = Date.now();
+  if (now - _panelCache.pada > 4000) {
+    _panelCache = { pada: now, user: process.env.DASHBOARD_USER || '', pass: process.env.DASHBOARD_PASS || '' };
+  }
+  return _panelCache;
+}
+const dashUser = () => panelSandi().user;
+const dashPass = () => panelSandi().pass;
+const authAktif = () => !!(dashUser() && dashPass());
 /* HOSTING=1 dipasang tools/hosting.js — dipakai untuk memutuskan apakah panel
    boleh menyalakan bot sendiri (jangan sampai laptop + hosting jalan bersama:
    dua instance nomor sama saling tendang = 440 connectionReplaced). */
@@ -56,15 +70,39 @@ function mulaiBot(sebab = '') {
   return true;
 }
 
+/* ---------- sesi masuk (cookie) ----------
+   Tautan sekali-pakai (`login` dari WhatsApp) menukar token menjadi cookie
+   12 jam, supaya halaman avatar tidak minta sandi terus. */
+const sesi = new Map();   // id -> { exp }
+function sesiSah(req) {
+  const cookie = String(req.headers.cookie || '');
+  const m = /(?:^|;\s*)sesi=([A-Za-z0-9_-]+)/.exec(cookie);
+  if (!m) return false;
+  const s = sesi.get(m[1]);
+  if (!s) return false;
+  if (s.exp < Date.now()) { sesi.delete(m[1]); return false; }
+  return true;
+}
+function beriSesi(res) {
+  const id = require('crypto').randomBytes(16).toString('base64url');
+  sesi.set(id, { exp: Date.now() + 12 * 3600 * 1000 });
+  if (sesi.size > 200) { const k = [...sesi.keys()].slice(0, 50); for (const x of k) sesi.delete(x); }
+  res.setHeader('Set-Cookie', 'sesi=' + id + '; Path=/; HttpOnly; Max-Age=' + 12 * 3600 + '; SameSite=Lax');
+  return id;
+}
+
 function bertoken(req) {
-  if (!AUTH_AKTIF) return true;
+  if (!authAktif()) return true;
   const auth = req.headers.authorization || '';
   if (auth.startsWith('Basic ')) {
     const [u2, p2] = Buffer.from(auth.slice(6), 'base64').toString().split(':');
-    if (u2 === DASH_USER && p2 === DASH_PASS) return true;
+    if (u2 === dashUser() && p2 === dashPass()) return true;
   }
   const t = new URL(req.url, 'http://x').searchParams.get('token');
-  return t === DASH_PASS;
+  if (t && t === dashPass()) return true;
+  /* tautan sekali-pakai dari WhatsApp; hangus begitu terpakai */
+  if (t && kunciRuntime.periksaSekali(t)) return true;
+  return sesiSah(req);
 }
 function sessionsDirSafe(env) {
   if (env.SESSION_DIR && env.SESSION_DIR.trim()) return env.SESSION_DIR.trim();
@@ -440,6 +478,26 @@ const server = http.createServer(async (req, res) => {
      /avatar.svg, /avatar.png, /avatar/mesin.js, /avatar/model.vrm ----
      Semua di balik Basic Auth seperti /agent. Pengecualian: PNG untuk foto
      profil boleh publik HANYA bila AVATAR_PUBLIK=1. */
+  /* /masuk?token=… — tukar tautan sekali-pakai jadi cookie 12 jam.
+     Ditaruh SEBELUM gerbang auth mana pun supaya bisa diakses tanpa sandi. */
+  if (u.pathname === '/masuk') {
+    const t = u.searchParams.get('token') || '';
+    const sah = !!t && (t === dashPass() || kunciRuntime.periksaSekali(t));
+    if (!sah) {
+      const badan = '<!doctype html><meta charset="utf-8"><title>Masuk</title>'
+        + '<body style="font:16px system-ui;background:#0b0d10;color:#e7e9ee;display:grid;place-items:center;height:100vh;margin:0">'
+        + '<div style="max-width:34rem;padding:1.5rem;border:1px solid #262b35;border-radius:14px">'
+        + '<h1 style="font-size:1.1rem;margin:0 0 .6rem">Tautan masuk tidak berlaku</h1>'
+        + '<p style="color:#9aa4b2;margin:0">Tautan hanya sekali pakai dan berlaku 10 menit. '
+        + 'Kirim <code>login</code> di WhatsApp bot untuk tautan baru.</p></div></body>';
+      res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(badan);
+    }
+    beriSesi(res);
+    res.writeHead(302, { Location: '/' });
+    return res.end();
+  }
+
   if (u.pathname === '/avatar' || u.pathname === '/avatar-2d' || u.pathname === '/avatar.svg'
       || u.pathname === '/avatar.png' || u.pathname === '/avatar/mesin.js'
       || u.pathname.startsWith('/avatar/model/') || u.pathname === '/avatar/info') {

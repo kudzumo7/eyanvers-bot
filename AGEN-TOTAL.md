@@ -485,3 +485,28 @@ Kalau kartu gagal di tengah jalan, `kirimKartu()` **jatuh ke teks** — isi yang
 sama tetap terkirim, tidak ada pesan yang hilang. Diuji di
 `npm run uji:airich` (11 pemeriksaan). Di sisi penerima, WhatsApp lama yang
 belum mengenal rich response akan menampilkan versi kartu/teks — isinya sama.
+
+## Mengisi kunci & masuk panel dari WhatsApp
+
+Dulu dua hal ini wajib lewat halaman Variables hosting, dan kalau sandinya lupa
+pemilik tidak bisa masuk ke panel maupun avatar sama sekali. Sekarang bisa dari
+WhatsApp — **hanya nomor owner, hanya di chat pribadi**:
+
+| Kirim | Hasil |
+|---|---|
+| `kunci` | daftar kunci: terisi/belum, dari mana, tersamar |
+| `kunci gemini <KEY>` | simpan kunci pembaca gambar — langsung berlaku, tanpa deploy |
+| `kunci groq <KEY>` / `kunci openrouter <KEY>` | kunci penyedia lain |
+| `uji kunci` | panggil Gemini sungguhan, laporkan hasilnya |
+| `hapus kunci gemini` | kembali memakai env hosting |
+| `sandi <SANDI-BARU>` | ganti sandi panel & avatar (min 6 karakter) |
+| `login` | tautan `/masuk?token=…` berlaku 10 menit, sekali pakai |
+
+Yang disimpan masuk ke `<folderData>/kunci-agen.json` dan `panel-login.json`
+(mode 600, folder tahan-restart), lalu disalin ke `process.env` **dan** ke objek
+`config` yang sudah dimuat — jadi tidak perlu restart. Kunci tidak pernah
+ditampilkan utuh: di WhatsApp selalu tersamar (`AQ.Ab8…377 karakter`).
+
+Tautan `login` menukar token sekali-pakai menjadi cookie sesi 12 jam, sehingga
+halaman `/avatar` tidak minta sandi terus. Diuji di `npm run uji:panel`
+(18 pemeriksaan, termasuk server web sungguhan).

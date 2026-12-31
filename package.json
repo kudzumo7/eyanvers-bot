@@ -54,7 +54,7 @@
     "uji:migrasi": "node tools/uji-migrasi-sesi.js",
     "uji:mongo-nyata": "node tools/uji-mongo-nyata.js",
     "uji:pack": "node tools/uji-hermes-pack.js",
-    "uji:panel": "node tools/uji-statuspage.js",
+    "uji:panel": "node tools/uji-panel.js",
     "uji:panel-agent": "node tools/uji-panel-agent.js",
     "uji:panel-pairing": "node tools/uji-panel-pairing.js",
     "uji:pasang": "node tools/uji-pasang-skill.js",

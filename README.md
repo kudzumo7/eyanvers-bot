@@ -332,3 +332,9 @@ dengan `&latar=0&papan=0`. Versi ringan: `/avatar-2d`. Detail: `AGEN-TOTAL.md`.
 Menu dan jawaban panjang dikirim sebagai kartu gaya asisten AI (judul, bagian,
 tabel, kaki) — bukan dinding teks. Matikan dengan `AIRICH=off`, ubah ambang
 panjang lewat `AIRICH_BATAS_KARTU` (bawaan 600 karakter).
+
+## Isi kunci & masuk panel tanpa dashboard hosting
+
+Dari WhatsApp (owner, chat pribadi): `kunci gemini <KEY>` untuk pembaca gambar,
+`sandi <SANDI-BARU>` untuk login web, `login` untuk tautan masuk sekali pakai.
+Detail: `AGEN-TOTAL.md`.

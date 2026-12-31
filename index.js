@@ -39,6 +39,11 @@ const fs = require('fs');
 const path = require('path');
 const qrcode = require('qrcode-terminal');
 
+/* Kunci API & sandi panel yang diisi pemilik lewat WhatsApp disalin ke env
+   SEBELUM config.js dibaca — config membaca process.env sekali di awal. */
+const kunciRuntime = require('./lib/kunci-runtime');
+kunciRuntime.muat();
+
 const cfg = require('./config');
 const db = require('./lib/database');
 const serialize = require('./lib/serialize');
@@ -93,6 +98,14 @@ function tulisStatusBot(paksa = false) {
       visi: STATUS_BOT.visi,
       ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
       alat: Object.keys(alatAgen.ALAT).length,
+      kunci: (() => {
+        try {
+          const st = kunciRuntime.status().kunci;
+          const out = {};
+          for (const [nama, v] of Object.entries(st)) out[nama] = v.terisi ? (v.dari || 'env') : false;
+          return out;
+        } catch (_) { return {}; }
+      })(),
       airich: (() => {
         try {
           const info = require('./lib/airich').infoWa();
@@ -150,6 +163,9 @@ const BATAS_KARTU = Number(process.env.AIRICH_BATAS_KARTU || 600);
 
 async function kirimKaya(teks, opsi = {}) {
   const isi = String(teks || '');
+  /* Jangan pernah mengirim pesan kosong: gelembung tanpa isi itulah yang
+     membuat orang mengira bot "muncul tapi tidak menjawab". */
+  if (!isi.trim()) { console.error('[KIRIM] teks kosong — tidak dikirim'); return { tingkat: 'kosong' }; }
   const mauKartu = AIRICH_ON && (opsi.paksa || isi.length >= BATAS_KARTU);
   if (mauKartu) {
     try {
@@ -161,7 +177,9 @@ async function kirimKaya(teks, opsi = {}) {
         kaki: opsi.kaki || 'asisten bot ini',
         kirim: { quoted: msg },
       });
-      if (hasil && (hasil.tingkat === 'native' || hasil.tingkat === 'kartu')) return hasil;
+      /* kirimKartu() sudah MENGIRIM sendiri (termasuk saat jatuh ke teks).
+         Jadi apa pun tingkatannya, jangan kirim lagi — dulu bisa dobel. */
+      if (hasil && hasil.tingkat && hasil.tingkat !== 'kosong') return hasil;
     } catch (e) {
       console.error('[AIRICH] kartu gagal, kirim teks biasa:', String((e && e.message) || e).slice(0, 100));
     }
@@ -1205,6 +1223,17 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     if (JALUR_KOSONG.includes(String(m.type || '')) && (!m.isGroup || agenInti.dipanggilDiGrup(m, cfg))) {
       await m.reply('Belum bisa kubaca — kirim teks, foto, atau video ya.');
       return;
+    }
+  }
+
+  /* ---- PERINTAH PEMILIK (kunci & sandi panel) ----
+     Dijalankan paling awal supaya bisa dipakai walau otak AI sedang mati. */
+  if (ownerMode && !m.isGroup) {
+    try {
+      const pemilik = require('./lib/perintah-pemilik');
+      if (await pemilik.tangani({ teks: m.text, pribadi: true, kirim: kirimUntuk(m, msg) })) return;
+    } catch (e) {
+      console.error('[PEMILIK] perintah gagal:', String((e && e.message) || e).slice(0, 120));
     }
   }
 
