@@ -34,9 +34,9 @@ function bertoken(req) {
   return t === DASH_PASS;
 }
 function sessionsDirSafe(env) {
-  /* simpan session di /tmp bila di hosting (filesystem (semi)read-only) */
   if (env.SESSION_DIR && env.SESSION_DIR.trim()) return env.SESSION_DIR.trim();
-  return process.platform === 'linux' && process.env.NODE_ENV === 'production' ? '/tmp/eyanvers-sessions' : './sessions';
+  /* sama dengan config.js, supaya web dan bot melihat folder yang sama */
+  return fs.existsSync('/data') ? '/data/sessions' : './sessions';
 }
 
 /* ---------- util .env ---------- */
@@ -93,7 +93,7 @@ function getStatus() {
     ownerName: env.OWNER_NAME || 'Eyan',
     totalPerintah: total,
     kategori,
-    sessionAda: fs.existsSync(path.join(ROOT, env.SESSION_DIR || 'sessions')),
+    sessionAda: fs.existsSync(path.resolve(ROOT, sessionsDirSafe(env))),
     botBerjalan: !!(botChild && botChild.exitCode === null),
     versi: 'Desember 2026',
     siap: !!(env.PAIRING_NUMBER || env.OWNER_NUMBER)
@@ -469,10 +469,17 @@ const server = http.createServer(async (req, res) => {
         await new Promise(r => setTimeout(r, 500));
         if (pairEpoch !== epoch) return json(res, 200, { ok: true, code: pairState.code || '', message: 'Digantikan permintaan kode yang lebih baru' });
 
+        /* sisa percobaan yang belum tertaut membuat WhatsApp menolak login: buang dulu */
+        try {
+          const dir = path.resolve(ROOT, sessionsDirSafe(parseEnv()));
+          const creds = JSON.parse(fs.readFileSync(path.join(dir, 'creds.json'), 'utf8'));
+          if (!creds.account) fs.rmSync(dir, { recursive: true, force: true });
+        } catch (_) {}
+
         /* 2) spawn proses pairing BARU */
         botLog = [];
         pairState = { phase: 'menunggu-kode', code: '', number: num, since: Date.now() };
-        botChild = spawn('node', ['pair.js'], { cwd: ROOT, env: { ...process.env, PAIRING_NUMBER: num } });
+        botChild = spawn('node', ['pair.js'], { cwd: ROOT, env: { ...process.env, PAIRING_NUMBER: num, PAIR_NOW: '1' } });
         const catat = d => { botLog.push(d.toString()); if (botLog.length > 300) botLog.shift(); };
         botChild.stdout.on('data', catat);
         botChild.stderr.on('data', catat);
@@ -487,7 +494,7 @@ const server = http.createServer(async (req, res) => {
           if (pairEpoch !== epoch) { clearInterval(cek); return kirim({ ok: true, code: pairState.code || '', message: 'Digantikan permintaan kode yang lebih baru' }); }
           const gabung = botLog.join('');
           if (!pairState.code) {
-            const m = gabung.match(/KODE PAIRING WHATSAPP[\s\S]{0,400}?([A-Z0-9]{4}-[A-Z0-9]{4})/) || gabung.match(/([A-Z0-9]{4}-[A-Z0-9]{4})/);
+            const m = gabung.match(/\[PAIRING\][^\n]*KODE: ([A-Z0-9]{4}-[A-Z0-9]{4})/);
             if (m) { pairState.code = m[1]; pairState.phase = 'menunggu-tautan'; }
           }
           if (/\[CONNECTED\]/.test(gabung)) {
@@ -515,7 +522,7 @@ const server = http.createServer(async (req, res) => {
     let linked = pairState.phase === 'tertautan';
     try {
       const env = parseEnv();
-      const credsPath = path.join(ROOT, sessionsDirSafe(env), 'creds.json');
+      const credsPath = path.resolve(ROOT, sessionsDirSafe(env), 'creds.json');
       if (fs.existsSync(credsPath)) {
         const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
         if (creds.registered) linked = true;
@@ -528,7 +535,7 @@ const server = http.createServer(async (req, res) => {
     try { execFile('pkill', ['-9', '-f', 'pair\\.js']); } catch (_) {}
     try {
       const env = parseEnv();
-      fs.rmSync(path.join(ROOT, sessionsDirSafe(env)), { recursive: true, force: true });
+      fs.rmSync(path.resolve(ROOT, sessionsDirSafe(env)), { recursive: true, force: true });
     } catch (_) {}
     pairState = { phase: 'idle', code: '', number: '', since: 0 };
     return json(res, 200, { ok: true, message: 'Session direset! Silakan buat kode pairing baru.' });
@@ -542,7 +549,7 @@ server.listen(PORT, '0.0.0.0', () => {
   if (process.env.BOT_AUTOSTART === '1') {
     try {
       const env = parseEnv();
-      const credsPath = path.join(ROOT, sessionsDirSafe(env), 'creds.json');
+      const credsPath = path.resolve(ROOT, sessionsDirSafe(env), 'creds.json');
       if (fs.existsSync(credsPath)) {
         console.log('🤖 Session ditemukan — menjalankan bot EYANVERS...');
         botChild = spawn('node', ['index.js'], { cwd: ROOT, env: process.env });

@@ -69,7 +69,9 @@ let lastOpenAt = 0;   // waktu terakhir koneksi WA terbuka (untuk watchdog)
 let pairBusy = false;
 let pairError = '';
 let requestPairingNow = async () => {};
-let wantCode = 0;
+/* web/server.js menjalankan pair.js dengan PAIR_NOW=1: minta kode begitu WhatsApp siap.
+   Tanpa ini tidak ada yang meminta kode, sehingga halaman /pair menunggu sia-sia. */
+let wantCode = process.env.PAIR_NOW === '1' ? Date.now() : 0;
 let sockReady = false;
 let magick = null; // null = belum dicek
 require('child_process').execFile('convert', ['-version'], (e) => { magick = !e; });
@@ -164,8 +166,9 @@ async function startBot() {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger)
     },
-    /* label di WhatsApp → Perangkat tertaut: "<deviceApp> (<deviceOs>)" */
-    browser: [cfg.deviceOs || 'Ubuntu', cfg.deviceApp || cfg.botName || 'EYANVERS', '1.0.0'],
+    /* Nama peramban harus yang dikenal WhatsApp: nama bebas (mis. "Hermes") membuat
+       permintaan kode pairing ditolak "bad-request". Tampil di HP: "Chrome (Ubuntu)". */
+    browser: [cfg.deviceOs || 'Ubuntu', 'Chrome', '22.04'],
     markOnlineOnConnect: true,
     generateHighQualityLinkPreview: true,
     syncFullHistory: false,
