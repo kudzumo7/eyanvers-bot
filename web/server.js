@@ -34,7 +34,9 @@ function bertoken(req) {
   return t === DASH_PASS;
 }
 function sessionsDirSafe(env) {
-  if (env.SESSION_DIR && env.SESSION_DIR.trim()) return env.SESSION_DIR.trim();
+  /* variabel hosting menang: begitu .env dibuat, parseEnv() tidak lagi memuatnya */
+  const dir = String(process.env.SESSION_DIR || env.SESSION_DIR || '').trim();
+  if (dir) return dir;
   /* sama dengan config.js, supaya web dan bot melihat folder yang sama */
   return fs.existsSync('/data') ? '/data/sessions' : './sessions';
 }
@@ -256,6 +258,10 @@ function mulaiPantau() {
         $('kodeBox').style.display = 'none';
         toast('🎉 Bot berhasil ditautkan!');
         muat();
+      } else if (st.phase === 'gagal') {
+        clearInterval(pantauTimer);
+        $('kodeBox').style.display = 'none';
+        $('pairStatus').innerHTML = '⚠️ Kode kedaluwarsa — klik <b>Buat Kode Pairing</b> lagi';
       } else {
         $('pairStatus').innerHTML = st.phase === 'proses-berhenti' ? '⚠️ Proses bot berhenti — klik <b>Buat Kode Pairing</b> lagi' : '⏳ Menunggu penautan di HP... masukkan kode SEKARANG (berlaku ±2 menit)';
       }
@@ -283,7 +289,12 @@ async function pair() {
 }
 async function resetSess() {
   if (!confirm('Hapus session login lama? Gunakan hanya jika pairing gagal terus.')) return;
-  await fetch('/api/reset-session', { method: 'POST' });
+  const r = await fetch('/api/reset-session', { method: 'POST' });
+  if (!r.ok) return toast('Gagal reset sesi', false);
+  clearInterval(pantauTimer);
+  $('kodeBox').textContent = '';
+  $('kodeBox').style.display = 'none';
+  $('pairStatus').style.display = 'none';
   toast('🗑️ Session direset! Buat kode pairing baru.');
   muat();
 }
@@ -480,7 +491,15 @@ const server = http.createServer(async (req, res) => {
         botLog = [];
         pairState = { phase: 'menunggu-kode', code: '', number: num, since: Date.now() };
         botChild = spawn('node', ['pair.js'], { cwd: ROOT, env: { ...process.env, PAIRING_NUMBER: num, PAIR_NOW: '1' } });
-        const catat = d => { botLog.push(d.toString()); if (botLog.length > 300) botLog.shift(); };
+        const catat = d => {
+          botLog.push(d.toString()); if (botLog.length > 300) botLog.shift();
+          /* teruskan kejadian penautan ke log server, tanpa kode & nomor */
+          for (const baris of d.toString().split('\n')) {
+            if (/\[(PAIRING|CONNECTED|DISCONNECT|RECONNECT|LOGGED OUT|WATCHDOG|FATAL)\]/.test(baris)) {
+              console.log(baris.replace(/KODE: \S+/, 'KODE: ****').replace(/\+?\d{8,}/g, '+****'));
+            }
+          }
+        };
         botChild.stdout.on('data', catat);
         botChild.stderr.on('data', catat);
         botChild.once('exit', () => {
@@ -520,6 +539,9 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && u.pathname === '/api/pair/status') {
     let linked = pairState.phase === 'tertautan';
+    if (!linked && pairState.code && botLog.join('').includes('[PAIRING] Kode kedaluwarsa')) {
+      pairState.code = ''; pairState.phase = 'gagal';
+    }
     try {
       const env = parseEnv();
       const credsPath = path.resolve(ROOT, sessionsDirSafe(env), 'creds.json');
