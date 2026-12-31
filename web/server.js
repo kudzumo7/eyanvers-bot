@@ -375,10 +375,18 @@ const server = http.createServer(async (req, res) => {
      isinya hanya "hidup", tidak membocorkan data apa pun. */
   if (u.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
+    /* keadaan DETAIL bot (foto/video masuk, pembaca gambar, isi ingatan)
+       ditulis bot ke berkas, karena panel dan bot dua proses berbeda. */
+    let detail = null;
+    try {
+      const durable = require('../lib/durable');
+      detail = JSON.parse(fs.readFileSync(durable.berkasData('status-bot.json'), 'utf8'));
+    } catch (_) { detail = null; }
     return res.end(JSON.stringify({
       ok: true,
       uptime: Math.round(process.uptime()),
       bot: (botChild && botChild.exitCode === null) ? 'hidup' : 'mati',
+      detail,
     }));
   }
 

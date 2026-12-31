@@ -64,6 +64,45 @@ const { sleep, isOwner, numberFromJid, tanggal } = require('./lib/utils');
 /* menuCore = registry kosong (commands/index.js). Dipakai untuk navigasi menu
    angka; tanpa perintah terdaftar, semua cabangnya otomatis tidak jalan. */
 const menuCore = require('./commands');
+/* pembaca media non-teks: stiker, dokumen, kontak, lokasi, polling */
+const mediaAgen = require('./lib/agen/media');
+/* daftar alat agen = daftar kemampuan bot yang sebenarnya (dipakai menu) */
+const alatAgen = require('./lib/agen/alat');
+/* ---------------- STATUS BOT (untuk /health) ----------------
+   Tanpa ini, "bot diam" tidak bisa dibedakan dari "foto tidak sampai".
+   Penghitung di bawah ditulis ke berkas supaya panel (web/server.js) bisa
+   membacanya — panel dan bot beda proses. */
+const durable = require('./lib/durable');
+const STATUS_BOT = { mulai: Date.now(), media: {}, gagal: {}, visi: '', berkasStatus: durable.berkasData('status-bot.json') };
+let jamStatus = 0;
+function tulisStatusBot(paksa = false) {
+  const sekarang = Date.now();
+  if (!paksa && sekarang - jamStatus < 3000) return;
+  jamStatus = sekarang;
+  try {
+    const data = {
+      ok: true,
+      versi: process.env.RAILWAY_GIT_COMMIT_SHA || process.env.GIT_COMMIT || '',
+      tahanRestart: durable.tahanRestart(),
+      folderData: durable.folderData(),
+      connected,
+      nomor: cfg.botNumber || cfg.pairingNumber || '',
+      uptime: Math.round(process.uptime()),
+      media: STATUS_BOT.media,
+      gagal: STATUS_BOT.gagal,
+      visi: STATUS_BOT.visi,
+      ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
+      alat: Object.keys(alatAgen.ALAT).length,
+      waktu: new Date().toISOString(),
+    };
+    require('fs').writeFileSync(STATUS_BOT.berkasStatus, JSON.stringify(data));
+  } catch (_) { /* status tidak boleh mengganggu bot */ }
+}
+function catatMedia(jenis, ok = true) {
+  STATUS_BOT.media[jenis] = (STATUS_BOT.media[jenis] || 0) + 1;
+  if (!ok) STATUS_BOT.gagal[jenis] = (STATUS_BOT.gagal[jenis] || 0) + 1;
+  tulisStatusBot(true);
+}
 
 const logger = pino({ level: 'silent' });
 let sock = null;
@@ -98,6 +137,8 @@ const AGEN_SAJA = String(process.env.AGEN_SAJA ?? '1') !== '0';
 
 /** pembungkus kirim WhatsApp untuk agen */
 function kirimUntuk(m, msg) {
+  /* isi bisa Buffer (hasil unduhan) atau jalur berkas */
+  const isi = (x) => (Buffer.isBuffer(x) ? x : fs.readFileSync(x));
   return {
     teks: (t) => sock.sendMessage(m.chat, { text: String(t) }, { quoted: msg }),
     berkas: async (jalur, opsi = {}) => sock.sendMessage(m.chat, {
@@ -106,6 +147,17 @@ function kirimUntuk(m, msg) {
       mimetype: 'application/octet-stream',
       caption: String(opsi.keterangan || ''),
     }, { quoted: msg }),
+    /* dipakai alat agen: unduh_media, buat_stiker, olah_gambar, avatar */
+    gambar: (x, opsi = {}) => sock.sendMessage(m.chat, {
+      image: isi(x), caption: String(opsi.keterangan || ''),
+    }, { quoted: msg }),
+    video: (x, opsi = {}) => sock.sendMessage(m.chat, {
+      video: isi(x), mimetype: 'video/mp4', caption: String(opsi.keterangan || ''),
+    }, { quoted: msg }),
+    audio: (x, opsi = {}) => sock.sendMessage(m.chat, {
+      audio: isi(x), mimetype: opsi.mimetype || 'audio/mpeg', ptt: !!opsi.ptt,
+    }, { quoted: msg }),
+    stiker: (x) => sock.sendMessage(m.chat, { sticker: isi(x) }, { quoted: msg }),
   };
 }
 let panelAgentHandler = null;
@@ -126,6 +178,10 @@ const panel = (process.env.STATUS_PANEL === '0') ? null : require('./lib/statusp
   requestCode: () => requestPairingNow(true),
   panel: panelAgentHandler,
 });
+/* status ditulis berkala supaya /health di panel tetap segar walau bot lama diam */
+setInterval(() => tulisStatusBot(true), 20000).unref?.();
+tulisStatusBot(true);
+
 if (panel && !panel.terkunci) {
   console.log(`\x1b[33m[STATUS]\x1b[0m Panel pairing terbuka di port ${panel.port} TANPA token. ` +
     'Kalau port ini bisa diakses dari internet, set STATUS_TOKEN supaya nomor & kode pairing tidak dilihat orang lain.');
@@ -1107,14 +1163,27 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     }
   }
 
-  /* Media yang belum bisa dibaca jangan dibiarkan DIAM: pengguna mengira bot
-     rusak. Satu kalimat pendek, hanya untuk pesan yang benar-benar disapa
-     (di grup tetap butuh tag/balasan). */
+  /* Media yang TIDAK punya jalur sama sekali jangan dibiarkan DIAM: pengguna
+     mengira bot rusak. Satu kalimat pendek, dan di grup tetap butuh tag/balasan.
+     (Stiker, dokumen, kontak, lokasi, polling sudah punya jalur sendiri di
+     blok agen di bawah — lihat lib/agen/media.js.) */
   if (AGEN_SAJA && !m.text && !m.fromMe) {
-    const TAK_DIDUKUNG = ['stickerMessage', 'documentMessage', 'contactMessage', 'contactsArrayMessage',
-      'locationMessage', 'liveLocationMessage', 'pollCreationMessage', 'buttonsMessage'];
-    if (TAK_DIDUKUNG.includes(String(m.type || '')) && (!m.isGroup || agenInti.dipanggilDiGrup(m, cfg))) {
+    const JALUR_KOSONG = ['buttonsMessage', 'listMessage', 'templateMessage', 'interactiveMessage'];
+    if (JALUR_KOSONG.includes(String(m.type || '')) && (!m.isGroup || agenInti.dipanggilDiGrup(m, cfg))) {
       await m.reply('Belum bisa kubaca — kirim teks, foto, atau video ya.');
+      return;
+    }
+  }
+
+  /* ---- MENU ---- 
+     Dulu `.menu` dibuat dari registry perintah; registry itu kini kosong, jadi
+     menu diambil dari DAFTAR ALAT AGEN yang benar-benar ada. Tidak ada baris
+     yang menjual fitur yang tidak jalan. */
+  {
+    const teksMenu = String(m.text || '').trim().toLowerCase();
+    const mintaMenu = /^[.!\/#]?(menu|help|bantuan|fitur|kemampuan)$/.test(teksMenu);
+    if (mintaMenu && (!m.isGroup || m.prefix || agenInti.dipanggilDiGrup(m, cfg))) {
+      await m.reply(alatAgen.menuTeks());
       return;
     }
   }
@@ -1135,6 +1204,7 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     const sumberFoto = adaFoto ? cariMedia('imageMessage') : null;
     const sumberVideo = adaFoto ? cariMedia('videoMessage') : null;
     if (sumberFoto) {
+      catatMedia('foto');
       try {
         const isiFoto = await sumberFoto.download();
         const buf = Buffer.isBuffer(isiFoto) ? isiFoto : Buffer.from(isiFoto || []);
@@ -1148,7 +1218,10 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
           console.log('[AGEN] foto diterima: ' + Math.round(buf.length / 1024) + ' KB · ' + gambarAgen.mime);
         }
       } catch (e) {
+        catatMedia('foto', false);
         console.error('[AGEN] gagal mengunduh foto:', String((e && e.message) || e).slice(0, 120));
+        await m.reply('Fotonya gagal kuunduh dari WhatsApp. Coba kirim ulang ya.');
+        return;
       }
     }
 
@@ -1157,6 +1230,7 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
        tidak ada gambar untuk dibaca. Sekarang beberapa frame diambil lewat
        ffmpeg lalu dikirim seperti foto. */
     if (!gambarAgen && sumberVideo) {
+      catatMedia('video');
       try {
         const isiVideo = await sumberVideo.download();
         const buf = Buffer.isBuffer(isiVideo) ? isiVideo : Buffer.from(isiVideo || []);
@@ -1175,16 +1249,78 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
           console.log('[AGEN] video diterima: ' + Math.round(buf.length / 1024) + ' KB · ' + detik.toFixed(0) + ' dtk · ' + frames.length + ' frame');
         }
       } catch (e) {
+        catatMedia('video', false);
         console.error('[AGEN] gagal membaca video:', String((e && e.message) || e).slice(0, 120));
+        await m.reply('Videonya gagal kuunduh dari WhatsApp. Coba kirim ulang atau pakai video lebih pendek ya.');
+        return;
       }
+    }
+
+    /* ---- STIKER: webp → png, lalu dibaca seperti foto ---- */
+    if (!gambarAgen && adaFoto && m.type === 'stickerMessage') {
+      try {
+        const buf = await m.download();
+        const hasilStiker = await mediaAgen.bacaStiker(buf);
+        catatMedia('stiker');
+        if (hasilStiker.gambar) {
+          gambarAgen = hasilStiker.gambar;
+          console.log('[AGEN] stiker dibaca sebagai gambar');
+        } else console.log('[AGEN] stiker gagal: ' + hasilStiker.alasan);
+      } catch (e) {
+        console.error('[AGEN] gagal mengunduh stiker:', String((e && e.message) || e).slice(0, 120));
+      }
+    }
+
+    /* ---- DOKUMEN: teks/PDF/docx/gambar ---- */
+    let dokumenAgen = null;
+    let teksBerkas = '';
+    const sumberDokumen = adaFoto ? cariMedia('documentMessage') : null;
+    if (!gambarAgen && !dokumenAgen && sumberDokumen) {
+      catatMedia('dokumen');
+      try {
+        const buf = await sumberDokumen.download();
+        const batasDok = Number(process.env.AGEN_MAKS_DOKUMEN_MB || 12) * 1024 * 1024;
+        if (buf.length > batasDok) {
+          await m.reply('Berkasnya ' + (buf.length / 1048576).toFixed(1) + ' MB, terlalu besar untuk kubaca (maks ' + Number(process.env.AGEN_MAKS_DOKUMEN_MB || 12) + ' MB).');
+          return;
+        }
+        const nama = sumberDokumen.content?.fileName || m.content?.fileName || '';
+        const jenis = sumberDokumen.mimetype || m.mimetype || '';
+        const hasilDok = mediaAgen.bacaDokumen({ buffer: buf, nama, mime: jenis });
+        if (hasilDok.gambar) gambarAgen = hasilDok.gambar;
+        else if (hasilDok.dokumen) dokumenAgen = hasilDok.dokumen;
+        else if (hasilDok.teks) teksBerkas = 'Isi berkas "' + (nama || 'tanpa nama') + '":\n' + hasilDok.teks;
+        else {
+          await m.reply('Berkas itu ' + (hasilDok.alasan || 'belum bisa kubaca') + '. Kirim teks, foto, video, atau PDF ya.');
+          return;
+        }
+        console.log('[AGEN] dokumen dibaca: ' + (nama || jenis || 'tanpa nama') + ' · ' + Math.round(buf.length / 1024) + ' KB');
+      } catch (e) {
+        console.error('[AGEN] gagal membaca dokumen:', String((e && e.message) || e).slice(0, 120));
+      }
+    }
+
+    /* ---- KONTAK / LOKASI / POLLING: sudah berupa data, jadikan teks ---- */
+    const isiPesan = msg.message || {};
+    const teksMedia = [mediaAgen.teksKontak(isiPesan), mediaAgen.teksLokasi(isiPesan), mediaAgen.teksPolling(isiPesan)]
+      .filter(Boolean).join('\n\n');
+    if (teksMedia) catatMedia('teks-media');
+
+    /* Kalau ada media tapi tidak satu pun jalur menghasilkan apa pun, JANGAN
+       diam: pengguna tidak bisa membedakan "bot rusak" dari "bot sibuk". */
+    const adaMediaMasuk = ['imageMessage', 'videoMessage', 'stickerMessage', 'documentMessage'].includes(String(m.type || ''));
+    if (adaMediaMasuk && !gambarAgen && !dokumenAgen && !teksBerkas && !String(m.text || '').trim()) {
+      await m.reply('Pesan itu belum bisa kubaca (media gagal diproses). Coba kirim ulang, atau tulis maksudmu dalam teks ya.');
+      return;
     }
     try {
       if (m.chat) sock.sendPresenceUpdate?.('composing', m.chat).catch?.(() => {});
     } catch (_) {}
     try {
       const hasil = await agenInti.tangani({
-        pesan: teksAgen,
+        pesan: [teksAgen, teksBerkas, teksMedia].filter(Boolean).join('\n\n'),
         gambar: gambarAgen,
+        dokumen: dokumenAgen,
         chat: m.chat,
         pengirim: String(m.sender || m.chat || ''),
         kirim: kirimUntuk(m, msg),
@@ -1194,6 +1330,11 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
         ingatanPanjang,
         jadwal: jadwalAgen,
       });
+      try {
+        const v = aiLib.statusVisi ? aiLib.statusVisi() : null;
+        if (v) STATUS_BOT.visi = v.berhasil ? ('ok:' + v.berhasil) : (v.alasan.join(' · ') || '');
+      } catch (_) {}
+      tulisStatusBot(true);
       console.log(`[AGEN] chat=${String(m.chat).split('@')[0]} langkah=${hasil.langkah} alat=${hasil.alatDipakai.join(',') || '-'}`);
     } catch (e) {
       console.error('[AGEN] gagal:', String((e && e.message) || e).slice(0, 200));

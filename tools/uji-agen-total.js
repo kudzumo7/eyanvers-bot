@@ -43,6 +43,12 @@
  *  36. beberapa gambar sekaligus (frame video) dikirim sebagai banyak bagian
  *  37. lebih dari satu gambar → instruksi default berbicara soal video
  *  38. potonganVideo: mp4 sungguhan diubah jadi frame (ffmpeg)
+ *  39. menu hanya menyebut alat yang benar-benar terdaftar (dan tidak ada yang hilang)
+ *  40. unduh_media: tautan salah ditolak, gambar dari server lokal benar-benar dikirim
+ *  41. alat yang butuh kirim.stiker/berkas jujur saat jalurnya tidak tersedia
+ *  42. ingatan menerima bentuk objek MAUPUN (tanya, jawab) — dulu tersimpan "[object Object]"
+ *  43. riwayat ingatan benar-benar ikut dikirim ke model (bot tidak lupa)
+ *  44. berkas data (ingatan/fakta/jadwal) memakai folder tahan-restart
  * ========================================================================== */
 const assert = require('assert');
 const fs = require('fs');
@@ -757,6 +763,92 @@ console.log('='.repeat(74));
     assert.ok(detik >= 3 && detik <= 5, 'durasi video terbaca salah: ' + detik);
     assert.ok(frames.length >= 1, 'tidak ada frame yang dihasilkan');
     assert.ok(frames[0].png.length > 100, 'frame terlalu kecil / rusak');
+  });
+
+  /* ---------------- fitur lama yang kini jadi ALAT AGEN ---------------- */
+  const alatAgen = require(path.join(AKAR, 'lib', 'agen', 'alat'));
+
+  await cek('39. menu hanya menyebut alat yang ada (dan tidak ada yang terlewat)', () => {
+    const menu = alatAgen.menuTeks();
+    const disebut = new Set();
+    for (const [, isi] of alatAgen.MENU_BAGIAN) for (const [nama] of isi) disebut.add(nama);
+    const tidakAda = [...disebut].filter((n) => !alatAgen.ALAT[n]);
+    assert.deepStrictEqual(tidakAda, [], 'menu menyebut alat yang tidak terdaftar: ' + tidakAda.join(', '));
+    const terlewat = Object.keys(alatAgen.ALAT).filter((n) => !disebut.has(n));
+    assert.deepStrictEqual(terlewat, [], 'alat tidak muncul di menu: ' + terlewat.join(', '));
+    assert.doesNotMatch(menu, /Pakai kalau pengguna/i, 'menu masih memakai kalimat untuk model, bukan untuk manusia');
+  });
+
+  await cek('40. unduh_media: tautan salah ditolak, gambar nyata terkirim', async () => {
+    const http = require('http');
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwAB/AH/9tC0WQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'image/png' }); res.end(png); });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const port = server.address().port;
+    const terkirim = [];
+    const konteks = { chat: 'uji-unduh', kirim: { gambar: async (b, o) => terkirim.push({ jenis: 'gambar', panjang: b.length, ket: o && o.keterangan }) } };
+    try {
+      const salah = await alatAgen.pakai('unduh_media', { tautan: 'bukan-url' }, konteks);
+      assert.match(salah.hasil, /GAGAL/i, 'tautan bukan URL seharusnya ditolak');
+      const benar = await alatAgen.pakai('unduh_media', { tautan: 'http://127.0.0.1:' + port + '/foto.png', keterangan: 'uji' }, konteks);
+      assert.match(benar.hasil, /sudah dikirim/i, 'gambar tidak dilaporkan terkirim: ' + benar.hasil);
+      assert.strictEqual(terkirim.length, 1, 'kirim.gambar tidak dipanggil');
+      assert.strictEqual(terkirim[0].panjang, png.length, 'isi gambar tidak utuh');
+      assert.strictEqual(terkirim[0].ket, 'uji');
+    } finally {
+      server.close();
+    }
+  });
+
+  await cek('41. alat media jujur kalau jalur kirimnya tidak tersedia', async () => {
+    const r1 = await alatAgen.pakai('buat_stiker', { nama: 'tidak-ada.png' }, { chat: 'uji', kirim: {} });
+    assert.match(r1.hasil, /GAGAL/i);
+    const r2 = await alatAgen.pakai('unduh_media', { tautan: 'http://127.0.0.1:9/x.png' }, { chat: 'uji', kirim: {} });
+    assert.match(r2.hasil, /GAGAL/i, 'unduhan yang gagal harus dilaporkan, bukan diam');
+  });
+
+  /* --------------------------- ingatan --------------------------- */
+  await cek('42. ingatan menerima objek maupun argumen terpisah', () => {
+    const { buatIngatan } = require(path.join(AKAR, 'lib', 'ingatan'));
+    const berkas = path.join(SEMENTARA, 'ingatan-uji.json');
+    const ing = buatIngatan({ berkas });
+    ing.tambah('c1', { tanya: 'siapa aku', jawab: 'kamu Budi' });
+    ing.tambah('c1', 'lagi apa', 'sedang belajar');
+    const isi = ing.ambil('c1');
+    assert.strictEqual(isi.length, 2);
+    assert.strictEqual(isi[0].tanya, 'siapa aku', 'bentuk objek tidak tersimpan benar: ' + isi[0].tanya);
+    assert.strictEqual(isi[0].jawab, 'kamu Budi');
+    assert.strictEqual(isi[1].tanya, 'lagi apa');
+    assert.ok(!JSON.stringify(isi).includes('[object Object]'), 'masih menyimpan "[object Object]"');
+  });
+
+  await cek('43. riwayat ingatan ikut terkirim ke model', async () => {
+    const { buatIngatan } = require(path.join(AKAR, 'lib', 'ingatan'));
+    const berkas = path.join(SEMENTARA, 'ingatan-uji2.json');
+    const ing = buatIngatan({ berkas });
+    ing.tambah('chat-uji', 'namaku Budi', 'Halo Budi!');
+    let diterima = null;
+    const tanya = async (messages) => { diterima = messages; return 'Budi.'; };
+    await agenInti.tangani({ pesan: 'siapa namaku?', chat: 'chat-uji', pengirim: 'budi', kirim: {}, tanya, ingatan: ing, tinjau: false });
+    const isi = JSON.stringify(diterima);
+    assert.match(isi, /namaku Budi/, 'pertanyaan lama tidak ikut: ' + isi.slice(0, 200));
+    assert.match(isi, /Halo Budi/, 'jawaban lama tidak ikut');
+  });
+
+  await cek('44. data disimpan di folder tahan-restart kalau ada', () => {
+    const durable = require(path.join(AKAR, 'lib', 'durable'));
+    const asli = process.env.DATA_DIR;
+    try {
+      process.env.DATA_DIR = path.join(SEMENTARA, 'data-uji');
+      assert.strictEqual(durable.folderData(), process.env.DATA_DIR);
+      assert.strictEqual(durable.tahanRestart(), true);
+      assert.match(durable.berkasData('ingatan.json'), /data-uji/);
+    } finally {
+      if (asli === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = asli;
+    }
   });
 
   /* bersih-bersih */

@@ -359,3 +359,74 @@ dalam 2–4 detik. `gemini-flash-lite-latest` dipakai lebih dulu karena
 
 `npm run cek:visi` membuat gambar uji sendiri lalu memeriksa jawabannya —
 jalankan di hosting untuk tahu apakah foto akan terbaca di sana.
+
+## Fitur lama yang kini jadi alat agen
+
+Saat rombakan bot→agen, 112 berkas di `commands/` dihapus — termasuk
+**downloader** (TikTok/Instagram/YouTube), pencarian musik, cuaca, jadwal sholat.
+Itu keliru: perintahnya memang tidak dipakai lagi, tapi *kemampuannya* masih
+berguna. Sekarang kemampuan itu dikembalikan sebagai **alat agen**, jadi tidak
+perlu titik atau nama perintah:
+
+| Dulu | Sekarang |
+|---|---|
+| `.tiktok <url>` `.ig <url>` `.yt <url>` | kirim tautannya saja → `unduh_media` mengunduh lalu mengirim videonya |
+| `.spotify <judul>` | "cari lagu …" → `cari_musik` |
+| `.cuaca <kota>` | "cuaca di …" → `cuaca` |
+| `.sholat <kota>` | "jadwal sholat …" → `jadwal_sholat` |
+| `.sticker` (balas gambar) | `buat_stiker` (gambar dari folder kerja) |
+| `.tts` `.ringkas` `.tr` | `transkrip_suara`, `ringkas_teks`, `terjemah` |
+
+Menu (`menu` / `.menu` / `bantuan`) sekarang dibangun dari daftar alat yang
+benar-benar terdaftar — kalau sebuah alat tidak ada, barisnya hilang sendiri,
+jadi menu tidak mungkin menjual fitur yang sudah mati. Uji nomor 39 menjaga itu.
+
+Alat baru yang terdaftar (total 26): `unduh_media`, `cari_musik`, `cuaca`,
+`jadwal_sholat`, `terjemah`, `ringkas_teks`, `wiki`, `buat_stiker`, di samping
+alat lama (`jalankan_kode`, `buat_pdf`, `buat_docx`, `olah_gambar`,
+`avatar_agen`, `transkrip_suara`, `ingat`, `jadwalkan`, …).
+
+Diukur dengan layanan sungguhan: `cuaca Pekanbaru` → "Light rain shower, 25 °C";
+`jadwal_sholat Pekanbaru` → subuh 05:13, maghrib 18:20; `unduh_media` pada
+gambar 696 byte dari server uji → `kirim.gambar` dipanggil dengan isi utuh.
+
+Catatan jujur: TikTok/Instagram/YouTube bergantung layanan pihak ketiga
+(tikwm/yt-dlp). Kalau layanan itu menolak, alatnya menjawab GAGAL dengan
+alasannya — bukan pura-pura sudah mengirim.
+
+## Lupa ingatan — dua sebab, dua-duanya bug
+
+1. **Yang tersimpan bukan percakapan.** `lib/ingatan.tambah()` menerima
+   `tambah(chat, tanya, jawab)`, sedangkan agen memanggil
+   `tambah(chat, { tanya, jawab })`. Hasilnya yang masuk ke berkas adalah
+   `"[object Object]"` dan `"undefined"` — riwayat yang dikirim balik ke model
+   jadi sampah, jadi bot terasa lupa padahal berkasnya ada isi. Sekarang kedua
+   bentuk diterima dan ada uji yang menolak `[object Object]` (uji 42–43).
+2. **Berkasnya hilang tiap deploy.** Memori, fakta, dan jadwal ditulis ke
+   `database/` di dalam kontainer. Di Railway/Render folder itu ikut hilang saat
+   deploy/restart — jadi memang tidak mungkin ingat. Sekarang lokasinya lewat
+   `lib/durable.js`: `DATA_DIR` → `/data` (volume) → `database/` (lokal).
+
+**Yang perlu kamu lakukan di Railway:** tambahkan Volume dengan mount path
+`/data`. Tanpa volume, file tetap akan hilang saat deploy — bukan karena kode.
+`/health` sekarang menyebut `tahanRestart: true/false` supaya jelas.
+
+## "Tidak merespon foto/video" — sekarang bisa dilihat dari luar
+
+Diam tidak bisa dibedakan dari "media tidak sampai", jadi bot kini menulis
+status kecil ke `status-bot.json` dan panel meneruskannya lewat `/health`:
+
+```json
+{"bot":"hidup","detail":{"versi":"3da0bfc","tahanRestart":true,
+ "media":{"foto":2,"video":1},"gagal":{},"visi":"ok:gemini",
+ "ingatan":{"chats":1,"giliran":4},"alat":26}}
+```
+
+Artinya: `media.foto` naik = foto benar-benar sampai ke bot; `gagal.foto` naik =
+unduhan dari WhatsApp gagal (bot langsung menjawab "gagal kuunduh"); `visi`
+berisi pembaca gambar yang dipakai atau alasan kegagalannya. Kalau `media`
+kosong padahal kamu mengirim foto, masalahnya bukan di pembaca gambar.
+
+Selain itu, semua jalur media sekarang berakhir pada jawaban jujur, tidak pernah
+diam: gagal unduh, video terlalu besar, berkas tak dikenal, atau media yang
+gagal diproses.

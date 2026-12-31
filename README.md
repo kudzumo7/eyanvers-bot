@@ -305,3 +305,18 @@ pembaca gambar yang multimodal, maksimal `AGEN_MAKS_GAMBAR_MB` (6 MB). Di grup
 tetap berlaku aturan yang sama — foto diproses kalau bot di-tag atau dibalas.
 Kalau pembaca gambar sedang tidak tersedia, bot bilang jujur, bukan mengarang.
 Cek dengan `npm run cek:visi`.
+
+## Kemampuan, bukan daftar perintah
+
+Tidak perlu titik atau nama perintah. Cukup tulis maksudmu — misalnya kirim
+tautan TikTok ("unduh ini"), "cari lagu Sheila On 7", "cuaca di Pekanbaru",
+"jadwal sholat hari ini", "ringkas teks ini", "buat PDF dari catatan ini".
+Ketik `menu` untuk melihat daftar kemampuan yang **benar-benar ada** (menu
+dibangun dari daftar alat agen, bukan dari teks statis).
+
+## Data yang harus tahan deploy
+
+Memori, fakta, jadwal, dan status bot disimpan lewat `lib/durable.js`:
+`DATA_DIR` → `/data` (volume hosting) → `database/` (lokal). Di Railway,
+pasang **Volume** dengan mount path `/data`, kalau tidak semuanya hilang saat
+deploy. Cek di `/health`: `"tahanRestart": true`.
