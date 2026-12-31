@@ -365,7 +365,7 @@ bocor disamarkan. Alat `unslop` merapikan teks bebas. Detail: `AGEN-TOTAL.md`.
 
 ## Skill Hermes & verifikasi
 
-`skills-manifest.json` (19 skill) diperiksa dengan `npm run skill:cek` dan
-dipasang dengan `npm run skill:pasang`. Klaim palsu ("sudah kukirim" tanpa alat,
+`skills-manifest.json` (150 skill, dibangkitkan dengan `npm run skill:manifest`)
+diperiksa dengan `npm run skill:cek` dan dipasang dengan `npm run skill:pasang`. Klaim palsu ("sudah kukirim" tanpa alat,
 angka tanpa sumber) ditandai oleh `lib/agen/verifikasi.js` — lihat
 `AGEN-TOTAL.md`.

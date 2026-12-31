@@ -31,8 +31,13 @@ function hermesAda() {
 
 /* Baris tabel `hermes skills list`: │ nama │ kategori │ sumber │ trust │ status │ */
 function daftarSkill() {
+  /* COLUMNS lebar: tanpa ini rich MEMOTONG nama panjang ("agent-merge-conflic…")
+     sehingga skill yang benar-benar terpasang dilaporkan "kurang". Itu bukan
+     masalah kosmetik — laporan palsu seperti ini yang membuat orang percaya
+     pemasangan gagal padahal berhasil. */
   const keluaran = execFileSync(process.env.HERMES_BIN || 'hermes', ['skills', 'list'], {
     stdio: 'pipe', timeout: 90000, encoding: 'utf8',
+    env: { ...process.env, COLUMNS: process.env.COLUMNS || '400' },
   });
   const peta = new Map();
   for (const baris of String(keluaran).split('\n')) {
@@ -55,14 +60,20 @@ function berkasSkillAda(nama, kategori) {
     path.join(akar, 'skills', nama, 'SKILL.md'),
   ];
   for (const c of calon) if (fs.existsSync(c)) return true;
-  try {
-    const sub = fs.readdirSync(path.join(akar, 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory());
-    for (const d of sub) {
-      const c = path.join(akar, 'skills', d.name, nama, 'SKILL.md');
-      if (fs.existsSync(c)) return true;
+  /* Sebagian skill dipasang bertingkat (skills/mlops/training/dspy), jadi
+     pencarian dua tingkat saja tidak cukup. Ditelusuri sampai 4 tingkat. */
+  const telusuri = (dir, dalam) => {
+    if (dalam > 4) return false;
+    let isi = [];
+    try { isi = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return false; }
+    for (const d of isi) {
+      if (!d.isDirectory() || d.name.startsWith('.')) continue;
+      if (d.name === nama && fs.existsSync(path.join(dir, d.name, 'SKILL.md'))) return true;
+      if (telusuri(path.join(dir, d.name), dalam + 1)) return true;
     }
-  } catch (_) {}
-  return false;
+    return false;
+  };
+  return telusuri(path.join(akar, 'skills'), 0);
 }
 
 function jalankan() {

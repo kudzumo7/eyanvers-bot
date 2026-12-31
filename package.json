@@ -40,6 +40,7 @@
     "rekap:pasang": "node tools/rekap-pasang-skill.js",
     "siap:hosting": "node tools/siap-hosting.js",
     "skill:cek": "node tools/cek-skill-lengkap.js",
+    "skill:manifest": "node tools/buat-skill-manifest.js",
     "skill:pasang": "node tools/pasang-skill-manifest.js",
     "start": "node index.js",
     "status:sesi": "node tools/status-sesi.js",

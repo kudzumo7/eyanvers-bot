@@ -645,24 +645,49 @@ Dua bug yang ditemukan uji saat membuatnya:
 
 Hitungannya di `/health` → `detail.verifikasi`.
 
-## Skill Hermes yang dipakai
+## Skill Hermes — 150 skill, dibangkitkan dari disk
 
-`skills-manifest.json` berisi 19 skill yang **benar-benar menutup kemampuan di
-menu bot** (menulis, desain, dokumen, riset, rekayasa) — bukan daftar panjang
-supaya terlihat lengkap. Diperiksa dengan:
+`skills-manifest.json` **tidak diketik tangan**. Ia dibangkitkan dari keadaan
+nyata di disk:
 
 ```
-npm run skill:cek      # ada / kurang / mati (DILEWATI kalau `hermes` tak ada)
-npm run skill:pasang   # pasang yang kurang, satu per satu, laporkan gagal apa adanya
+npm run skill:manifest     # tulis ulang manifest dari <HERMES_HOME>/skills
+npm run skill:cek          # ada / kurang / mati (DILEWATI kalau `hermes` tak ada)
+npm run skill:pasang       # pasang yang kurang, satu per satu, laporkan gagal apa adanya
 ```
 
-Hasil di mesin ini: **19 manifest · 19 terpasang · 0 kurang**. Kalau `hermes`
-tidak terpasang, pemeriksaan menyatakan DILEWATI — bukan lulus palsu.
+| Sumber | Jumlah | Keterangan |
+|---|---|---|
+| `official` (Nous Research, 142 katalog) | **117** | kurasi resmi, dipindai `skills-guard` (verdict SAFE) |
+| `hub` (Anthropic, OpenAI, LobeHub, K2) | **33** | docx/pdf/pptx/xlsx, canvas-design, figma, transcribe, playwright, dll. |
+| **Total terpasang** | **150** | 27 kategori · **150/150 aktif**, 0 kurang |
 
-Catatan jujur: skill Hermes adalah sisi Python (`hermes`), sedangkan bot WhatsApp
-ini Node. Skill tidak mengubah kemampuan bot; ia panduan untuk kerja Hermes.
-Yang benar-benar menjaga jawaban tetap bersih dan jujur adalah `anti-slop.js`
-dan `verifikasi.js` di dalam bot.
+Diperiksa sungguhan dengan `PATH` berisi `hermes`: **150 manifest · 150 terpasang
+· 0 kurang**. Kalau `hermes` tidak ada (mis. sandbox CI), pemeriksa menyatakan
+**DILEWATI** — bukan lulus palsu.
+
+Dua bug pelaporan yang ketemu saat memperbanyak skill:
+
+- `hermes skills list` memotong nama panjang (`agent-merge-conflic…`) karena
+  lebar terminal → 16 skill yang SUDAH terpasang dilaporkan "kurang". Kini
+  `COLUMNS=400` dipaksa saat membaca daftar.
+- Sebagian skill dipasang bertingkat (`skills/mlops/training/dspy`), sedangkan
+  pemeriksa hanya mencari dua tingkat → dilaporkan "tanpa SKILL.md". Kini
+  ditelusuri sampai 4 tingkat.
+
+Yang **gagal** dipasang dan dilaporkan terbuka: 25 skill resmi (`anatomy`,
+`dcf-model`, `blogwatcher`, …) dan 6 dari sumber lain **tidak bisa diambil dari
+hub** meski berkasnya ada di GitHub (`HTTP 200` lewat API). Penyebabnya di sisi
+hub, bukan sandbox; tidak ada yang dipalsukan sebagai "berhasil".
+
+### Batas jujur
+
+Skill Hermes hidup di sisi **Python** (`hermes`). Bot WhatsApp ini Node:
+skill **tidak menambah kemampuan bot** dan tidak mengubah jawabannya. Yang
+menjaga jawaban tetap bersih dan jujur adalah `anti-slop.js` dan
+`verifikasi.js` di dalam bot. Skill dipakai saat kerja dengan Hermes/agen
+(desain, dokumen, riset, rekayasa), dan manifestnya mencegah kita menjual
+kemampuan yang tidak ada.
 
 ## Ketahanan: empat akar "bot diam / bot lambat"
 
