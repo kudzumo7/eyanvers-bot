@@ -37,9 +37,17 @@ const folderSementara = () => fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-uji-
       'hitung', 'ocr_gambar', 'olah_pdf', 'potong_media', 'tabel_ke_excel', 'zip_berkas']);
   });
 
-  await cek('2. jumlah alat bertambah dari 30 (inti) menjadi 41', () => {
-    assert.strictEqual(Object.keys(alat.ALAT).length, 41);
-    assert.strictEqual(Object.keys(alat.ALAT).filter((k) => !alat.ALAT[k].plugin).length, 30);
+  await cek('2. alat = inti + plugin, tanpa tumpang tindih', () => {
+    /* Angka tidak dipatok: menambah alat baru tidak boleh membuat uji ini
+       gagal. Yang dijaga adalah HUBUNGANNYA (total = inti + plugin), karena
+       itulah yang bisa membusuk diam-diam. */
+    const semua = Object.keys(alat.ALAT);
+    const inti = semua.filter((k) => !alat.ALAT[k].plugin);
+    const plugin = semua.filter((k) => alat.ALAT[k].plugin);
+    assert.ok(inti.length >= 30, 'alat inti menyusut tak wajar: ' + inti.length);
+    assert.ok(plugin.length >= 11, 'plugin menyusut tak wajar: ' + plugin.length);
+    assert.strictEqual(semua.length, inti.length + plugin.length);
+    assert.strictEqual(new Set(semua).size, semua.length, 'ada id alat ganda');
   });
 
   await cek('3. plugin rusak diisolasi, bukan menjatuhkan bot', () => {

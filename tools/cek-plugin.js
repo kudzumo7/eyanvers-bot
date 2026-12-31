@@ -42,8 +42,11 @@ function jalankan() {
     }
     if (!alat.ALAT[p.id]) {
       masalah.push(`${p.id}: klaim terpasang, tetapi tidak terdaftar di ALAT`);
-    } else if (!alat.ALAT[p.id].plugin) {
-      masalah.push(`${p.id}: terdaftar tetapi bukan plugin (dari kode inti)`);
+    } else if (!alat.ALAT[p.id].plugin && !p.inti) {
+      /* Entri bertanda `inti: true` memang kemampuan dari kode inti
+         (lib/agen/alat-tambahan.js), bukan berkas di plugins/. Tanpa tanda
+         ini, kemampuan inti tidak boleh ditulis di daftar "terpasang". */
+      masalah.push(`${p.id}: terdaftar tetapi bukan plugin (dari kode inti) — tandai "inti": true bila memang inti`);
     }
     const kurang = bisaDimuat(p.pustaka);
     if (kurang) masalah.push(`${p.id}: pustaka tidak bisa dimuat — ${kurang.join(', ')}`);

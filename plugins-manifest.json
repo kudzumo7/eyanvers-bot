@@ -1,29 +1,171 @@
 {
   "catatan": "Katalog kemampuan tambahan bot. Setiap baris 'terpasang' HARUS bisa dibuktikan oleh tools/cek-plugin.js (berkas plugin ada, id terdaftar, pustaka bisa dimuat). Yang belum siap ditulis apa adanya di 'belum' beserta alasannya — tidak ada yang disembunyikan.",
   "diperbarui": "2026-12-31",
-  "ringkasan": { "terpasang": 11, "belum": 9, "alat_inti": 30, "alat_total": 41 },
+  "ringkasan": {
+    "terpasang": 11,
+    "belum": 8,
+    "alat_inti": 32,
+    "alat_total": 43
+  },
   "terpasang": [
-    { "id": "ocr_gambar", "label": "baca teks foto", "plugin": "plugins/ocr-gambar.js", "pustaka": "tesseract.js", "github": "naptha/tesseract.js", "menghasilkan": "teks hasil OCR dari piksel gambar (ind+eng)", "uji": "foto 600x200 -> \"HARGA KOPI 15000 / TOTAL: 45000\"" },
-    { "id": "baca_pdf", "label": "baca isi PDF", "plugin": "plugins/baca-pdf.js", "pustaka": "unpdf", "github": "unjs/unpdf", "menghasilkan": "teks + jumlah halaman", "uji": "PDF hasil buat_pdf dibaca balik; pdf-parse ditolak karena menolak PDF sah" },
-    { "id": "baca_docx", "label": "baca isi Word", "plugin": "plugins/baca-docx.js", "pustaka": "mammoth", "github": "mwilliamson/mammoth.js", "menghasilkan": "teks dari .docx", "uji": "dokumen teks dibaca balik" },
-    { "id": "olah_pdf", "label": "olah PDF", "plugin": "plugins/olah-pdf.js", "pustaka": "pdf-lib", "github": "Hopding/pdf-lib", "menghasilkan": "PDF gabung/ambil/putar", "uji": "2 PDF -> 1 PDF, halaman bertambah" },
-    { "id": "tabel_ke_excel", "label": "tabel ke Excel", "plugin": "plugins/tabel-excel.js", "pustaka": "xlsx", "github": "SheetJS/sheetjs", "menghasilkan": ".xlsx asli, angka sebagai angka", "uji": "dibuka balik: [\"Kopi\", 15000]" },
-    { "id": "buat_qr", "label": "buat QR", "plugin": "plugins/buat-qr.js", "pustaka": "qrcode", "github": "soldair/node-qrcode", "menghasilkan": "PNG QR 720 px", "uji": "PNG nyata > 500 byte, dibaca balik" },
-    { "id": "baca_qr", "label": "baca QR", "plugin": "plugins/baca-qr.js", "pustaka": "jsqr + sharp", "github": "cozmo/jsQR", "menghasilkan": "isi teks QR dari foto", "uji": "bolak-balik isi cocok" },
-    { "id": "buat_barcode", "label": "buat barcode", "plugin": "plugins/barcode.js", "pustaka": "jsbarcode + @napi-rs/canvas", "github": "lindell/JsBarcode", "menghasilkan": "PNG CODE128/EAN13/CODE39", "uji": "EAN13 12 angka -> PNG 6 KB" },
-    { "id": "zip_berkas", "label": "bungkus jadi ZIP", "plugin": "plugins/zip-berkas.js", "pustaka": "jszip", "github": "Stuk/jszip", "menghasilkan": ".zip berisi beberapa berkas", "uji": "arsip dibuat, ukuran terlaporkan" },
-    { "id": "potong_media", "label": "potong audio/video", "plugin": "plugins/potong-media.js", "pustaka": "ffmpeg-static", "github": "eugeneware/ffmpeg-static", "menghasilkan": "berkas media terpotong", "uji": "mp3 4 dtk dipotong 1-3 dtk -> 8 KB" },
-    { "id": "hitung", "label": "hitung angka", "plugin": "plugins/hitung.js", "pustaka": "(tanpa pustaka — pengurai sendiri, bukan eval)", "github": "-", "menghasilkan": "hasil aritmatika tepat", "uji": "(1250000-350000)*12/100 = 108000; require/process ditolak" }
+    {
+      "id": "ocr_gambar",
+      "label": "baca teks foto",
+      "plugin": "plugins/ocr-gambar.js",
+      "pustaka": "tesseract.js",
+      "github": "naptha/tesseract.js",
+      "menghasilkan": "teks hasil OCR dari piksel gambar (ind+eng)",
+      "uji": "foto 600x200 -> \"HARGA KOPI 15000 / TOTAL: 45000\""
+    },
+    {
+      "id": "baca_pdf",
+      "label": "baca isi PDF",
+      "plugin": "plugins/baca-pdf.js",
+      "pustaka": "unpdf",
+      "github": "unjs/unpdf",
+      "menghasilkan": "teks + jumlah halaman",
+      "uji": "PDF hasil buat_pdf dibaca balik; pdf-parse ditolak karena menolak PDF sah"
+    },
+    {
+      "id": "baca_docx",
+      "label": "baca isi Word",
+      "plugin": "plugins/baca-docx.js",
+      "pustaka": "mammoth",
+      "github": "mwilliamson/mammoth.js",
+      "menghasilkan": "teks dari .docx",
+      "uji": "dokumen teks dibaca balik"
+    },
+    {
+      "id": "olah_pdf",
+      "label": "olah PDF",
+      "plugin": "plugins/olah-pdf.js",
+      "pustaka": "pdf-lib",
+      "github": "Hopding/pdf-lib",
+      "menghasilkan": "PDF gabung/ambil/putar",
+      "uji": "2 PDF -> 1 PDF, halaman bertambah"
+    },
+    {
+      "id": "tabel_ke_excel",
+      "label": "tabel ke Excel",
+      "plugin": "plugins/tabel-excel.js",
+      "pustaka": "xlsx",
+      "github": "SheetJS/sheetjs",
+      "menghasilkan": ".xlsx asli, angka sebagai angka",
+      "uji": "dibuka balik: [\"Kopi\", 15000]"
+    },
+    {
+      "id": "buat_qr",
+      "label": "buat QR",
+      "plugin": "plugins/buat-qr.js",
+      "pustaka": "qrcode",
+      "github": "soldair/node-qrcode",
+      "menghasilkan": "PNG QR 720 px",
+      "uji": "PNG nyata > 500 byte, dibaca balik"
+    },
+    {
+      "id": "baca_qr",
+      "label": "baca QR",
+      "plugin": "plugins/baca-qr.js",
+      "pustaka": "jsqr + sharp",
+      "github": "cozmo/jsQR",
+      "menghasilkan": "isi teks QR dari foto",
+      "uji": "bolak-balik isi cocok"
+    },
+    {
+      "id": "buat_barcode",
+      "label": "buat barcode",
+      "plugin": "plugins/barcode.js",
+      "pustaka": "jsbarcode + @napi-rs/canvas",
+      "github": "lindell/JsBarcode",
+      "menghasilkan": "PNG CODE128/EAN13/CODE39",
+      "uji": "EAN13 12 angka -> PNG 6 KB"
+    },
+    {
+      "id": "zip_berkas",
+      "label": "bungkus jadi ZIP",
+      "plugin": "plugins/zip-berkas.js",
+      "pustaka": "jszip",
+      "github": "Stuk/jszip",
+      "menghasilkan": ".zip berisi beberapa berkas",
+      "uji": "arsip dibuat, ukuran terlaporkan"
+    },
+    {
+      "id": "potong_media",
+      "label": "potong audio/video",
+      "plugin": "plugins/potong-media.js",
+      "pustaka": "ffmpeg-static",
+      "github": "eugeneware/ffmpeg-static",
+      "menghasilkan": "berkas media terpotong",
+      "uji": "mp3 4 dtk dipotong 1-3 dtk -> 8 KB"
+    },
+    {
+      "id": "hitung",
+      "label": "hitung angka",
+      "plugin": "plugins/hitung.js",
+      "pustaka": "(tanpa pustaka — pengurai sendiri, bukan eval)",
+      "github": "-",
+      "menghasilkan": "hasil aritmatika tepat",
+      "uji": "(1250000-350000)*12/100 = 108000; require/process ditolak"
+    },
+    {
+      "id": "teks_ke_suara",
+      "label": "teks jadi pesan suara",
+      "plugin": "lib/agen/alat-tambahan.js",
+      "pustaka": "msedge-tts",
+      "github": "Migushthe2nd/MsEdgeTTS",
+      "menghasilkan": "berkas MP3 (voice note) bahasa Indonesia",
+      "uji": "tools/uji-alat-tambahan.js — MP3 24 KB dari kalimat uji, tidak lewat jaringan palsu",
+      "inti": true
+    }
   ],
   "belum": [
-    { "kemampuan": "teks jadi suara (TTS)", "kandidat": "msedge-tts", "github": "Migushthe2nd/MsEdgeTTS", "alasan": "diuji di sandbox 4 kali (toFile/toStream/stream): layanan menutup koneksi sebelum audio selesai. Belum bisa dibuktikan menghasilkan mp3 -> tidak dipasang." },
-    { "kemampuan": "video -> teks (transkrip video)", "kandidat": "ffmpeg + whisper (STT)", "github": "openai/whisper", "alasan": "butuh kunci Groq/Whisper; alat transkrip_suara sudah ada untuk audio, video belum diuji." },
-    { "kemampuan": "PDF -> Word (.docx)", "kandidat": "pdf-parse + docx", "github": "dolanmiu/docx", "alasan": "belum diuji: tata letak (tabel/gambar) akan hilang; jangan janjikan konversi rapi." },
-    { "kemampuan": "kompres video", "kandidat": "ffmpeg-static (libx264)", "github": "eugeneware/ffmpeg-static", "alasan": "ffmpeg tersedia, tapi batas CPU server Railway belum diukur; kompresi bisa > 45 dtk (batas alat)." },
-    { "kemampuan": "kode QR dari logo/kustom", "kandidat": "qrcode + sharp", "github": "soldair/node-qrcode", "alasan": "belum diuji kualitas pindainya setelah logo ditempel." },
-    { "kemampuan": "baca spreadsheet .xlsx", "kandidat": "xlsx", "github": "SheetJS/sheetjs", "alasan": "pustaka sudah ada; alat baca belum dibuat — mudah, tinggal dikerjakan." },
-    { "kemampuan": "buat presentasi .pptx", "kandidat": "pptxgenjs", "github": "gitbrent/PptxGenJS", "alasan": "belum dipasang; alat buat_docx/buat_pdf sudah ada, pptx belum." },
-    { "kemampuan": "screenshot halaman web", "kandidat": "playwright", "github": "microsoft/playwright", "alasan": "butuh browser ±300 MB + unduhan binari; risiko build Railway. Tidak dipasang tanpa uji." },
-    { "kemampuan": "deteksi wajah/objek di foto", "kandidat": "@vladmandic/human / tfjs", "github": "vladmandic/human", "alasan": "sudah ada @tensorflow di node_modules, tapi model ±50 MB dan lambat di CPU server; belum diukur." }
+    {
+      "kemampuan": "video -> teks (transkrip video)",
+      "kandidat": "ffmpeg + whisper (STT)",
+      "github": "openai/whisper",
+      "alasan": "butuh kunci Groq/Whisper; alat transkrip_suara sudah ada untuk audio, video belum diuji."
+    },
+    {
+      "kemampuan": "PDF -> Word (.docx)",
+      "kandidat": "pdf-parse + docx",
+      "github": "dolanmiu/docx",
+      "alasan": "belum diuji: tata letak (tabel/gambar) akan hilang; jangan janjikan konversi rapi."
+    },
+    {
+      "kemampuan": "kompres video",
+      "kandidat": "ffmpeg-static (libx264)",
+      "github": "eugeneware/ffmpeg-static",
+      "alasan": "ffmpeg tersedia, tapi batas CPU server Railway belum diukur; kompresi bisa > 45 dtk (batas alat)."
+    },
+    {
+      "kemampuan": "kode QR dari logo/kustom",
+      "kandidat": "qrcode + sharp",
+      "github": "soldair/node-qrcode",
+      "alasan": "belum diuji kualitas pindainya setelah logo ditempel."
+    },
+    {
+      "kemampuan": "baca spreadsheet .xlsx",
+      "kandidat": "xlsx",
+      "github": "SheetJS/sheetjs",
+      "alasan": "pustaka sudah ada; alat baca belum dibuat — mudah, tinggal dikerjakan."
+    },
+    {
+      "kemampuan": "buat presentasi .pptx",
+      "kandidat": "pptxgenjs",
+      "github": "gitbrent/PptxGenJS",
+      "alasan": "belum dipasang; alat buat_docx/buat_pdf sudah ada, pptx belum."
+    },
+    {
+      "kemampuan": "screenshot halaman web",
+      "kandidat": "playwright",
+      "github": "microsoft/playwright",
+      "alasan": "butuh browser ±300 MB + unduhan binari; risiko build Railway. Tidak dipasang tanpa uji."
+    },
+    {
+      "kemampuan": "deteksi wajah/objek di foto",
+      "kandidat": "@vladmandic/human / tfjs",
+      "github": "vladmandic/human",
+      "alasan": "sudah ada @tensorflow di node_modules, tapi model ±50 MB dan lambat di CPU server; belum diukur."
+    }
   ]
 }

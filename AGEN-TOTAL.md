@@ -976,3 +976,45 @@ Yang sudah disiapkan supaya tinggal pakai:
 - Penjaga baru `tools/cek-kode-mati.js` (masuk gate): memeriksa 124 modul dan
   GAGAL kalau ada berkas modul yang tidak dirujuk siapa pun. Pengecualian harus
   didaftarkan beserta alasannya, jadi kode mati tidak bisa menumpuk lagi.
+
+## "Kenapa skill terasa sedikit?" — jawabannya angka
+
+Rombakan "bot → agen" mengganti 1525 nama perintah lama dengan 43 alat. Itu
+sebabnya menu terasa menyusut drastis. `tools/audit-fitur.js` (masuk gate)
+menghitung ulang setiap kali dijalankan, dari berkas yang benar-benar ada:
+
+| Ukuran | Angka |
+|---|---|
+| alat aktif yang bisa dipanggil agen | **43** (32 inti + 11 plugin) |
+| nama perintah lama (dari riwayat git) | 1525 |
+| punya padanan alat sekarang | 63 |
+| modul lib total | 124 |
+| modul terjangkau dari bot | 79 |
+| modul TERTINGGAL (kode ada, tak bisa dipanggil) | 45 → 32 permainan + 13 non-permainan |
+
+Sebagian besar 1525 nama itu duplikat, alias, dan pembungkus API yang sudah
+mati; yang benar-benar tertinggal adalah 45 modul. Pemilik bot menyebut "tanpa
+game masih banyak", dan itu benar: 13 modul non-permainan masih tidur.
+
+Dua yang paling terasa hilang sudah dikembalikan (`lib/agen/alat-tambahan.js`):
+
+- **`teks_ke_suara`** — voice note bahasa Indonesia lewat `msedge-tts` yang
+  sudah jadi dependensi tetapi tidak pernah dipakai. Diuji: MP3 24 KB jadi
+  dalam ±2,7 detik (layanan luar → uji berstatus DILEWATI bila jaringan mati).
+- **`publikasi_berkas`** — berkas di folder kerja jadi tautan `/media/…`
+  (`lib/media-publik.js` + rute `/media/` di web/server.js).
+
+Sisanya (audio-cari, gambar, isi-menu, karakter-kategori, media-publik,
+menu-dash, premium, spotify-ui, katalog-hermes, reaksi-stiker, kartu-gambar,
+htmlgame/arcade) belum disambungkan — disebut terbuka di audit, bukan disembunyikan.
+Permainan (32 modul arena/game) sengaja dibiarkan di luar karena pemilik bot
+memisahkan permainan dari daftar kemampuan.
+
+## Catatan uji 2026-12-31
+
+`tools/uji-plugin.js` dulu mematok angka 41/30 sehingga SETIAP penambahan alat
+membuat uji gagal padahal tidak ada yang rusak. Sekarang yang dijaga adalah
+hubungannya (total = inti + plugin, tidak ada id ganda), bukan angkanya.
+`plugins-manifest.json` juga diperbarui: TTS dipindahkan dari "belum" ke
+"terpasang" dengan bukti ujinya, dan entri kemampuan inti boleh memakai tanda
+`"inti": true`.
