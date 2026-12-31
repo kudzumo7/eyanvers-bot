@@ -19,6 +19,9 @@
  *  12. peninjau memperbaiki jawaban yang melenceng dari hasil alat
  *  13. semua penyedia AI mati → jawaban jujur, tidak menggantung
  *  14. audit: setiap alat tercatat di log
+ *  15. jawab secepat model tercepat: model lambat tidak menahan balasan
+ *  16. kalau satu-satunya yang cepat gagal, tetap menunggu yang sedang
+ *  17. semua gagal → balik cepat tanpa menggantung
  * ========================================================================== */
 const assert = require('assert');
 const fs = require('fs');
@@ -514,6 +517,48 @@ console.log('='.repeat(74));
       execFileSync(process.execPath, ['tools/siap-hosting.js'], { cwd: AKAR, env: { ...envBersih, PAIR_TOKEN: '' }, encoding: 'utf8', stdio: 'pipe' });
     } catch (e) { kode = e.status; }
     assert.equal(kode, 1, 'tanpa PAIR_TOKEN seharusnya keluar dengan kode 1');
+  });
+
+  await cek('15. model lambat tidak menahan balasan (jawab secepat yang tercepat)', async () => {
+    const kolektif = require(path.join(AKAR, 'lib', 'kolektif'));
+    const tunggu = (ms, teks) => new Promise((r) => setTimeout(() => r(teks), ms));
+    const mulai = Date.now();
+    const hasil = await kolektif.tanyaParalel({
+      penyedia: { cepat: () => tunggu(50, 'jawaban cepat'), lambat: () => tunggu(4000, 'jawaban lambat') },
+      daftar: ['cepat', 'lambat'], jeda: 200, batasMs: 8000, maks: 2,
+    });
+    const lama = Date.now() - mulai;
+    assert.ok(lama < 1200, 'masih menunggu model lambat: ' + lama + ' ms');
+    assert.equal(hasil.berhasil.length, 1, 'jawaban sah bukan 1: ' + hasil.berhasil.length);
+    assert.strictEqual(hasil.berhasil[0].penyedia, 'cepat');
+    assert.strictEqual(hasil.dipotong, true, 'hasil seharusnya ditandai dipotong');
+    assert.ok(hasil.masihJalan >= 1, 'tidak melaporkan model yang masih jalan');
+  });
+
+  await cek('16. yang cepat gagal → tetap menunggu yang sedang (tidak balik kosong)', async () => {
+    const kolektif = require(path.join(AKAR, 'lib', 'kolektif'));
+    const tunggu = (ms, teks) => new Promise((r) => setTimeout(() => r(teks), ms));
+    const gagal = (ms) => new Promise((_, j) => setTimeout(() => j(new Error('mati')), ms));
+    const hasil = await kolektif.tanyaParalel({
+      penyedia: { mati: () => gagal(30), sedang: () => tunggu(700, 'oke sedang') },
+      daftar: ['mati', 'sedang'], jeda: 200, batasMs: 8000, maks: 2,
+    });
+    assert.equal(hasil.berhasil.length, 1, 'jawaban sah bukan 1');
+    assert.strictEqual(hasil.berhasil[0].penyedia, 'sedang');
+    assert.strictEqual(hasil.dipotong, false, 'seharusnya tidak dipotong: semua sudah menjawab');
+  });
+
+  await cek('17. semua penyedia gagal → balik cepat, tanpa menggantung sampai batas', async () => {
+    const kolektif = require(path.join(AKAR, 'lib', 'kolektif'));
+    const gagal = (ms) => new Promise((_, j) => setTimeout(() => j(new Error('mati')), ms));
+    const mulai = Date.now();
+    const hasil = await kolektif.tanyaParalel({
+      penyedia: { a: () => gagal(30), b: () => gagal(60) },
+      daftar: ['a', 'b'], jeda: 200, batasMs: 30000, maks: 2,
+    });
+    assert.ok(Date.now() - mulai < 1000, 'menahan terlalu lama padahal semua gagal');
+    assert.equal(hasil.berhasil.length, 0);
+    assert.equal(hasil.semua.length, 2, 'catatan percobaan tidak lengkap');
   });
 
   /* bersih-bersih */

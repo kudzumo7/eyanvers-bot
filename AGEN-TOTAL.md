@@ -198,7 +198,7 @@ cabut alat `jalankan_kode` dari `ALAT` — sisanya tetap jalan.
 ## 7. Hasil uji
 
 `npm run uji:semua` (gate) → **33 skrip**, semuanya lulus setelah perapian ini
-(rinciannya di bawah). `npm run uji:agen` → **31 lulus · 0 gagal**, termasuk ingat otomatis (sapaan &
+(rinciannya di bawah). `npm run uji:agen` → **34 lulus · 0 gagal**, termasuk ingat otomatis (sapaan &
 pertanyaan tidak disimpan, fakta kembar tidak digandakan, lapis model hanya saat
 diminta, model rusak tidak menyimpan sampah), pencatat pemakaian (hitungan,
 persen berhasil, persist ke berkas, reset harian + riwayat), dan `siap-hosting`
@@ -238,6 +238,11 @@ Penyedia yang aktif saat itu: **kilo** & **openrouter** gratis; pollinations mem
   sendiri, jadi sesudahnya tetap jalan tanpa internet. Ada juga jalur 2D
   (`lib/avatar-vtuber.js`, SVG murni) untuk perangkat tanpa WebGL, thumbnail
   `/avatar.png`, dan alat agen `avatar_agen` untuk mengirim wajah lewat chat.
+- Jawaban agen tidak lagi menunggu model terlambat: `tanyaParalel` mengembalikan
+  hasil begitu ada jawaban sah + jeda tenggang (`AGENT_JEDA_TENGGANG_MS`, bawaan
+  3,5 dtk). Terukur pada penyedia sungguhan: **25,1 dtk → 3,8 dtk** untuk
+  pertanyaan yang sama. Juri (panggilan model tambahan) dilewati saat hasil
+  dipotong demi kecepatan.
 - `npm run uji:avatar` → **17 lulus · 0 gagal** (SVG sah, enam ekspresi berbeda,
   PNG 480 px, alat `avatar_agen` menghasilkan berkas, rute `/avatar*`, mesin 3D
   berisi three-vrm, dua karakter terdaftar lengkap, semua `.vrm` benar-benar glTF).

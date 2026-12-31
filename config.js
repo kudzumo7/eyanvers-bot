@@ -157,6 +157,9 @@ const cfg = {
     batasMs: Number(process.env.AGENT_BATAS_MS || 25000),
     tampilkanSumber: String(process.env.AGENT_SUMBER || '1') !== '0',
     maksModel: Math.min(Math.max(Number(process.env.AGENT_MAKS_MODEL || 4) || 4, 1), 15),
+    /* jeda tunggu sesudah jawaban pertama yang sah (ms). 0 = langsung jawab,
+       makin besar makin sabar menunggu model lain ikut menyumbang. */
+    jedaTenggang: Math.min(Math.max(Number(process.env.AGENT_JEDA_TENGGANG_MS ?? 3500) || 0, 0), 15000),
   },
 
   version: process.env.BOT_VERSION || '1.1.0',

@@ -86,6 +86,19 @@ dengan `AGEN_INGAT_OTOMATIS=0`) dan mencatat pemakaian kuota tiap penyedia
 
 ---
 
+### Kecepatan menjawab
+
+Agen bertanya ke beberapa model sekaligus, tapi **balasan dikirim begitu ada satu
+jawaban sah** (plus jeda tenggang 3,5 dtk supaya model lain yang hampir selesai
+boleh ikut). Model yang menggantung tidak lagi menahan semuanya:
+
+```
+pertanyaan sama, penyedia sama:  25,1 dtk  →  3,8 dtk
+```
+
+Atur di `.env` kalau perlu: `AGENT_JEDA_TENGGANG_MS` (0 = langsung jawab,
+3500 = bawaan, maks 15000), `AGENT_BATAS_MS`, `AGENT_MAKS_MODEL`.
+
 ## 4. Avatar VTuber (wajah agen)
 
 Wajah agen berupa **karakter 3D (VRM)** yang hidup di peramban: berkedip, menoleh
@@ -177,7 +190,7 @@ Sesi bisa dibuat tahan restart: **`SESI-PERSISTEN.md`**
 |---|---|
 | `npm start` / `npm run pair` | jalankan bot / tampilkan kode pairing |
 | `npm run uji:semua` | **gate**: semua uji sekaligus (33 skrip) |
-| `npm run uji:agen` | uji agen menyeluruh (31 pemeriksaan) |
+| `npm run uji:agen` | uji agen menyeluruh (34 pemeriksaan) |
 | `npm run uji:hermes-cli` | uji Hermes mode CLI (10 pemeriksaan) |
 | `npm run cek:hermes` | diagnosa Hermes (`--nyata` untuk uji jawaban) |
 | `npm run lengkapi:skill` | pasang skill Hermes yang belum ada (`--tarball` = cara pasti) |
@@ -197,7 +210,7 @@ Sesi bisa dibuat tahan restart: **`SESI-PERSISTEN.md`**
 
 ```
 npm run uji:semua            → 33 skrip: lulus semua
-npm run uji:agen             → 31 lulus · 0 gagal
+npm run uji:agen             → 34 lulus · 0 gagal
 npm run uji:hermes-cli       → 10 lulus · 0 gagal (termasuk jawaban "Siap")
 npm run cek:hermes -- --nyata → 5 lulus · 0 gagal
 npm run uji:kode             → 52 lulus · 0 gagal
