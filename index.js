@@ -125,6 +125,7 @@ function tulisStatusBot(paksa = false) {
          dari "balasan dicoba lalu ditolak WhatsApp" */
       balasan: (() => { try { return require('./lib/hitung-balas').ringkas(); } catch (_) { return null; } })(),
       kartu: STATUS_BOT.kartu || null,
+      kartuGalat: (() => { try { return require('./lib/airich').galatTerakhir(); } catch (_) { return null; } })(),
       agen: (() => {
         try { return { jejak: require('./lib/agen/inti').jejakTerakhir(), hasil: STATUS_BOT.agenHasil || null, galat: STATUS_BOT.galatAgen || null }; }
         catch (_) { return null; }
