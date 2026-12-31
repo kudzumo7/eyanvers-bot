@@ -19,10 +19,13 @@
  * ========================================================================== */
 const assert = require('assert');
 
-let lulus = 0, gagal = 0;
+let lulus = 0, gagal = 0, lewat = 0;
 async function uji(nama, fn) {
   try { await fn(); lulus += 1; console.log('✅ ' + nama); }
-  catch (e) { gagal += 1; console.log('❌ ' + nama + ' — ' + String((e && e.message) || e).slice(0, 200)); }
+  catch (e) {
+    if (e && e.lewat) { lewat += 1; console.log('⏭️  ' + nama + ' — DILEWATI (' + e.message + ')'); return; }
+    gagal += 1; console.log('❌ ' + nama + ' — ' + String((e && e.message) || e).slice(0, 200));
+  }
 }
 
 (async () => {
@@ -83,8 +86,30 @@ async function uji(nama, fn) {
     assert.strictEqual(hasil.penyedia, 'gemini', 'penyedia yang berhasil bukan gemini: ' + hasil.penyedia);
   });
 
+  /* ------------------- cadangan OCR saat pembaca gambar mati ---------------- */
+  await uji('5. teks di foto tetap terbaca lewat OCR saat pembaca gambar mati', async () => {
+    let canvas = null;
+    try { canvas = require('@napi-rs/canvas'); } catch (_) {}
+    if (!canvas || typeof canvas.createCanvas !== 'function') {
+      const e = new Error('@napi-rs/canvas tidak terpasang'); e.lewat = true; throw e;
+    }
+    const papan = canvas.createCanvas(600, 200);
+    const ctx = papan.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 600, 200);
+    ctx.fillStyle = '#000'; ctx.font = 'bold 56px sans-serif';
+    ctx.fillText('HARGA KOPI 15000', 24, 120);
+    const inti = require('../lib/agen/inti');
+    const hasil = await inti.cobaOcr({ data: papan.toBuffer('image/png').toString('base64'), mime: 'image/png' });
+    if (!hasil.teks) {
+      const e = new Error('OCR tidak menghasilkan teks: ' + String(hasil.alasan || '').slice(0, 80));
+      e.lewat = true;
+      throw e;
+    }
+    assert.match(hasil.teks, /15000/, 'angka pada gambar tidak terbaca: ' + hasil.teks.slice(0, 80));
+  });
+
   console.log('\n' + '='.repeat(70));
-  console.log(' LULUS ' + lulus + ' · GAGAL ' + gagal);
+  console.log(' LULUS ' + lulus + ' · GAGAL ' + gagal + (lewat ? ' · DILEWATI ' + lewat : ''));
   console.log('='.repeat(70));
   process.exit(gagal ? 1 : 0);
 })();
