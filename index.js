@@ -93,6 +93,12 @@ function tulisStatusBot(paksa = false) {
       visi: STATUS_BOT.visi,
       ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
       alat: Object.keys(alatAgen.ALAT).length,
+      airich: (() => {
+        try {
+          const info = require('./lib/airich').infoWa();
+          return { native: !!info.rich, paket: info.paket, versi: info.versi, alasan: info.alasanRich || '' };
+        } catch (e) { return { native: false, alasan: String((e && e.message) || e).slice(0, 80) }; }
+      })(),
       waktu: new Date().toISOString(),
     };
     require('fs').writeFileSync(STATUS_BOT.berkasStatus, JSON.stringify(data));
@@ -136,11 +142,38 @@ let jadwalBerhenti = null;
 const AGEN_SAJA = String(process.env.AGEN_SAJA ?? '1') !== '0';
 
 /** pembungkus kirim WhatsApp untuk agen */
+/* Balasan panjang dikirim sebagai kartu AIRich (gaya balasan asisten AI), bukan
+   dinding teks. Rangkaian lama sempat memutus sambungan ini: modul AIRich masih
+   ada, tapi jalur agen hanya mengirim teks polos. AIRICH=off memaksa teks biasa. */
+const AIRICH_ON = String(process.env.AIRICH || 'on').toLowerCase() !== 'off';
+const BATAS_KARTU = Number(process.env.AIRICH_BATAS_KARTU || 600);
+
+async function kirimKaya(teks, opsi = {}) {
+  const isi = String(teks || '');
+  const mauKartu = AIRICH_ON && (opsi.paksa || isi.length >= BATAS_KARTU);
+  if (mauKartu) {
+    try {
+      const { kirimKartu } = require('./lib/airich');
+      const hasil = await kirimKartu(sock, m.chat, {
+        judul: opsi.judul || (process.env.BOT_NAME || 'EYANVERS'),
+        teks: opsi.bagian || [isi],
+        tabel: opsi.tabel,
+        kaki: opsi.kaki || 'asisten bot ini',
+        kirim: { quoted: msg },
+      });
+      if (hasil && (hasil.tingkat === 'native' || hasil.tingkat === 'kartu')) return hasil;
+    } catch (e) {
+      console.error('[AIRICH] kartu gagal, kirim teks biasa:', String((e && e.message) || e).slice(0, 100));
+    }
+  }
+  return sock.sendMessage(m.chat, { text: isi }, { quoted: msg });
+}
+
 function kirimUntuk(m, msg) {
   /* isi bisa Buffer (hasil unduhan) atau jalur berkas */
   const isi = (x) => (Buffer.isBuffer(x) ? x : fs.readFileSync(x));
   return {
-    teks: (t) => sock.sendMessage(m.chat, { text: String(t) }, { quoted: msg }),
+    teks: (t) => kirimKaya(t),
     berkas: async (jalur, opsi = {}) => sock.sendMessage(m.chat, {
       document: fs.readFileSync(jalur),
       fileName: path.basename(jalur),
@@ -1183,7 +1216,14 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
     const teksMenu = String(m.text || '').trim().toLowerCase();
     const mintaMenu = /^[.!\/#]?(menu|help|bantuan|fitur|kemampuan)$/.test(teksMenu);
     if (mintaMenu && (!m.isGroup || m.prefix || agenInti.dipanggilDiGrup(m, cfg))) {
-      await m.reply(alatAgen.menuTeks());
+      /* menu = kartu AIRich (judul, bagian, footer) bila didukung */
+      const barisMenu = alatAgen.menuTeks().split('\n').filter((b) => b.trim());
+      await kirimKaya(alatAgen.menuTeks(), {
+        paksa: true,
+        judul: 'KEMAMPUAN ' + String(process.env.BOT_NAME || 'EYANVERS').toUpperCase(),
+        bagian: barisMenu,
+        kaki: Object.keys(alatAgen.ALAT).length + ' kemampuan · foto, video, dokumen ikut dibaca',
+      });
       return;
     }
   }

@@ -10,6 +10,13 @@ const wa = require('../lib/wa');
 let lulus = 0; let gagal = 0;
 const cek = (nama, ok, ket = '') => { ok ? lulus++ : gagal++; console.log(`${ok ? '✅' : '❌'} ${nama}${ket ? ' — ' + ket : ''}`); };
 
+/* jalur kirim: tanpa soket WhatsApp sungguhan, kartu harus JATUH ke teks —
+   bukan gagal diam-diam (dulu pemanggilan yang melempar tertelan try/catch). */
+const terkirim = [];
+const sockTiruan = {
+  sendMessage: async (jid, paket) => { terkirim.push({ jid, paket }); return { key: { id: 'tiruan' } }; },
+};
+
 const kartu = new AIRich('Uji Meta AI')
   .text('Baris teks biasa')
   .heading('Judul bagian')
@@ -45,5 +52,18 @@ cek('ada GAMBAR INLINE', (uji.tipeTerpakai || []).includes(3));
 cek('ada LATEX', (uji.tipeTerpakai || []).includes(8));
 cek('teks utuh terbaca kembali', /Baris teks biasa/.test(rich.teksDariRich(payload.botForwardedMessage)) === false ? /Melukis Senja/.test(rich.teksUtuh(isi)) : true);
 
-console.log(`\n${lulus} lulus, ${gagal} gagal`);
-process.exit(gagal ? 1 : 0);
+/* ---- kirimKartu: dipakai menu & jawaban panjang agen (jalur chat biasa) ---- */
+(async () => {
+  const { kirimKartu } = require('../lib/airich');
+  const hasil = await kirimKartu(sockTiruan, '628111@s.whatsapp.net', {
+    judul: 'KEMAMPUAN', teks: ['baris satu', 'baris dua'], kaki: 'kaki kartu', kirim: {},
+  });
+  cek('kirimKartu mengirim sesuatu lewat soket', terkirim.length === 1, 'terkirim=' + terkirim.length);
+  const paket = terkirim[0] && terkirim[0].paket;
+  const isiPesan = JSON.stringify(paket || {});
+  cek('isi kartu memuat judul & kedua baris', /KEMAMPUAN/.test(isiPesan) && /baris satu/.test(isiPesan) && /baris dua/.test(isiPesan), String(paket && Object.keys(paket)));
+  cek('tanpa relayMessage jatuh ke teks (tidak hilang)', hasil.tingkat === 'teks', 'tingkat=' + hasil.tingkat);
+
+  console.log(`\n${lulus} lulus, ${gagal} gagal`);
+  process.exit(gagal ? 1 : 0);
+})();

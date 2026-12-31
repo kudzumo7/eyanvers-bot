@@ -457,3 +457,31 @@ itu halaman selalu 401 dan statusnya tertahan di "Siaga".
 
 Model VRM diunduh otomatis (`npm run avatar:model`) dan tidak masuk git; kalau
 belum ada, halaman memakai avatar 2D dulu.
+
+## Kartu AIRich (balasan gaya asisten AI)
+
+AIRich = format kartu balasan seperti Meta AI: judul, bagian teks, tabel, blok
+kode, tip, dan kaki. Di library yang dipakai sekarang
+(`@whiskeysockets/baileys` v26.12.86) format ini **didukung** — dibuktikan
+dengan encode→decode sungguhan (8 pemeriksaan, 1033 byte, 8 submessage:
+teks/tabel/kode/gambar/grid/latex).
+
+**Kenapa dulu terasa "tidak bisa dihubungkan":** setelah rombakan bot→agen,
+semua balasan dikirim sebagai teks polos. Modul AIRich masih ada dan masih
+dipakai `lib/sadar-chat.js`, tapi jalur utama (menu + jawaban agen) tidak lagi
+menyentuhnya. Jadi yang putus bukan library-nya, melainkan sambungannya.
+
+Sekarang:
+
+| Bagian | Perilaku |
+|---|---|
+| `menu` / `.menu` / `bantuan` | selalu dikirim sebagai kartu AIRich (judul, bagian, kaki) |
+| jawaban agen ≥ 600 karakter | dikirim sebagai kartu supaya tidak jadi dinding teks |
+| jawaban pendek | tetap teks biasa (kartu untuk 2 baris justru mengganggu) |
+| `AIRICH=off` | semua kembali teks polos |
+| `AIRICH_BATAS_KARTU` | ubah ambang 600 karakter |
+
+Kalau kartu gagal di tengah jalan, `kirimKartu()` **jatuh ke teks** — isi yang
+sama tetap terkirim, tidak ada pesan yang hilang. Diuji di
+`npm run uji:airich` (11 pemeriksaan). Di sisi penerima, WhatsApp lama yang
+belum mengenal rich response akan menampilkan versi kartu/teks — isinya sama.

@@ -326,3 +326,9 @@ deploy. Cek di `/health`: `"tahanRestart": true`.
 Buka `https://<domain>/avatar?token=<DASHBOARD_PASS>` — avatar 3D hidup (WebGL).
 Pilih karakter dengan `&model=mira`, sembunyikan latar & papan nama untuk OBS
 dengan `&latar=0&papan=0`. Versi ringan: `/avatar-2d`. Detail: `AGEN-TOTAL.md`.
+
+## Kartu AIRich
+
+Menu dan jawaban panjang dikirim sebagai kartu gaya asisten AI (judul, bagian,
+tabel, kaki) — bukan dinding teks. Matikan dengan `AIRICH=off`, ubah ambang
+panjang lewat `AIRICH_BATAS_KARTU` (bawaan 600 karakter).

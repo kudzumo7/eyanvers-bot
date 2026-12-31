@@ -49,6 +49,7 @@
  *  42. ingatan menerima bentuk objek MAUPUN (tanya, jawab) — dulu tersimpan "[object Object]"
  *  43. riwayat ingatan benar-benar ikut dikirim ke model (bot tidak lupa)
  *  44. berkas data (ingatan/fakta/jadwal) memakai folder tahan-restart
+ *  45. jawaban foto BENAR-BENAR dikirim lewat kirim.teks (dulu return tanpa kirim)
  * ========================================================================== */
 const assert = require('assert');
 const fs = require('fs');
@@ -849,6 +850,30 @@ console.log('='.repeat(74));
     } finally {
       if (asli === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = asli;
     }
+  });
+
+  await cek('45. jawaban foto benar-benar dikirim ke chat', async () => {
+    const terkirim = [];
+    const tanya = async () => 'Ini foto seekor kucing oranye.';
+    const hasil = await agenInti.tangani({
+      pesan: '', gambar: FOTO, chat: 'uji-kirim-foto', pengirim: 'uji',
+      kirim: { teks: async (t) => terkirim.push(t) }, tanya, tinjau: false,
+    });
+    assert.strictEqual(terkirim.length, 1, 'jawaban foto tidak dikirim ke chat');
+    assert.match(String(terkirim[0]), /kucing oranye/);
+    assert.strictEqual(hasil.jawaban, terkirim[0], 'isi kiriman beda dengan hasil');
+  });
+
+  await cek('46. tanpa kunci pembaca gambar → pesan jujur & tetap terkirim', async () => {
+    const terkirim = [];
+    const hasil = await agenInti.tangani({
+      pesan: '', gambar: FOTO, chat: 'uji-tanpa-kunci', pengirim: 'uji',
+      kirim: { teks: async (t) => terkirim.push(t) },
+      aiLib: { lihatGambar: async () => null, statusVisi: () => ({ alasan: ['gemini: tanpa kunci'] }) },
+      tinjau: false,
+    });
+    assert.strictEqual(terkirim.length, 1, 'pesan jujur tidak terkirim');
+    assert.match(hasil.jawaban, /GEMINI_API_KEY/, 'petunjuk kunci tidak ada: ' + hasil.jawaban);
   });
 
   /* bersih-bersih */
