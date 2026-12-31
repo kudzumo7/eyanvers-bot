@@ -1018,3 +1018,46 @@ hubungannya (total = inti + plugin, tidak ada id ganda), bukan angkanya.
 `plugins-manifest.json` juga diperbarui: TTS dipindahkan dari "belum" ke
 "terpasang" dengan bukti ujinya, dan entri kemampuan inti boleh memakai tanda
 `"inti": true`.
+
+## AKAR "foto & video tidak bisa dibaca" (2026-12-31)
+
+Bukti dari `/health` produksi setelah satu foto + satu video dikirim:
+
+```
+media        {"foto":1,"foto-siap":1,"video":1,"video-siap":1}
+mediaTerakhir {"jenis":"video-siap","tahap":"frame","ukuran":1379517,"frame":3,"detik":11.45}
+visi         "flash-lite-latest 400 · flash-lite-latest 400 · flash-latest 400 …
+              openrouter: tanpa kunci · nvidia: tanpa kunci · …"
+```
+
+Artinya: unduhan dan pembacaan berkas BERHASIL (3 frame dari video 11,45 detik),
+yang gagal adalah langkah mengirim gambar ke pembaca gambar. `lib/ai.js` mengirim
+bagian media dengan nama field gaya protobuf Python (`inline_data`, `mime_type`),
+sedangkan REST Gemini mewajibkan camelCase (`inlineData`, `mimeType`) dan
+membalas **HTTP 400 "Unknown name"** untuk SETIAP gambar. Teks tetap jalan
+karena tidak punya bagian media — karena itu gejalanya persis "bot bisa
+menjawab, tapi tidak bisa melihat".
+
+Perbaikan:
+- `kePartsGemini()` memakai `inlineData`/`mimeType` (gambar DAN dokumen PDF).
+- `/health.visi` sekarang memuat cuplikan pesan server, bukan cuma kode status,
+  supaya kesalahan payload berikutnya tidak perlu dua kali deploy untuk ketemu.
+- `tools/uji-visi.js` (masuk gate) menangkap badan permintaan yang benar-benar
+  dikirim `lihatGambar()` dengan `fetch` palsu: menolak `inline_data`/`mime_type`,
+  memastikan base64 utuh, dan jawaban model diteruskan.
+
+## Kartu AIRich: kenapa selalu jatuh ke teks
+
+`/health.kartu` mencatat `tingkat: "teks"` padahal menu meminta kartu
+(`paksa: true`), dan `kartuGalat` KOSONG — jadi kartunya tidak gagal, ia memang
+tidak pernah dicoba. Sebabnya `AIRICH_MODE` bawaannya `teks` (dipilih dulu demi
+menghindari gelembung kosong pada rich response asli). Sekarang bawaannya
+`kartu` (interactiveMessage nativeFlow — aman di semua versi WhatsApp);
+`native` tetap harus diminta lewat `AIRICH_MODE=native`.
+
+## Media: catatan per tahap
+
+`/health.mediaTerakhir` menyimpan jenis, tahap (`unduh` / `frame` / `baca`),
+ukuran, mime, jumlah frame, durasi, dan galat. Tanpa ini, "media gagal" tidak
+bisa dibedakan antara gagal unduh, gagal baca berkas, atau gagal dikirim ke
+model — dan itu persis yang membuat audit sebelumnya menebak-nebak.
