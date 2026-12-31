@@ -480,7 +480,12 @@ const server = http.createServer(async (req, res) => {
         botLog = [];
         pairState = { phase: 'menunggu-kode', code: '', number: num, since: Date.now() };
         botChild = spawn('node', ['pair.js'], { cwd: ROOT, env: { ...process.env, PAIRING_NUMBER: num, PAIR_NOW: '1' } });
-        const catat = d => { botLog.push(d.toString()); if (botLog.length > 300) botLog.shift(); };
+        const catat = d => {
+          const t = d.toString();
+          /* tampilkan juga di log server (kodenya disamarkan) supaya kegagalan bisa ditelusuri */
+          process.stdout.write(t.replace(/KODE: [A-Z0-9]{4}-[A-Z0-9]{4}/g, 'KODE: ****-****'));
+          botLog.push(t); if (botLog.length > 300) botLog.shift();
+        };
         botChild.stdout.on('data', catat);
         botChild.stderr.on('data', catat);
         botChild.once('exit', () => {
