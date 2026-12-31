@@ -45,5 +45,6 @@ hermes-pack-*.zip
 database/agen-log.jsonl
 database/agen-fakta.json
 database/agen-jadwal.json
+database/agen-pakai.json
 database/ingatan.json
 tmp/agen-kerja/
