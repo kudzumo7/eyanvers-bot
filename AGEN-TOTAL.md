@@ -903,3 +903,30 @@ Perbaikan:
 - Penjaga: `tools/uji-kesegaran.js` (dalam gate) memastikan pertanyaan
   berpenanda waktu dikenali, pertanyaan karya tidak dipaksa mencari, dan
   urutan pracari → agen tidak bisa dibalik tanpa uji gagal.
+
+## Token alat bocor ke WhatsApp (`<|tool_call:start|>…`)
+
+Setelah pracari dipasang, uji berikutnya memperlihatkan balasan yang diterima
+pengguna berupa token mentah:
+
+```
+<|tool_call:start|>name="cari_web" <|tool_arg:start|>name="query"
+string="true"<|tool_arg:value|>wakil presiden Indonesia sekarang 2027
+<|tool_arg:end|> <|tool_call:end|>  _Belum kucek ke sumber resmi._
+```
+
+Sebabnya: sebagian model membalas dengan token alat gaya ChatML, bukan JSON.
+`uraiAksi()` hanya mengenal JSON, jadi token itu dianggap "teks biasa" dan
+dikirim apa adanya sebagai jawaban — termasuk niat model untuk mencari yang
+tidak pernah dijalankan.
+
+Perbaikan:
+- `uraiTokenAlat()` di `lib/agen/inti.js` mengurai bentuk itu menjadi aksi alat,
+  termasuk memetakan nama argumen (`query`/`q` → `kueri`, `link` → `url`, atau ke
+  satu-satunya parameter alat bila alat hanya punya satu).
+- `lib/agen/anti-slop.js` menandai token alat sebagai jawaban RUSAK
+  (`rusak:token-alat`) — jaring terakhir supaya token seperti ini tidak mungkin
+  sampai ke pengguna walau penguraian gagal.
+- Protokol agen menyebut larangan token alat secara eksplisit.
+- Uji di `tools/uji-agen-total.js`: 3b (token diurai, alat benar-benar jalan,
+  jawaban bersih) dan 3c (anti-slop menolak token mentah).

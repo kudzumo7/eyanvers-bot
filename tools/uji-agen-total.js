@@ -179,6 +179,32 @@ console.log('='.repeat(74));
     }
   });
 
+  await cek('3b. token alat <|tool_call|> diurai jadi alat, tidak bocor ke pengguna', async () => {
+    const asli = alat.ALAT.cari_web.jalankan;
+    let kueriDipakai = null;
+    alat.ALAT.cari_web.jalankan = async (arg) => { kueriDipakai = arg.kueri; return { hasil: '- Wapres: Andi Amran Sulaiman — https://wapresri.go.id/x' }; };
+    try {
+      const tanya = modelSkrip([
+        '<|tool_call:start|>name="cari_web" <|tool_arg:start|>name="query" string="true"<|tool_arg:value|>siapa wakil presiden sekarang<|tool_arg:end|> <|tool_call:end|>',
+        '{"pikir":"sudah tahu","jawaban":"Andi Amran Sulaiman (wapresri.go.id)"}',
+      ]);
+      const h = await inti.tangani({ pesan: 'tanya biasa tanpa penanda waktu', chat: 'c3b', tanya, tinjau: false });
+      assert.equal(kueriDipakai, 'siapa wakil presiden sekarang', 'argumen query tidak dipetakan ke kueri');
+      assert.deepEqual(h.alatDipakai, ['cari_web']);
+      assert.ok(!/<\|tool_/.test(h.jawaban), 'token alat bocor ke jawaban: ' + h.jawaban);
+      assert.match(h.jawaban, /Amran/);
+    } finally {
+      alat.ALAT.cari_web.jalankan = asli;
+    }
+  });
+
+  await cek('3c. anti-slop menolak token alat mentah (jaring terakhir)', async () => {
+    const anti = require('../lib/agen/anti-slop');
+    const r = anti.periksa('<|tool_call:start|>name="cari_web" <|tool_call:end|>');
+    assert.equal(r.ok, false, 'token alat lolos pemeriksaan anti-slop');
+    assert.ok(r.masalah.some((x) => /token-alat/.test(x)));
+  });
+
   await cek('4. batas langkah dipatuhi (model yang berputar-putar dihentikan)', async () => {
     const tanya = modelSkrip(['{"alat":"waktu_sekarang","argumen":{}}']);   /* terus begini */
     const h = await inti.tangani({ pesan: 'ulangi terus', chat: 'c3', tanya, tinjau: false, maksLangkah: 3 });
