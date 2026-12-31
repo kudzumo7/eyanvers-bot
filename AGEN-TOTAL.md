@@ -811,3 +811,37 @@ Alat WhatsApp `avatar_agen` kini mengirim **potret asli** tokoh
 (`avatar-yume.png` / `avatar-sora.png`); gambar SVG hanya dipakai sebagai
 cadangan kalau berkas potret hilang. Nama lama (`shiro`, `kuro`, `alicia`,
 `mira`) tetap diterima dan dipetakan ke Yume/Sora.
+
+## Tampilan /vtuber — "meja kerja", bukan kartu-gradien
+
+Atas permintaan owner (jangan terlihat seperti template), halaman dirombak:
+kertas gading `#f2efe8`, tinta `#14120f`, satu aksen vermilion `#c8452a`;
+judul serif, label huruf besar berjarak, angka tabular monospace, pemisah garis
+rambut 1 px, sudut persegi. Tanpa gradien, tanpa cahaya neon, tanpa emoji,
+tanpa bayangan kartu. Isi bernomor: 01 Tokoh · 02 Obrolan · 03 Kirim.
+
+Dua kekeliruan yang ikut dibetulkan saat merombak:
+1. `<img>` cadangan dulu tetap tampil **berdampingan** dengan `<canvas>` karena
+   aturan `.cadangan{display:block}` mengalahkan `[hidden]` bawaan peramban —
+   gambar terlihat dobel. Sekarang ada `.kanvas[hidden],.cadangan[hidden]{display:none}`.
+2. Penanda `__ASET_VTUBER__` muncul juga di komentar atas halaman, jadi
+   `String.replace` biasa hanya mengenai komentar itu dan daftar aset tidak
+   pernah sampai ke skrip (`ReferenceError: __ASET_VTUBER__ is not defined`).
+   Diganti dengan regex `/g`.
+
+## Kalau pesan tidak dijawab — angka yang membedakan sebabnya
+
+`/health` sekarang memuat `koneksi` dari bot:
+
+| Kolom | Arti |
+|---|---|
+| `masuk.total` | jumlah pesan WhatsApp yang **sampai** ke bot (dinaikkan sebelum pesan diproses) |
+| `dibalas` / `kirim.ok` / `kirim.gagal` | percobaan balas vs balasan yang benar-benar terkirim |
+| `koneksi.status` | `terbuka` / `terputus` / `keluar` — diambil dari `connection.update`, bukan tebakan |
+| `koneksi.kode` | kode putus dari WhatsApp (mis. 401 = sesi keluar, perlu pairing ulang) |
+| `koneksi.putus` | berapa kali sambungan putus sejak proses hidup |
+| `penyedia.siap` | penyedia AI yang benar-benar terpasang kuncinya |
+
+Cara membacanya: `masuk.total` **0** berarti pesannya tidak pernah sampai
+(masalah sambungan/nomor/sesi) — bukan masalah AI. Kalau `masuk.total` naik
+tetapi `dibalas` tidak, masalahnya di jalur jawab (penyedia AI atau alat).

@@ -76,7 +76,7 @@ function panggil(modul, opsi) {
     assert.match(String(r.kepala['Content-Type']), /text\/html/, 'bukan HTML');
     halaman = String(r.badan);
     assert.ok(halaman.length > 8000, 'halaman terlalu kecil: ' + halaman.length);
-    assert.match(halaman, /YUME/, 'nama karakter tidak ada');
+    assert.match(halaman, /Yume/, 'nama karakter tidak ada');
     assert.match(halaman, /\/vtuber\/aset\/yume\.png/, 'potret yume tidak dirujuk');
   });
 
@@ -186,7 +186,7 @@ function panggil(modul, opsi) {
   assert.match(halaman, /src="\/vtuber\/mesin.js"/, 'halaman tidak memuat mesin');
   assert.match(halaman, /VTUBER_MESIN\.buat/, 'halaman tidak memanggil mesin');
   assert.match(halaman, /livliv-dev\/player/, 'kredit pustaka (wajib Apache-2.0) tidak ada');
-  assert.match(halaman, /Mesin VTuber/, 'keterangan mesin tidak ada');
+  assert.match(halaman, /Mesin gerak/, 'keterangan mesin tidak ada');
   /* pembungkus sumber ikut di repo supaya mesin bisa dibangun ulang */
   const sumber = fs.readFileSync(path.join(AKAR, 'web', 'vendor-src', 'vtuber-mesin.mjs'), 'utf8');
   assert.match(sumber, /@livliv-dev\/player\/body/, 'pembungkus tidak mengimpor BodyPlayer');

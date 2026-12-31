@@ -85,6 +85,11 @@ const STATUS_BOT = {
      padahal cukup satu angka. `masuk.total` naik = pesan diterima WhatsApp;
      `dibalas` naik = bot benar-benar mengirim sesuatu. */
   masuk: { total: 0, terakhir: null }, dibalas: 0,
+  /* KEADAAN SAMBUNGAN. Tanpa ini, /health hanya bisa bilang "connected: true"
+     dari variabel yang tidak pernah menjelaskan KAPAN terhubung dan apakah
+     pernah putus. Kalau pesan tidak masuk, angka ini yang membedakan
+     "sambungan mati" dari "pengguna memang belum mengirim". */
+  koneksi: { status: 'memulai', kode: null, waktu: null, terakhirBuka: null, putus: 0 },
   /* HASIL PENGIRIMAN. `dibalas` dulu bertambah SEBELUM kirim, jadi ia
      menghitung percobaan, bukan pesan yang benar-benar keluar — laporan yang
      tampak "sudah dibalas" padahal pengguna menerima nol pesan. */
@@ -110,6 +115,7 @@ function tulisStatusBot(paksa = false) {
       visi: STATUS_BOT.visi,
       ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
       masuk: STATUS_BOT.masuk,
+      koneksi: STATUS_BOT.koneksi,
       dibalas: STATUS_BOT.dibalas,
       kirim: STATUS_BOT.kirim,
       penyedia: (() => {
@@ -427,6 +433,13 @@ async function startBot() {
     if (qr) { sockReady = true; await requestPairingNow(false); }
     if (connection === 'open') {
       connected = true;
+      try {
+        STATUS_BOT.koneksi.status = 'terbuka';
+        STATUS_BOT.koneksi.kode = null;
+        STATUS_BOT.koneksi.waktu = new Date().toISOString();
+        STATUS_BOT.koneksi.terakhirBuka = STATUS_BOT.koneksi.waktu;
+        tulisStatusBot(true);
+      } catch (_) {}
       lastOpenAt = Date.now();
       pairingCode = '';
       /* nomor bot sendiri — dipakai memutuskan apakah dia DI-TAG di grup */
@@ -480,6 +493,13 @@ async function startBot() {
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
       connected = false;
+      try {
+        STATUS_BOT.koneksi.status = code === DisconnectReason.loggedOut ? 'keluar' : 'terputus';
+        STATUS_BOT.koneksi.kode = code != null ? code : null;
+        STATUS_BOT.koneksi.waktu = new Date().toISOString();
+        STATUS_BOT.koneksi.putus = (STATUS_BOT.koneksi.putus || 0) + 1;
+        tulisStatusBot(true);
+      } catch (_) {}
       lastOpenAt = Date.now();
       console.log(`\x1b[31m[DISCONNECT]\x1b[0m Kode: ${code}`);
       if (sock._jejakTimer) { clearInterval(sock._jejakTimer); sock._jejakTimer = null; }
