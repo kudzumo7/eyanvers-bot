@@ -14,7 +14,10 @@
  *   2. setelan bot     — .mati (botMati), banned, banChat, prefix
  *   3. penjawab AI     — ada kunci model? Hermes hidup?
  *   4. fitur agent     — perintah .hermes tersedia di kode?
- *   5. kesimpulan      — BLOCKER (harus diperbaiki) / PERHATIAN (bisa jadi sebab)
+ *   5. uji jawab nyata — (dengan --jawab) tanya AI lewat jalur agen yang asli,
+ *                        tanpa WhatsApp: memisahkan "WhatsApp belum nyambung"
+ *                        dari "AI-nya yang mati"
+ *   6. kesimpulan      — BLOCKER (harus diperbaiki) / PERHATIAN (bisa jadi sebab)
  * ========================================================================== */
 const fs = require('fs');
 const path = require('path');
@@ -123,9 +126,17 @@ const ok = [];
       console.log('   status bot       : hidup');
     }
     const banned = Array.isArray(setelan.banned) ? setelan.banned.length : 0;
-    const banChat = Array.isArray(setelan.banChat) ? setelan.banChat.length : 0;
-    console.log(`   diblokir         : ${banned} nomor · ${banChat} chat`);
-    if (banned || banChat) perhatian.push('Ada nomor/chat yang diblokir (.banchat / .ban). Pastikan nomor Anda tidak termasuk.');
+    const daftarBanChat = Array.isArray(setelan.banChat) ? setelan.banChat : [];
+    const daftarBanNomor = Array.isArray(setelan.banned) ? setelan.banned : [];
+    console.log(`   diblokir         : ${daftarBanNomor.length} nomor · ${daftarBanChat.length} chat`);
+    /* tampilkan siapa yang diblokir — kalau nomor sendiri ada di sini, bot
+       memang diam total untukmu dan tidak ada pesan galat apa pun */
+    const samar = (j) => String(j).replace(/@.*/, '').replace(/^(\d{4})\d+(\d{3})$/, '$1…$2');
+    if (daftarBanNomor.length) console.log('   nomor diblokir   : ' + daftarBanNomor.slice(0, 6).map(samar).join(', '));
+    if (daftarBanChat.length) console.log('   chat diblokir    : ' + daftarBanChat.slice(0, 6).map(samar).join(', '));
+    if (banned || daftarBanChat.length) {
+      perhatian.push('Ada nomor/chat yang diblokir — untuk mereka bot DIAM TOTAL tanpa balasan apa pun. Cocokkan nomormu dengan daftar di atas (lihat juga .unban / .unbanchat).');
+    }
     if (setelan.public === false) {
       /* Aturan nyata di index.js: `if (!settings.public && !ownerMode && m.prefix) return;`
          Artinya: kalau public=false, perintah berprefix dari nomor selain OWNER_NUMBER
@@ -184,7 +195,56 @@ const ok = [];
   console.log('   catatan          : isi menu di WhatsApp berasal dari kode yang SEDANG JALAN, bukan dari repo ini.');
   console.log('                      Kalau menu tidak memuat kategori baru, kemungkinan server masih memakai kode lama.');
 
-  /* --------------------------- 5. KESIMPULAN -------------------------- */
+  /* ---------------------- 5. UJI JAWAB NYATA (opt-in) ------------------ */
+  if (arg.includes('--jawab')) {
+    console.log('\n5) UJI JAWAB NYATA (lewat jalur agen, tanpa WhatsApp)');
+    const teksUji = (nilaiArg('--jawab') && !String(nilaiArg('--jawab')).startsWith('--'))
+      ? String(nilaiArg('--jawab')) : 'halo, kamu siapa?';
+    try {
+      const aiLib = require(path.join(AKAR, 'lib', 'ai'));
+      const kolektif = require(path.join(AKAR, 'lib', 'kolektif'));
+      const agent = require(path.join(AKAR, 'lib', 'agent'));
+      const siap = kolektif.daftarTersedia(aiLib.penyedia || {});
+      console.log('   pertanyaan       : ' + teksUji.slice(0, 60));
+      console.log('   penyedia siap    : ' + (siap.slice(0, 6).join(', ') || '(tidak ada)'));
+      if (!siap.length) {
+        blocker.push('Tidak ada satu pun penyedia AI yang siap — chat biasa tidak akan dijawab.');
+      } else {
+        const mulai = Date.now();
+        let balasan = null;
+        await agent.tangani({
+          m: { text: teksUji },
+          registry: { get: () => null },
+          cfg, kolektif, aiLib,
+          kirim: (isi) => { balasan = isi; },
+        });
+        const lama = ((Date.now() - mulai) / 1000).toFixed(1);
+        const catatan = kolektif.statusTerakhir ? kolektif.statusTerakhir() : {};
+        const ringkas = Object.keys(catatan).map((n) =>
+          n + (catatan[n].ok ? ' ok ' + catatan[n].ms + 'ms' : ' GAGAL ' + (catatan[n].alasan || ''))).slice(0, 6);
+        console.log('   hasil            : ' + (balasan ? 'ADA BALASAN' : 'TIDAK ADA BALASAN'));
+        console.log('   durasi           : ' + lama + ' dtk');
+        console.log('   balasan          : ' + String(balasan || '').replace(/\n+/g, ' ').slice(0, 160));
+        if (ringkas.length) console.log('   tiap model       : ' + ringkas.join(' | '));
+        if (!balasan) {
+          blocker.push('AI tidak menghasilkan balasan walau penyedia terdaftar siap — periksa kuota/kunci di .env (lihat baris "tiap model" di atas).');
+        } else if (Number(lama) > 12) {
+          perhatian.push('AI butuh ' + lama + ' dtk untuk menjawab. Turunkan AGENT_BATAS_MS / AGENT_MAKS_MODEL kalau terasa lama.');
+        } else {
+          ok.push('AI menjawab lewat jalur agen dalam ' + lama + ' dtk — kalau WhatsApp tetap diam, sebabnya di koneksi/sesi, bukan di AI.');
+        }
+      }
+    } catch (e) {
+      console.log('   gagal uji        : ' + String((e && e.message) || e).slice(0, 160));
+      perhatian.push('Uji jawab nyata gagal dijalankan: ' + String((e && e.message) || e).slice(0, 100));
+    }
+  } else {
+    console.log('\n5) UJI JAWAB NYATA');
+    console.log('   dilewati — jalankan: npm run diagnosa -- --jawab');
+    console.log('   (memakai kuota AI sedikit; memisahkan masalah WhatsApp dari masalah AI)');
+  }
+
+  /* --------------------------- 6. KESIMPULAN -------------------------- */
   console.log('\n' + '='.repeat(70));
   console.log(' KESIMPULAN');
   console.log('='.repeat(70));
@@ -198,6 +258,7 @@ const ok = [];
   console.log('   2. .menu          → memakai prefix, bukan chat biasa');
   console.log('   3. .hermes        → status Hermes (owner)');
   console.log('   4. .hidup         → kalau sebelumnya tidak sengaja .mati (owner)');
+  console.log('   5. chat biasa     → hanya di JAPRI; di grup perlu AGENT_GRUP=1');
   console.log('='.repeat(70));
 
   process.exit(blocker.length ? 1 : 0);

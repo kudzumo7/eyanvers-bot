@@ -191,6 +191,7 @@ Sesi bisa dibuat tahan restart: **`SESI-PERSISTEN.md`**
 | `npm start` / `npm run pair` | jalankan bot / tampilkan kode pairing |
 | `npm run uji:semua` | **gate**: semua uji sekaligus (33 skrip) |
 | `npm run uji:agen` | uji agen menyeluruh (34 pemeriksaan) |
+| `npm run diagnosa -- --jawab` | tanya AI lewat jalur agen asli (tanpa WhatsApp): memisahkan masalah koneksi dari masalah AI |
 | `npm run uji:hermes-cli` | uji Hermes mode CLI (10 pemeriksaan) |
 | `npm run cek:hermes` | diagnosa Hermes (`--nyata` untuk uji jawaban) |
 | `npm run lengkapi:skill` | pasang skill Hermes yang belum ada (`--tarball` = cara pasti) |

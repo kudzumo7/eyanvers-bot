@@ -238,6 +238,10 @@ Penyedia yang aktif saat itu: **kilo** & **openrouter** gratis; pollinations mem
   sendiri, jadi sesudahnya tetap jalan tanpa internet. Ada juga jalur 2D
   (`lib/avatar-vtuber.js`, SVG murni) untuk perangkat tanpa WebGL, thumbnail
   `/avatar.png`, dan alat agen `avatar_agen` untuk mengirim wajah lewat chat.
+- `npm run diagnosa -- --jawab` menanyai AI lewat jalur agen yang asli tanpa
+  WhatsApp — supaya jelas apakah "bot diam" itu soal koneksi/sesi (belum pairing,
+  `.mati`, nomor diblokir) atau soal AI. Diagnosa juga kini mencetak nomor/chat
+  yang diblokir, karena untuk mereka bot memang diam tanpa balasan apa pun.
 - Jawaban agen tidak lagi menunggu model terlambat: `tanyaParalel` mengembalikan
   hasil begitu ada jawaban sah + jeda tenggang (`AGENT_JEDA_TENGGANG_MS`, bawaan
   3,5 dtk). Terukur pada penyedia sungguhan: **25,1 dtk → 3,8 dtk** untuk
