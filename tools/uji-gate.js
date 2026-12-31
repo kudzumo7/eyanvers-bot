@@ -31,6 +31,7 @@ const GATE = [
   ['kesegaran jawaban',  'uji-kesegaran.js', 60],
   ['kartu AIRich',       'uji-airich.js', 60],
   ['pembaca gambar',     'uji-visi.js', 60],
+  ['baca gambar lokal', 'uji-baca-gambar.js', 60],
   ['kode mati',          'cek-kode-mati.js', 180],
   ['alat tambahan',      'uji-alat-tambahan.js', 90],
   ['audit fitur',        'audit-fitur.js', 180],

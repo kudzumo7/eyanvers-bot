@@ -118,6 +118,33 @@ function tulisStatusBot(paksa = false) {
       mediaTerakhir: STATUS_BOT.mediaTerakhir || null,
       gagal: STATUS_BOT.gagal,
       visi: STATUS_BOT.visi,
+      /* Pembaca gambar LOKAL (tanpa kunci API): dipakai sebagai cadangan saat
+         model multimodal tidak bisa dipakai. `siap` berarti pustaka gambar
+         terpasang; `qr` berarti pengenal QR tersedia. Bukan klaim "bisa
+         melihat" — hanya apa yang benar-benar bisa dilakukan tanpa kunci. */
+      /* ASET VTUBER yang benar-benar ADA di server. `*.png` masuk .gitignore,
+         jadi tanpa catatan ini tidak ada cara memastikan potret dan bingkai
+         mulut ikut ter-deploy — halaman /vtuber sendiri di balik login,
+         sehingga "mulutnya bergerak" hanya bisa diklaim, bukan dibuktikan. */
+      vtuberAset: (() => {
+        try {
+          const aset = require('./lib/avatar-aset');
+          return Object.keys(aset.ASET).reduce((akum, id) => {
+            const jalurDasar = aset.jalur(id);
+            akum[id] = {
+              ada: !!(jalurDasar && require('fs').existsSync(jalurDasar)),
+              open: aset.varian(id).open !== aset.varian(id).closed,
+            };
+            return akum;
+          }, {});
+        } catch (_) { return null; }
+      })(),
+      bacaLokal: (() => {
+        try {
+          const bisa = (n) => { try { require.resolve(n); return true; } catch (_) { return false; } };
+          return { siap: bisa('sharp'), qr: bisa('jsqr') };
+        } catch (_) { return null; }
+      })(),
       ingatan: (() => { try { return ingatanAgent.ringkas(); } catch (_) { return null; } })(),
       masuk: STATUS_BOT.masuk,
       koneksi: STATUS_BOT.koneksi,

@@ -38,6 +38,10 @@ data/simpanan/unggahan-*
 pratinjau/
 *.png
 !assets/**/*.png
+# Potret VTuber milik owner + bingkai mulut (yume-open.png, sora-open.png) HASIL
+# tools/buat-varian-mulut.js. Tanpa pengecualian ini, `*.png` di atas membuat
+# halaman /vtuber di hosting kehilangan gambarnya walau berkasnya ada di lokal.
+!web/aset-vtuber/*.png
 # paket zip hasil generate (bisa dibuat ulang)
 hermes-pack-*.zip
 

@@ -1061,3 +1061,99 @@ menghindari gelembung kosong pada rich response asli). Sekarang bawaannya
 ukuran, mime, jumlah frame, durasi, dan galat. Tanpa ini, "media gagal" tidak
 bisa dibedakan antara gagal unduh, gagal baca berkas, atau gagal dikirim ke
 model — dan itu persis yang membuat audit sebelumnya menebak-nebak.
+
+## Kunci pembaca gambar: yang bisa dan tidak bisa dilakukan agen
+
+Permintaan owner: "ganti saja kuncinya, terserah kamu". Yang **bisa** dikerjakan
+sudah dikerjakan; yang **tidak bisa** harus disebut apa adanya.
+
+| Hal | Keadaan |
+|---|---|
+| Mengganti isi `GEMINI_API_KEY` | **tidak bisa** — nilai kunci tidak ada di sandbox, dan `config.js` hanya membacanya dari `process.env` saat proses jalan |
+| Mengarang kunci baru | **tidak akan** — kunci karangan hanya memindahkan galat dari "tidak valid" ke "tidak valid", dan bot akan tampak jalan padahal tidak |
+| Memakai kunci orang lain dari GitHub | **dilarang permanen** (permintaan owner #29), termasuk bila dibungkus "terserah kamu" |
+| Memakai penyedia tanpa kunci | sudah dicoba: Pollinations membalas `402 FREE_LIMIT` (30 balasan/hari per jaringan) — bukan cadangan yang bisa diandalkan |
+| Membaca gambar **tanpa** kunci | **bisa, dan sekarang dipakai** — lihat di bawah |
+
+Jadi yang dikerjakan: bukan mengganti kunci, melainkan memastikan foto tetap
+berguna walau kuncinya belum diganti. Kunci baru (milik owner) tetap
+mengembalikan kemampuan "mengerti isi pemandangan" — cukup mengisi satu
+variabel di hosting, tanpa ubah kode.
+
+## Pembaca gambar lokal: jawaban walau kunci belum ada
+
+`lib/agen/baca-gambar.js` membaca berkas gambar di server sendiri, tanpa kunci
+apa pun, memakai pustaka yang sudah terpasang (`sharp`, `jsqr`):
+
+- dimensi + bentuk (potret / lanskap / persegi),
+- tiga warna dominan beserta persentase, dan kesan terang/gelap,
+- **kode QR** — sering ada di tangkapan layar e-wallet, tiket, dan poster,
+- OCR tulisan (jalur yang sudah ada, `plugins/ocr-gambar.js`).
+
+Cadangan ini hanya dipakai ketika pembaca gambar berbasis model gagal, jadi
+tidak menambah waktu jawab pada jalur normal. Jawabannya jujur: disebut lebih
+dulu bahwa model belum aktif, lalu fakta yang benar-benar terbaca, lalu apa yang
+tidak bisa diketahui (isi pemandangan, wajah, maksud gambar).
+
+Bukti (`node tools/uji-baca-gambar.js`, masuk gate):
+
+```
+✅ QR sungguhan terbaca balik sama persis
+✅ kotak biru 300×200 → lanskap, dominan biru
+✅ gambar hampir hitam → disebut gelap
+✅ bukan gambar → ditandai, proses tidak mati
+✅ ringkasan untuk pengguna pendek & jujur
+LULUS 5 · GAGAL 0 · DILEWATI 0
+```
+
+Contoh jawaban nyata untuk sebuah gambar QR saat kunci ditolak:
+
+```
+Pembaca gambar (model AI) belum aktif di server ini, jadi aku belum bisa
+menyebut isi pemandangan, wajah, atau maksud gambarnya. Ini yang bisa
+kupastikan sendiri dari berkasnya:
+
+Ukuran: 400×400 px (persegi)
+Warna dominan: putih 23%, abu terang 23% · gambar sedang
+Kode QR terbaca: https://contoh.id/uji-123
+```
+
+`/health.bacaLokal` = `{"siap":true,"qr":true}` menunjukkan kesiapan cadangan di
+server yang sedang jalan.
+
+## Mulut VTuber: dua bingkai dari potret sendiri
+
+Mesin PNGTuber (GitHub, `@livliv-dev/player`) mengganti gambar `closed` ↔ `open`
+mengikuti suara. Sebelumnya hanya ada potret mulut tertutup, jadi mulutnya diam —
+label di halaman pun menulis "mulut: satu bingkai" (jujur, bukan animasi rusak).
+
+`tools/buat-varian-mulut.js --id <tokoh> --olah` membuat bingkai `open` **dari
+potret owner sendiri**, bukan dari generator gambar AI (dilarang untuk avatar).
+Tidak ada wajah baru, tidak ada gaya baru: yang diubah hanya kotak kecil di
+sekitar mulut.
+
+Dua cara, dipilih otomatis dari **bentuk** mulut (rasio tinggi/lebar), bukan dari
+nama tokoh:
+
+| Potret | Bentuk mulut | Cara |
+|---|---|---|
+| Yume | tipis & lebar (26×9 px) → tertutup | rongga mulut kecil digambar dari warna bibirnya sendiri, di atas kulit yang diambil dari dagu tokoh itu |
+| Sora | tinggi (42×27 px) → sudah terbuka | potongan mulut aslinya dibesarkan 1,10× / 1,18× supaya bibir, gigi, dan bayangannya tetap karya owner |
+
+Rincian yang menentukan hasilnya wajar:
+- Warna **tidak dikarang**: kulit diambil dari dagu, bibir dari rata-rata kotak
+  mulut pada potret itu sendiri.
+- Mulut lama dibersihkan dulu dengan kulit di sebelahnya pada baris yang sama
+  (bukan warna rata), supaya gradasi pipi→dagu tetap mengalir. Tanpa langkah ini
+  hasilnya dua mulut bertumpuk — terlihat aneh, dan itu memang sempat terjadi.
+- Tepi tempelan dibuat kabur (blur 4 px) di semua sisi; gradien elips
+  menyisakan sudut bibir lama sebagai coretan pucat.
+- Keluaran 3 kanal seperti potret asli, ukuran kanvas **persis sama**.
+- Catatan teknis: `sharp(...).stats()` menghitung gambar MASUKAN dan mengabaikan
+  `.extract()` di rantai yang sama — potongan harus dijadikan buffer dulu.
+
+Berkas hasil: `web/aset-vtuber/yume-open.png`, `web/aset-vtuber/sora-open.png`.
+Halaman `/vtuber` otomatis membaca daftar aset dari server, jadi labelnya
+berubah menjadi "mulut: dua bingkai" tanpa ubah kode. Kalau owner mengirim
+potret buka-mulut sungguhan, pakai `--tutup`/`--buka` dan hapus berkas `-open.png`
+buatan ini.
