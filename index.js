@@ -111,6 +111,9 @@ function pasangWatchdog() {
       if (connected) return;                 // sehat
       if (!sock) return;                     // belum siap
       if (restarting) return;                // sedang reconnect resmi
+      /* belum tertaut = sedang menunggu kode diketik di HP. Memutus sambungan di
+         sini membatalkan kodenya, jadi penautan selalu gagal. */
+      if (!sock.authState?.creds?.registered) return;
       if (Date.now() - lastOpenAt < 90000) return; // baru saja nyambung/gagal, beri waktu
       console.log('\x1b[33m[WATCHDOG]\x1b[0m Koneksi terlihat mati >90 dtk — sambung ulang paksa.');
       try { sock.end(undefined); } catch (_) {}
@@ -141,6 +144,7 @@ async function startBot() {
   bannerConsole();
   pairingAt = 0; pairBusy = false; pairError = '';
   pairingCode = '';
+  lastOpenAt = Date.now(); // beri sambungan baru waktu 90 detik sebelum dinilai mati
   /* Sesi persisten: MongoDB (kalau MONGODB_URI ada) atau folder (volume /data).
      Lihat lib/sesi.js — urutan pilihan & alasan tiap mode. */
   const sesi = await siapkanSesi(cfg);
@@ -273,7 +277,9 @@ async function startBot() {
         jid: state.creds?.me?.id || null,
         nama: state.creds?.me?.name || null,
       });
-      if (code !== DisconnectReason.loggedOut && !restarting) {
+      /* diputus watchdog: watchdog sendiri yang menyambung ulang. Sesi TIDAK dihapus. */
+      if (code !== DisconnectReason.loggedOut && restarting) return;
+      if (code !== DisconnectReason.loggedOut) {
         console.log('[RECONNECT] Menghubungkan ulang dalam 3 detik...');
         await sleep(3000);
         startBot();
