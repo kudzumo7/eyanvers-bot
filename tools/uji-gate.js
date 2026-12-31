@@ -31,6 +31,7 @@ const GATE = [
   ['panel agent',        'uji-panel-agent.js', 120],
   ['cari alternatif',    'uji-cari-alternatif.js', 90],
   ['panel pairing',      'uji-panel-pairing.js', 120],
+  ['agen total',         'uji-agen-total.js', 180],
   ['konteks pesan',      'uji-konteks.js', 90],
   ['menu lengkap',       'cek-menu-lengkap.js', 300],
   ['arena',              'uji-arena.js', 240],

@@ -1,0 +1,302 @@
+'use strict';
+/* ============================================================================
+ * UJI ROMBAKAN TOTAL: BOT → AGEN
+ *
+ *   node tools/uji-agen-total.js
+ *
+ * Yang diuji BUKAN "file bisa dibaca", tapi perilaku:
+ *   1. routing: semua pesan teks masuk agen, alur perintah mati (AGEN_SAJA)
+ *   2. agen benar-benar memanggil alat saat model memintanya (bukan mengarang)
+ *   3. hasil alat dikembalikan ke model pada giliran berikutnya
+ *   4. batas langkah dipatuhi (tidak bisa berputar selamanya)
+ *   5. JSON kotor (code fence / teks pembuka) tetap diurai
+ *   6. alat tidak dikenal & alat gagal tidak membuat crash
+ *   7. jalankan_kode: node & shell benar-benar dieksekusi, hasil terbaca
+ *   8. jalankan_kode: batas waktu membunuh proses yang menggantung
+ *   9. berkas: tulis/baca/kirim, dan path traversal ditolak
+ *  10. memori jangka panjang: ingat → muncul di prompt berikutnya → lupa
+ *  11. jadwal: parseKapan benar, tugas dikirim saat jatuh tempo, batal
+ *  12. peninjau memperbaiki jawaban yang melenceng dari hasil alat
+ *  13. semua penyedia AI mati → jawaban jujur, tidak menggantung
+ *  14. audit: setiap alat tercatat di log
+ * ========================================================================== */
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const AKAR = path.resolve(__dirname, '..');
+const SEMENTARA = fs.mkdtempSync(path.join(os.tmpdir(), 'agen-uji-'));
+
+/* folder kerja, log, fakta, jadwal dialihkan ke folder sementara */
+process.env.AGEN_KERJA = path.join(SEMENTARA, 'kerja');
+process.env.AGEN_LOG = path.join(SEMENTARA, 'log.jsonl');
+process.env.AGEN_FAKTA_PATH = path.join(SEMENTARA, 'fakta.json');
+process.env.AGEN_JADWAL_PATH = path.join(SEMENTARA, 'jadwal.json');
+process.env.AGEN_BATAS_KODE_MS = '3000';
+process.env.AGEN_TINJAU = '0';
+
+let lulus = 0;
+let gagal = 0;
+const cek = async (nama, fn) => {
+  try { await fn(); lulus += 1; console.log(`✅ ${nama}`); }
+  catch (e) { gagal += 1; console.log(`❌ ${nama} — ${e.message}`); }
+};
+
+const inti = require(path.join(AKAR, 'lib', 'agen', 'inti.js'));
+const alat = require(path.join(AKAR, 'lib', 'agen', 'alat.js'));
+const { buatMemoriPanjang } = require(path.join(AKAR, 'lib', 'agen', 'memori-panjang.js'));
+const { buatJadwal, parseKapan } = require(path.join(AKAR, 'lib', 'agen', 'jadwal.js'));
+
+/** model tiruan yang memainkan skrip balasan berurutan */
+function modelSkrip(daftar) {
+  let i = 0;
+  const dipanggil = [];
+  const fn = async (messages) => {
+    dipanggil.push(messages.map((m) => m.content).join('\n---\n'));
+    const balasan = daftar[Math.min(i, daftar.length - 1)];
+    i += 1;
+    return typeof balasan === 'function' ? balasan(messages) : balasan;
+  };
+  fn.dipanggil = dipanggil;
+  fn.jumlah = () => i;
+  return fn;
+}
+
+console.log('='.repeat(74));
+console.log(' UJI ROMBAKAN TOTAL: BOT → AGEN');
+console.log('='.repeat(74));
+
+(async () => {
+  /* ---------------------------- routing ------------------------------- */
+  await cek('1a. semua pesan teks masuk agen (tanpa prefix & dengan prefix)', async () => {
+    assert.equal(inti.harusAgen({ text: 'halo', fromMe: false }), true);
+    assert.equal(inti.harusAgen({ text: '.menu', prefix: true, fromMe: false }), true);
+    assert.equal(inti.harusAgen({ text: '/sticker', prefix: true, fromMe: false }), true);
+  });
+
+  await cek('1b. AGEN_SAJA=0 mengembalikan alur lama; pesan kosong/fromMe diabaikan', async () => {
+    assert.equal(inti.harusAgen({ text: 'halo' }, {}, { AGEN_SAJA: '0' }), false);
+    assert.equal(inti.harusAgen({ text: '   ', fromMe: false }), false);
+    assert.equal(inti.harusAgen({ text: 'halo', fromMe: true }), false);
+  });
+
+  await cek('1c. index.js memanggil agen SEBELUM routing perintah', async () => {
+    const src = fs.readFileSync(path.join(AKAR, 'index.js'), 'utf8');
+    const posAgen = src.indexOf('agenInti.tangani(');
+    const posPerintah = src.indexOf('const registry = require(');
+    const posSadar = src.indexOf("require('./lib/sadarmenjadikan')"); /* penanda tak ada */
+    assert.ok(posAgen > 0, 'index.js tidak memanggil agenInti.tangani');
+    assert.ok(posAgen > posPerintah, 'hook agen harus setelah registry dibuat');
+    assert.ok(/AGEN_SAJA && agenInti\.harusAgen/.test(src), 'guard AGEN_SAJA tidak ada');
+    assert.ok(src.indexOf('return;', posAgen) > posAgen, 'hook agen tidak berhenti (return)');
+    assert.equal(posSadar, -1);
+  });
+
+  /* ------------------------- satu langkah alat ------------------------ */
+  await cek('2. agen memanggil waktu_sekarang lalu menjawab dari hasilnya', async () => {
+    const tanya = modelSkrip([
+      '{"pikir":"cek jam","alat":"waktu_sekarang","argumen":{}}',
+      (m) => {
+        const terakhir = m[m.length - 1].content;
+        assert.match(terakhir, /\[HASIL ALAT waktu_sekarang\]/, 'hasil alat tidak dikirim ke model');
+        const jam = JSON.parse(terakhir.split('\n')[1]).lokal;
+        return `{"pikir":"sudah tahu","jawaban":"Sekarang ${jam}"}`;
+      },
+    ]);
+    const terkirim = [];
+    const h = await inti.tangani({ pesan: 'jam berapa sekarang?', chat: 'c1', tanya, tinjau: false, kirim: { teks: (t) => terkirim.push(t) } });
+    assert.equal(h.langkah, 2);
+    assert.deepEqual(h.alatDipakai, ['waktu_sekarang']);
+    assert.match(h.jawaban, /^Sekarang /);
+    assert.deepEqual(terkirim, [h.jawaban]);
+  });
+
+  await cek('3. dua alat berurutan: cari_web lalu baca_halaman (hasil diteruskan)', async () => {
+    const asli = alat.ALAT;
+    const dipanggil = [];
+    alat.ALAT.cari_web.jalankan = async (arg) => { dipanggil.push(['cari_web', arg.kueri]); return { hasil: '- Contoh — https://contoh.id/berita' }; };
+    alat.ALAT.baca_halaman.jalankan = async (arg) => { dipanggil.push(['baca_halaman', arg.url]); return { hasil: 'Isi halaman: harga emas naik 2%.' }; };
+    try {
+      const tanya = modelSkrip([
+        '{"alat":"cari_web","argumen":{"kueri":"harga emas hari ini"}}',
+        '{"alat":"baca_halaman","argumen":{"url":"https://contoh.id/berita"}}',
+        '{"jawaban":"Harga emas naik 2% (contoh.id)."}',
+      ]);
+      const h = await inti.tangani({ pesan: 'harga emas?', chat: 'c2', tanya, tinjau: false });
+      assert.deepEqual(dipanggil, [['cari_web', 'harga emas hari ini'], ['baca_halaman', 'https://contoh.id/berita']]);
+      assert.equal(h.langkah, 3);
+      assert.match(h.jawaban, /naik 2%/);
+    } finally {
+      alat.ALAT.cari_web.jalankan = asli.cari_web.jalankan;
+      alat.ALAT.baca_halaman.jalankan = asli.baca_halaman.jalankan;
+    }
+  });
+
+  await cek('4. batas langkah dipatuhi (model yang berputar-putar dihentikan)', async () => {
+    const tanya = modelSkrip(['{"alat":"waktu_sekarang","argumen":{}}']);   /* terus begini */
+    const h = await inti.tangani({ pesan: 'ulangi terus', chat: 'c3', tanya, tinjau: false, maksLangkah: 3 });
+    assert.equal(h.langkah, 3, 'batas langkah tidak dipatuhi');
+    assert.ok(h.jawaban.length > 10, 'tidak ada jawaban penutup');
+    assert.equal(tanya.jumlah(), 3, 'model dipanggil melebihi batas');
+  });
+
+  await cek('5. JSON kotor (code fence + kalimat pembuka) tetap diurai', async () => {
+    const tanya = modelSkrip(['Baik, saya jawab:\n```json\n{"pikir":"x","jawaban":"Empat"}\n```\nSemoga membantu.']);
+    const h = await inti.tangani({ pesan: '2+2?', chat: 'c4', tanya, tinjau: false });
+    assert.equal(h.jawaban, 'Empat');
+    assert.equal(h.langkah, 1);
+  });
+
+  await cek('6. alat tidak dikenal & alat gagal tidak membuat crash', async () => {
+    const tanya = modelSkrip([
+      '{"alat":"hapus_dunia","argumen":{}}',
+      (m) => {
+        assert.match(m[m.length - 1].content, /tidak dikenal/);
+        return '{"alat":"baca_berkas","argumen":{"nama":"../../etc/passwd"}}';
+      },
+      (m) => {
+        assert.match(m[m.length - 1].content, /GAGAL/);
+        return '{"jawaban":"Maaf, berkas itu tidak bisa saya buka."}';
+      },
+    ]);
+    const h = await inti.tangani({ pesan: 'buka passwd', chat: 'c5', tanya, tinjau: false });
+    assert.equal(h.langkah, 3);
+    assert.match(h.jawaban, /tidak bisa/);
+  });
+
+  /* ----------------------------- kode --------------------------------- */
+  await cek('7. jalankan_kode benar-benar mengeksekusi node & shell', async () => {
+    const r1 = await alat.pakai('jalankan_kode', { bahasa: 'js', kode: 'console.log(6*7)' }, { chat: 'k1' });
+    assert.match(r1.hasil, /42/, 'node tidak menghasilkan 42');
+    const r2 = await alat.pakai('jalankan_kode', { bahasa: 'shell', kode: 'echo hai-dari-shell' }, { chat: 'k1' });
+    assert.match(r2.hasil, /hai-dari-shell/);
+  });
+
+  await cek('8. jalankan_kode: proses menggantung dibunuh batas waktu', async () => {
+    const t0 = Date.now();
+    const r = await alat.pakai('jalankan_kode', { bahasa: 'js', kode: 'setTimeout(()=>{}, 60000)' }, { chat: 'k2' });
+    const lama = Date.now() - t0;
+    assert.ok(lama < 12000, `tidak dibunuh (${lama} ms)`);
+    assert.match(r.hasil, /lewat batas waktu|keluar: -1|keluar: null|keluar: 137/, 'tanda waktu habis tidak ada: ' + r.hasil.slice(0, 120));
+  });
+
+  await cek('9. berkas: tulis → daftar → baca → kirim; path traversal ditolak', async () => {
+    const t = await alat.pakai('tulis_berkas', { nama: 'laporan.md', isi: '# Laporan\nisi' }, { chat: 'f1' });
+    assert.match(t.hasil, /tersimpan/);
+    const d = await alat.pakai('daftar_berkas', {}, { chat: 'f1' });
+    assert.match(d.hasil, /laporan\.md/);
+    const b = await alat.pakai('baca_berkas', { nama: 'laporan.md' }, { chat: 'f1' });
+    assert.match(b.hasil, /# Laporan/);
+    let terkirim = null;
+    const k = await alat.pakai('kirim_berkas', { nama: 'laporan.md', keterangan: 'nih' }, { chat: 'f1', kirim: { berkas: async (j, o) => { terkirim = { j, o }; } } });
+    assert.match(k.hasil, /sudah dikirim/);
+    assert.match(terkirim.j, /laporan\.md$/);
+    assert.equal(terkirim.o.keterangan, 'nih');
+    const jahat = await alat.pakai('tulis_berkas', { nama: '../../evil.txt', isi: 'x' }, { chat: 'f1' });
+    assert.match(jahat.hasil, /GAGAL/);
+    assert.ok(!fs.existsSync(path.join(SEMENTARA, '..', 'evil.txt')));
+  });
+
+  /* ---------------------------- memori -------------------------------- */
+  await cek('10. memori jangka panjang: ingat → dipakai di prompt → lupa', async () => {
+    const memori = buatMemoriPanjang();
+    await alat.pakai('ingat', { fakta: 'Pemilik suka jawaban singkat', tentang: 'budi' }, { chat: 'm1', pengirim: 'budi', ingatanPanjang: memori });
+    assert.match(memori.untukPrompt('budi'), /jawaban singkat/);
+    const tanya = modelSkrip([
+      (m) => {
+        assert.match(m[0].content, /jawaban singkat/, 'fakta tidak ikut ke prompt');
+        return '{"jawaban":"Siap, singkat saja."}';
+      },
+    ]);
+    await inti.tangani({ pesan: 'jawab dong', chat: 'm1', pengirim: 'budi', tanya, ingatanPanjang: memori, tinjau: false });
+    await alat.pakai('lupa', { fakta: 'jawaban singkat' }, { chat: 'm1', ingatanPanjang: memori });
+    assert.equal(memori.untukPrompt('budi'), '');
+  });
+
+  /* ---------------------------- jadwal -------------------------------- */
+  await cek('11a. parseKapan: menit/jam/besok/jam-terdekat', async () => {
+    const kini = new Date('2026-12-10T10:00:00+07:00').getTime();
+    assert.equal(parseKapan('10 menit', kini), kini + 600000);
+    assert.equal(parseKapan('2 jam', kini), kini + 2 * 3600000);
+    assert.equal(parseKapan('30 detik', kini), kini + 30000);
+    const besok = new Date(parseKapan('besok 07:00', kini));
+    assert.equal(besok.getHours(), 7);
+    const dekat = new Date(parseKapan('08:30', kini));
+    assert.equal(dekat.getHours(), 8, 'jam sudah lewat harus digeser ke besok');
+    assert.ok(dekat.getTime() > kini);
+    assert.equal(parseKapan('kapan-kapan', kini), null);
+  });
+
+  await cek('11b. tugas dikirim saat jatuh tempo, lalu ditandai terkirim', async () => {
+    const jadwal = buatJadwal();
+    const t = jadwal.tambah({ kapan: '0 menit', teks: 'Minum air', chat: 'j1' });
+    assert.ok(t.id >= 1);
+    const terkirim = [];
+    const berhenti = jadwal.pasang({ kirim: { teks: async (chat, teks) => terkirim.push([chat, teks]) }, intervalMs: 100000 });
+    await new Promise((r) => setTimeout(r, 300));
+    berhenti();
+    assert.equal(terkirim.length, 1, 'pengingat tidak terkirim');
+    assert.equal(terkirim[0][0], 'j1');
+    assert.match(terkirim[0][1], /Minum air/);
+    assert.equal(jadwal.daftar('j1').length, 0, 'tugas masih dianggap menunggu');
+    assert.ok(jadwal.semua().some((x) => x.terkirim));
+  });
+
+  await cek('11c. batal jadwal & waktu tidak dikenali ditolak dengan pesan jelas', async () => {
+    const jadwal = buatJadwal();
+    const t = jadwal.tambah({ kapan: '1 jam', teks: 'Rapat', chat: 'j2' });
+    assert.equal(jadwal.batal(t.id, 'j2'), true);
+    assert.equal(jadwal.batal(t.id, 'j2'), false);
+    assert.throws(() => jadwal.tambah({ kapan: 'nanti sore', teks: 'x', chat: 'j2' }), /tidak dikenali/);
+    assert.throws(() => jadwal.tambah({ kapan: '5 menit', teks: '', chat: 'j2' }), /kosong/);
+  });
+
+  /* ---------------------------- peninjau ------------------------------ */
+  await cek('12. peninjau memperbaiki jawaban yang tidak sesuai hasil alat', async () => {
+    const asli = alat.ALAT.waktu_sekarang.jalankan;
+    alat.ALAT.waktu_sekarang.jalankan = async () => ({ hasil: JSON.stringify({ lokal: '10/12/2026 09.00' }) });
+    try {
+      let panggilan = 0;
+      const tanya = async () => {
+        panggilan += 1;
+        if (panggilan === 1) return '{"alat":"waktu_sekarang","argumen":{}}';
+        if (panggilan === 2) return '{"jawaban":"Sekarang jam 23.59"}';                 /* salah */
+        if (panggilan === 3) return '{"perbaiki":"jam 23.59 tidak ada di hasil alat"}';  /* peninjau */
+        return '{"jawaban":"Sekarang jam 09.00 (10/12/2026)."}';
+      };
+      process.env.AGEN_TINJAU = '1';   /* harness mematikan peninjau secara global */
+      const h = await inti.tangani({ pesan: 'jam?', chat: 'r1', tanya, tinjau: true });
+      process.env.AGEN_TINJAU = '0';
+      assert.match(h.jawaban, /09\.00/, 'jawaban tidak diperbaiki: ' + h.jawaban);
+    } finally { alat.ALAT.waktu_sekarang.jalankan = asli; }
+  });
+
+  /* ------------------------- tanpa AI sama sekali --------------------- */
+  await cek('13. semua penyedia AI mati → jawaban jujur, tidak menggantung', async () => {
+    const aiLib = { penyedia: { a: async () => null, b: async () => { throw new Error('429'); } } };
+    const kolektif = { daftarTersedia: () => ['a', 'b'] };
+    const t0 = Date.now();
+    const h = await inti.tangani({ pesan: 'halo', chat: 'z1', aiLib, kolektif, tinjau: false });
+    assert.ok(Date.now() - t0 < 20000);
+    assert.ok(h.jawaban.length > 0);
+    assert.match(h.jawaban, /tidak memberikan jawaban|belum sampai|⚠️/i);
+  });
+
+  await cek('14. audit: setiap alat tercatat di log', async () => {
+    const log = alat.bacaLog(100);
+    assert.ok(log.length >= 5, 'log audit kosong');
+    assert.ok(log.some((l) => l.alat === 'jalankan_kode' && l.ok === true));
+    assert.ok(log.some((l) => l.alat === 'tulis_berkas'));
+    assert.ok(log.every((l) => typeof l.waktu === 'string' && typeof l.alat === 'string'));
+    const baris = fs.readFileSync(process.env.AGEN_LOG, 'utf8').trim().split('\n');
+    assert.ok(baris.every((b) => { try { JSON.parse(b); return true; } catch (_) { return false; } }), 'log bukan JSON per baris');
+  });
+
+  /* bersih-bersih */
+  try { fs.rmSync(SEMENTARA, { recursive: true, force: true }); } catch (_) {}
+  console.log('\n=================================================');
+  console.log(` LULUS ${lulus} · GAGAL ${gagal}`);
+  console.log('=================================================');
+  process.exit(gagal ? 1 : 0);
+})();

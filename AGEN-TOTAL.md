@@ -1,0 +1,116 @@
+# AGEN-TOTAL.md — bot ini sekarang AGEN, bukan bot perintah
+
+Rombakan Desember 2026 atas permintaan pemilik bot: *"saya ingin bot saya jadi agent
+bukan bot biasa"*. Mulai sekarang **semua pesan teks masuk ke agen**, dan alur
+perintah/menu tidak pernah dijalankan.
+
+---
+
+## 1. Apa yang berubah
+
+| Dulu | Sekarang |
+|---|---|
+| Pesan harus diawali prefix (`.menu`, `.stiker`) | Tidak perlu prefix — tulis kalimat biasa |
+| Bot menjawab dari daftar perintah tetap | Agen **memilih sendiri** alat yang perlu dipakai |
+| Satu balasan = satu jawaban model | Agen **bekerja bertahap**: panggil alat → lihat hasil → lanjut → baru menjawab |
+| Tidak ada jejak apa yang dilakukan bot | Setiap pemakaian alat dicatat ke `database/agen-log.jsonl` |
+| Ingat 6 giliran terakhir saja | Ditambah **memori jangka panjang** (fakta) & **tugas terjadwal** yang tahan restart |
+
+Kalau ingin kembali ke alur lama: `AGEN_SAJA=0` di `.env`.
+
+## 2. Alur satu pesan
+
+```
+pesan masuk
+   │
+   ├─ susun prompt: protokol + daftar alat + memori fakta + waktu + 6 giliran terakhir
+   │
+   ├─ model memilih: {"alat":"cari_web","argumen":{...}}     ← bertindak
+   │        └─ alat dijalankan, hasilnya dikirim balik ke model sebagai [HASIL ALAT]
+   │
+   ├─ ulangi (maks AGEN_MAKS_LANGKAH = 8)
+   │
+   ├─ model menjawab: {"jawaban":"..."}                       ← selesai
+   │
+   ├─ peninjau memeriksa jawaban vs hasil alat (1 putaran perbaikan)
+   │
+   └─ kirim ke WhatsApp + simpan giliran ke memori
+```
+
+Model **tidak boleh mengarang** hasil alat: setiap angka/tanggal/kutipan harus berasal
+dari pengamatan yang benar-benar dijalankan. Kalau alat gagal, agen diminta bilang gagal.
+
+## 3. Alat yang tersedia (semuanya nyata)
+
+| Alat | Kegunaan |
+|---|---|
+| `waktu_sekarang` | tanggal & jam server (Asia/Jakarta) |
+| `cari_web` | cari internet (Google News / Bing / Brave + Tavily/Brave/SearXNG/Firecrawl bila kuncinya ada) |
+| `baca_halaman` | ambil isi halaman web (Jina Reader, cadangan: fetch + bersihkan HTML) |
+| `jalankan_kode` | jalankan `node` / `python3` / `sh` di folder kerja terpisah, batas waktu 20 dtk |
+| `tulis_berkas` / `baca_berkas` / `daftar_berkas` | olah berkas di folder kerja |
+| `kirim_berkas` | kirim berkas hasil kerja ke chat sebagai dokumen |
+| `ingat` / `lupa` | tulis/hapus fakta memori jangka panjang |
+| `jadwalkan` / `daftar_jadwal` / `batal_jadwal` | pengingat & tugas terjadwal ("10 menit", "besok 07:00") |
+
+Semua alat terdaftar di `lib/agen/alat.js`. Menambah alat = menambah satu entri di
+`ALAT` (keterangan + parameter + fungsi). Agen langsung bisa memakainya karena daftar
+alat di prompt dibuat dari objek itu (tidak ada dua tempat yang harus disamakan).
+
+## 4. Berkas
+
+| Berkas | Isi |
+|---|---|
+| `lib/agen/inti.js` | protokol, pengurai JSON, pemanggilan model, loop, peninjau |
+| `lib/agen/alat.js` | 13 alat nyata + audit log + pengamanan jalur berkas |
+| `lib/agen/memori-panjang.js` | fakta yang tahan restart (`database/agen-fakta.json`) |
+| `lib/agen/jadwal.js` | penjadwal tugas (`database/agen-jadwal.json`) + `parseKapan` |
+| `tools/uji-agen-total.js` | 18 pemeriksaan perilaku |
+| `lib/panel-agent.js` | panel `/agent`: alat, jejak aksi, fakta, jadwal |
+
+## 5. Pengaturan (`.env`)
+
+```env
+AGEN_SAJA=1              # 0 = kembali ke alur perintah lama
+AGEN_MAKS_LANGKAH=8      # langkah alat per pesan
+AGEN_TINJAU=1            # peninjau jawaban
+AGEN_BATAS_KODE_MS=20000 # batas waktu satu eksekusi kode
+AGEN_KERJA=              # folder kerja (default tmp/agen-kerja)
+AGEN_LOG=                # berkas audit
+AGEN_FAKTA_MAKS=200      # jumlah fakta yang disimpan
+```
+
+## 6. Keamanan — baca ini
+
+Pemilik bot memilih **"bebas: owner percaya penuh"**, jadi agen boleh menjalankan
+perintah sistem. Yang tetap dipasang sebagai pengaman (bukan pembatas fitur):
+
+- kode & berkas dijalankan di **folder kerja** (`tmp/agen-kerja`), bukan di folder kode bot;
+- nama berkas dengan `/`, `\`, atau `..` **ditolak** (percobaan keluar folder tercatat di log);
+- setiap eksekusi punya **batas waktu** (default 20 dtk) dan prosesnya dibunuh bila lewat;
+- keluaran dipotong 4.000 karakter supaya tidak membanjiri chat;
+- **semua** pemanggilan alat dicatat: waktu, chat, alat, argumen, berhasil/gagal, durasi;
+- jalankan bot sebagai user biasa (bukan root) di server.
+
+Kalau nanti ingin membatasi: set `AGEN_MAKS_LANGKAH` kecil, matikan `AGEN_TINJAU`, atau
+cabut alat `jalankan_kode` dari `ALAT` — sisanya tetap jalan.
+
+## 7. Hasil uji
+
+`npm run uji:agen` → **18 lulus · 0 gagal**, termasuk:
+routing semua pesan ke agen (+ `AGEN_SAJA=0`), agen memanggil alat dan memakai hasilnya,
+dua alat berurutan, batas langkah dipatuhi, JSON kotor tetap terurai, alat tak dikenal &
+path traversal ditolak, `node`/`sh` benar-benar dieksekusi, proses menggantung dibunuh,
+berkas tulis→baca→kirim, memori ingat→pakai→lupa, `parseKapan` (menit/jam/besok/jam
+terdekat), pengingat terkirim & ditandai, peninjau memperbaiki jawaban, semua penyedia
+mati → jawaban jujur, dan audit log valid.
+
+**Uji nyata ke model sungguhan** (bukan tiruan), dijalankan di sandbox:
+
+```
+AGEN: waktu_sekarang → "Sekarang tanggal 31 Desember 2026, pukul 12.43 (Asia/Jakarta)"
+AGEN: cari_web       → "Emas Antam ... (Sumber: CNN Indonesia, 31 Des 2026)"
+```
+
+Penyedia yang aktif saat itu: **kilo** & **openrouter** gratis; pollinations membalas
+`HTTP 402` (kuota habis), arena tanpa saldo — agen otomatis pindah penyedia.

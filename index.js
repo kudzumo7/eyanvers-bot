@@ -78,6 +78,28 @@ require('child_process').execFile('convert', ['-version'], (e) => { magick = !e;
 /* memori percakapan agent + panel agent (dipakai statuspage & mode agent) */
 const { buatIngatan, letakBerkas } = require('./lib/ingatan');
 const ingatanAgent = buatIngatan({ berkas: letakBerkas(cfg.paths.db) });
+/* ---- ROMBAKAN TOTAL: AGEN ---- */
+const agenInti = require('./lib/agen/inti');
+const kolektif = require('./lib/kolektif');
+const { buatMemoriPanjang } = require('./lib/agen/memori-panjang');
+const { buatJadwal } = require('./lib/agen/jadwal');
+const ingatanPanjang = buatMemoriPanjang();
+const jadwalAgen = buatJadwal();
+let jadwalBerhenti = null;
+const AGEN_SAJA = String(process.env.AGEN_SAJA ?? '1') !== '0';
+
+/** pembungkus kirim WhatsApp untuk agen */
+function kirimUntuk(m, msg) {
+  return {
+    teks: (t) => sock.sendMessage(m.chat, { text: String(t) }, { quoted: msg }),
+    berkas: async (jalur, opsi = {}) => sock.sendMessage(m.chat, {
+      document: fs.readFileSync(jalur),
+      fileName: path.basename(jalur),
+      mimetype: 'application/octet-stream',
+      caption: String(opsi.keterangan || ''),
+    }, { quoted: msg }),
+  };
+}
 let panelAgentHandler = null;
 try {
   panelAgentHandler = require('./lib/panel-agent').buatPanelAgent({
@@ -229,6 +251,16 @@ async function startBot() {
       lastOpenAt = Date.now();
       pairingCode = '';
       console.log('\x1b[32m[CONNECTED]\x1b[0m 🌸 EYANVERS terhubung ke WhatsApp!');
+      /* penjadwal tugas agen: pengingat berkala yang tersimpan di disk */
+      if (!jadwalBerhenti) {
+        try {
+          jadwalBerhenti = jadwalAgen.pasang({
+            kirim: { teks: (chat, t) => sock.sendMessage(chat, { text: t }) },
+            intervalMs: 20000,
+          });
+          console.log('[AGEN] penjadwal tugas aktif (' + jadwalAgen.daftar().length + ' tugas menunggu)');
+        } catch (e) { console.error('[AGEN] penjadwal gagal:', String(e.message || e).slice(0, 120)); }
+      }
       await tulisJejak({
         terhubung: true,
         peristiwa: 'terhubung',
@@ -1028,6 +1060,42 @@ Kamu AFK selama *${menit} menit* (alasan: ${a.alasan}).`,
       }
     } catch (e) { console.error('[VOICECHAT]', e.message.slice(0, 120)); }
     return; // jangan lanjur ke jalur lain
+  }
+
+  /* ==================================================================
+   * MODE AGEN (ROMBAKAN TOTAL) — dijalankan PALING AWAL.
+   *
+   * Permintaan pemilik bot: "saya ingin bot saya jadi agent bukan bot biasa".
+   * Mulai sekarang SEMUA pesan teks (dengan atau tanpa prefix) masuk ke
+   * lib/agen/inti.js — agen memilih alat sendiri (cari web, baca halaman,
+   * jalankan kode, tulis/kirim berkas, ingat fakta, jadwalkan pengingat).
+   * Alur perintah/menu di bawah TIDAK PERNAH dijalankan pada mode ini.
+   * Kembali ke alur lama: AGEN_SAJA=0.
+   * ================================================================ */
+  if (AGEN_SAJA && agenInti.harusAgen(m, cfg)) {
+    try {
+      if (m.chat) sock.sendPresenceUpdate?.('composing', m.chat).catch?.(() => {});
+    } catch (_) {}
+    try {
+      const hasil = await agenInti.tangani({
+        pesan: String(m.text || ''),
+        chat: m.chat,
+        pengirim: String(m.sender || m.chat || ''),
+        kirim: kirimUntuk(m, msg),
+        aiLib,
+        kolektif,
+        ingatan: ingatanAgent,
+        ingatanPanjang,
+        jadwal: jadwalAgen,
+      });
+      console.log(`[AGEN] chat=${String(m.chat).split('@')[0]} langkah=${hasil.langkah} alat=${hasil.alatDipakai.join(',') || '-'}`);
+    } catch (e) {
+      console.error('[AGEN] gagal:', String((e && e.message) || e).slice(0, 200));
+      try {
+        await m.reply('⚠️ Agen gagal memproses pesan ini: ' + String((e && e.message) || e).slice(0, 160));
+      } catch (_) {}
+    }
+    return;
   }
 
   /* ==================================================================

@@ -51,7 +51,8 @@
     "uji:agent": "node tools/uji-agent.js",
     "uji:panel-agent": "node tools/uji-panel-agent.js",
     "uji:cari-alternatif": "node tools/uji-cari-alternatif.js",
-    "uji:panel-pairing": "node tools/uji-panel-pairing.js"
+    "uji:panel-pairing": "node tools/uji-panel-pairing.js",
+    "uji:agen": "node tools/uji-agen-total.js"
   },
   "engines": {
     "node": ">=20.0.0"
