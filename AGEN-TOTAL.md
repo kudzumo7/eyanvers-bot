@@ -1223,3 +1223,45 @@ Memeriksa kunci AIzaKu…cd (39 huruf) · model gemini-flash-lite-latest
 
 Karena itu kunci harus dibuat pemilik sendiri di https://aistudio.google.com/apikey
 (gratis), lalu ditempel sebagai variabel `GEMINI_API_KEY` di hosting.
+
+## "Halaman avatar minta login — sandinya apa?"
+
+Login dashboard memakai dua variabel hosting: `DASHBOARD_USER` dan `DASHBOARD_PASS`.
+Nilainya **tidak** ada di kode dan tidak bisa dibaca agen (isinya di dashboard
+Railway). Ada tiga jalan masuk yang tidak perlu tahu sandi lama:
+
+| Jalan | Caranya | Masa berlaku |
+|---|---|---|
+| **Tautan sekali-pakai** (disarankan) | kirim `login vtuber` ke bot dari WhatsApp nomor owner | tautan 10 menit, sekali pakai → cookie 12 jam |
+| Ganti sandi dari WhatsApp | kirim `sandi <sandi-baru>` (minimal 6 karakter), user jadi `owner` | permanen sampai diganti lagi |
+| Sandi dari hosting | isi/ganti `DASHBOARD_PASS` di Railway → Variables → Redeploy | permanen |
+
+`login` (tanpa argumen) menuju panel, `login vtuber` menuju halaman Yume & Sora,
+`login avatar` menuju avatar 3D.
+
+### Bug yang ditemukan saat menjawab pertanyaan ini
+
+Tautan sekali-pakai dulu **hanya berlaku untuk satu permintaan**. Halaman HTML
+termuat, token hangus, lalu permintaan berikutnya — gambar karakter, mesin
+PNGTuber, `/api/vtuber/chat` — ditolak 401. Dari sisi pemakai hasilnya persis
+seperti "halamannya masih minta login", padahal tautannya baru saja dipakai.
+
+Perbaikan: token yang sah sekarang juga **menanamkan sesi 12 jam** (cookie) di
+tiga jalur (`/masuk`, `/vtuber?token=…`, `/avatar?token=…`). Selain itu
+`/masuk` menerima `&ke=` dengan **daftar putih** (`/`, `/vtuber`, `/avatar`,
+`/avatar-2d`, `/agent`) supaya parameter itu tidak bisa dipakai mengalihkan orang
+ke situs lain.
+
+Bukti (`node tools/uji-masuk.js`, masuk gate — menyalakan web/server.js sungguhan
+di port sementara):
+
+```
+✅ 1. tanpa login, /vtuber ditolak 401
+✅ 2. /masuk?token=…&ke=/vtuber → 302 + cookie 12 jam
+✅ 3. dengan cookie: halaman VTuber termuat & aset disuntik
+✅ 4. dengan cookie: gambar mulut terbuka benar-benar terkirim (1.299.984 byte PNG)
+✅ 5. token sekali-pakai tidak boleh dipakai dua kali
+✅ 6. /vtuber?token=… juga menanamkan cookie (jalan lama yang dulu gagal)
+✅ 7. parameter ke tidak bisa mengalihkan ke situs luar
+LULUS 7 · GAGAL 0
+```

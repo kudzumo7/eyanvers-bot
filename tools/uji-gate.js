@@ -50,6 +50,7 @@ const GATE = [
   ['cari alternatif',    'uji-cari-alternatif.js', 90],
   ['panel pairing',      'uji-panel-pairing.js', 120],
   ['penanda deploy',      'uji-versi.js', 60],
+  ['tautan masuk',        'uji-masuk.js', 90],
   ['agen total',         'uji-agen-total.js', 180],
   ['konteks pesan',      'uji-konteks.js', 90],
   ['fuzz arena',         'uji-fuzz-arena.js', 180],

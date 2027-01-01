@@ -100,8 +100,14 @@ function bertoken(req) {
   }
   const t = new URL(req.url, 'http://x').searchParams.get('token');
   if (t && t === dashPass()) return true;
-  /* tautan sekali-pakai dari WhatsApp; hangus begitu terpakai */
-  if (t && kunciRuntime.periksaSekali(t)) return true;
+  /* Tautan sekali-pakai dari WhatsApp; hangus begitu terpakai.
+     MASALAH YANG PERNAH TERJADI: token dipakai di /avatar?token=… lalu hangus,
+     tetapi browser tidak diberi cookie. Permintaan berikutnya (gambar avatar,
+     mesin 3D, /api/vtuber/chat) tidak membawa token lagi → 401, dan halamannya
+     tampak "butuh login" padahal tautannya baru saja dipakai. Sekarang token
+     yang sah juga MENANAMKAN sesi 12 jam (req._sesiBaru), jadi seluruh isi
+     halaman bisa dimuat. */
+  if (t && kunciRuntime.periksaSekali(t)) { req._sesiBaru = true; return true; }
   return sesiSah(req);
 }
 function sessionsDirSafe(env) {
@@ -515,7 +521,11 @@ const server = http.createServer(async (req, res) => {
       return res.end(badan);
     }
     beriSesi(res);
-    res.writeHead(302, { Location: '/' });
+    /* tujuan setelah masuk: hanya halaman milik bot ini (daftar putih), supaya
+       parameter `ke` tidak bisa dipakai mengalihkan orang ke situs lain. */
+    const ke = String(u.searchParams.get('ke') || '/');
+    const boleh = ['/', '/vtuber', '/vtuber/', '/avatar', '/avatar-2d', '/agent'];
+    res.writeHead(302, { Location: boleh.includes(ke) ? ke : '/' });
     return res.end();
   }
 
@@ -531,6 +541,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="EYANVERS"' });
       return res.end('Akses ditolak — isi username/password dashboard.');
     }
+    if (req._sesiBaru) beriSesi(res);
     try {
       const avatar = require('../lib/avatar-vtuber');
       const vrm = require('../lib/avatar-vrm');
@@ -616,6 +627,8 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="EYANVERS"' });
     return res.end('Akses ditolak — isi username/password dashboard.');
   }
+  /* token sekali-pakai yang sah langsung jadi sesi 12 jam (lihat bertoken) */
+  if (req._sesiBaru) beriSesi(res);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,HEAD,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
