@@ -1176,3 +1176,50 @@ Halaman `/vtuber` otomatis membaca daftar aset dari server, jadi labelnya
 berubah menjadi "mulut: dua bingkai" tanpa ubah kode. Kalau owner mengirim
 potret buka-mulut sungguhan, pakai `--tutup`/`--buka` dan hapus berkas `-open.png`
 buatan ini.
+
+## Alamat produksi & cara memeriksa (jangan tertukar)
+
+Ada **dua** alamat Railway yang mirip. Yang benar-benar menjalankan bot:
+
+| Alamat | Isi | Tanda |
+|---|---|---|
+| `eyanvers-bot-production-127028e9.up.railway.app` | **PRODUKSI** — `npm run hosting` (web/server.js) + bot | `/health` memuat `versi` (commit) + `detail` lengkap |
+| `eyanvers-bot-production.up.railway.app` | layanan lama, hanya panel pairing | `/health` cuma `{"ok":true}`, `/api/status` tanpa versi |
+
+Karena itu pemeriksaan deploy WAJIB memakai alamat pertama:
+
+```bash
+curl -s https://eyanvers-bot-production-127028e9.up.railway.app/health \
+  | python3 -c "import json,sys; d=json.load(sys.stdin)['detail']; print(d['versi'], d['connected'], d['vtuberAset'], d['bacaLokal'])"
+```
+
+Hasil nyata setelah deploy commit `22f3018`:
+
+```
+22f30187549c8a1a1fdb306729443ea1c93075d2 True
+{'yume': {'ada': True, 'open': True}, 'sora': {'ada': True, 'open': True}}
+{'siap': True, 'qr': True}
+```
+
+Arti tiap bagian: `connected: True` = WhatsApp tersambung; `vtuberAset.*.open`
+= bingkai mulut ikut ter-deploy; `bacaLokal.siap` = pembaca gambar tanpa kunci
+siap. `/versi` di panel (statuspage) memberi penanda yang sama tanpa token, kalau
+ada layanan yang memakai panel itu.
+
+## Menguji kunci Gemini sebelum ditempel ke hosting
+
+`node tools/cek-kunci-gemini.js --kunci AIza...` memanggil Google sekali
+(16 token), lalu menjawab salah satu dari: **kunci berfungsi**, **kunci ditolak**,
+**kuota penuh**, atau **tidak bisa menghubungi Google** (masalah jaringan, bukan
+kunci). Kunci tidak ditulis ke berkas dan tidak dicetak utuh.
+
+Bukti bahwa kunci karangan TIDAK menyelesaikan apa pun:
+
+```
+$ node tools/cek-kunci-gemini.js --kunci AIzaKunciKaranganUntukUji...
+Memeriksa kunci AIzaKu…cd (39 huruf) · model gemini-flash-lite-latest
+❌ KUNCI DITOLAK (400) · API key not valid. Please pass a valid API key.
+```
+
+Karena itu kunci harus dibuat pemilik sendiri di https://aistudio.google.com/apikey
+(gratis), lalu ditempel sebagai variabel `GEMINI_API_KEY` di hosting.
