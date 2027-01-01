@@ -24,9 +24,9 @@ async function uji(nama, fn) {
   catch (e) { gagal += 1; console.log('❌ ' + nama + ' — ' + String((e && e.message) || e).slice(0, 200)); }
 }
 
-function ambil(port, jalur) {
+function ambil(port, jalur, header) {
   return new Promise((selesai, gagal) => {
-    const req = http.get({ host: '127.0.0.1', port, path: jalur }, (res) => {
+    const req = http.get({ host: '127.0.0.1', port, path: jalur, headers: header || {} }, (res) => {
       let isi = '';
       res.on('data', (c) => (isi += c));
       res.on('end', () => selesai({ kode: res.statusCode, isi }));
@@ -43,10 +43,24 @@ function ambil(port, jalur) {
 
   const PORT = 8137;
   const NOMOR = '628111222333';
+  /* Keadaan PRODUKSI ditirukan apa adanya: ada handler panel agent yang menelan
+     hampir semua jalur (mengembalikan HTML), dan panel dikunci token. Percobaan
+     pertama memasang /versi SETELAH handler panel — hasilnya di hosting /versi
+     menjawab HTML halaman panel, bukan JSON. Karena itu di sini panel dibuat
+     serakah (selalu true) dan token dipasang. */
   const page = require('../lib/statuspage').start({
     port: PORT,
     state: () => ({ connected: false, code: 'ABCD-1234', number: NOMOR, busy: false, error: '', magick: true }),
     requestCode: async () => {},
+    token: 'token-uji-123',
+    /* panel menelan semua jalur KECUALI /health — sama seperti panel-agent di
+       produksi (kalau /health pun ditelan, healthcheck Railway ikut rusak) */
+    panel: async (req, res, u) => {
+      if (u.pathname === '/health') return false;
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end('<html>panel</html>');
+      return true;
+    },
   });
   await new Promise((r) => setTimeout(r, 400));
 
@@ -70,10 +84,17 @@ function ambil(port, jalur) {
     assert.ok(!/token/i.test(v.isi), 'kata token tidak perlu ada di /versi');
   });
 
-  await uji('4. /health panel tetap ringkas', async () => {
-    const h = await ambil(PORT, '/health');
-    assert.strictEqual(h.kode, 200);
-    assert.deepStrictEqual(JSON.parse(h.isi), { ok: true });
+  await uji('4. /versi tetap JSON walau panel serakah & panel dikunci token', async () => {
+    /* inti uji ini: urutan rute. /versi harus dilayani sebelum handler panel. */
+    assert.ok(v.isi.trim().startsWith('{'), '/versi menjawab bukan JSON: ' + v.isi.slice(0, 60));
+  });
+
+  await uji('5. rute panel lain tetap terkunci token', async () => {
+    const tanpa = await ambil(PORT, '/health');
+    assert.strictEqual(tanpa.kode, 401, 'tanpa token harus 401, dapat ' + tanpa.kode);
+    const pakai = await ambil(PORT, '/health', { 'x-status-token': 'token-uji-123' });
+    assert.strictEqual(pakai.kode, 200);
+    assert.deepStrictEqual(JSON.parse(pakai.isi), { ok: true });
   });
 
   try { page && page.server && page.server.close && page.server.close(); } catch (_) {}
