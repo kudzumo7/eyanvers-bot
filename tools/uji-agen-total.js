@@ -928,7 +928,12 @@ console.log('='.repeat(74));
       tinjau: false,
     });
     assert.strictEqual(terkirim.length, 1, 'pesan jujur tidak terkirim');
-    assert.match(hasil.jawaban, /GEMINI_API_KEY/, 'petunjuk kunci tidak ada: ' + hasil.jawaban);
+    /* petunjuk yang diminta berubah: mengisi kunci lewat WhatsApp (`kunci gemini …`)
+       berlaku tanpa deploy ulang, jadi itu yang disebut lebih dulu; variabel
+       hosting tetap disebut sebagai jalan kedua. */
+    assert.match(hasil.jawaban, /`kunci gemini <KEY>`/, 'perintah harus utuh di dalam backtick: ' + hasil.jawaban);
+    /* sensor nama penyedia tidak boleh mengubah perintah yang disalin pengguna */
+    assert.ok(!/kunci mesin AI/.test(hasil.jawaban), 'perintah ikut tersensor: ' + hasil.jawaban);
   });
 
   await cek('47. tanpa penyedia AI → pesan "belum siap" tetap terkirim', async () => {

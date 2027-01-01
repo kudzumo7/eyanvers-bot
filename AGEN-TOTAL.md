@@ -1265,3 +1265,54 @@ di port sementara):
 ✅ 7. parameter ke tidak bisa mengalihkan ke situs luar
 LULUS 7 · GAGAL 0
 ```
+
+## "Kuncinya sudah saya tanam, kenapa masih ditolak?"
+
+Cek pertama yang bisa dilakukan tanpa bertanya: `/health.detail.kunci` menjawab
+dari mana kunci dibaca.
+
+```
+kunci: {"gemini":"berkas", ...}
+```
+
+`"berkas"` = kunci dikirim lewat WhatsApp (`kunci gemini <KEY>`) dan tersimpan di
+`/data/kunci-agen.json`; `"env"` = dari variabel hosting. Artinya kunci memang
+SUDAH terpasang, dan penolakan itu datang dari Google, bukan dari bot.
+
+### Dua bug yang membuat jawabannya menyesatkan
+
+1. **Penguji kunci tidak menguji yang dipakai.** `ujiGemini()` lama hanya
+   memanggil `GET /v1beta/models` (daftar model). Daftar bisa terjawab 200
+   sementara `generateContent` untuk model yang benar-benar dipakai bot ditolak —
+   jadi bot bisa berkata "✅ 50 model terbaca" padahal fotonya tetap gagal.
+   Sekarang: daftar model dibaca **sekaligus dicocokkan** dengan `AI_VISI_GEMINI`,
+   lalu satu permintaan `generateContent` kecil benar-benar dikirim. Hasilnya
+   menyebut model yang menjawab, atau model apa saja yang tersedia.
+2. **Perintah ikut tersensor.** Pesan bantuan berisi `kunci gemini <KEY>`, tetapi
+   sensor nama penyedia mengubahnya menjadi `kunci mesin AI <KEY>` — perintah yang
+   tidak dikenal kalau disalin. Sekarang cuplikan perintah di dalam backtick
+   dilindungi; kalimat lain tetap disensor.
+
+### Sebab yang dibedakan sekarang (`lib/agen/inti.js`)
+
+| Keadaan | Yang dikatakan bot | Tindakan pemilik |
+|---|---|---|
+| `400 API key not valid` | kunci ditolak | ganti kunci |
+| `403 SERVICE_DISABLED` | kunci sah, API belum diaktifkan | aktifkan Generative Language API |
+| `404 model not found` | kunci sah, model tidak ada | set `AI_VISI_GEMINI` ke model yang tersedia |
+| `429 quota` | kuota harian habis | tunggu reset |
+| tanpa kunci | belum ada kunci pembaca gambar | `kunci gemini <KEY>` |
+
+Bukti: `tools/uji-uji-kunci.js` (7 uji, `fetch` palsu: sehat, model hilang,
+kunci ditolak, API mati, kuota, kunci berkutip, kunci tidak ditaruh di URL) dan
+`uji-agen-total` 72/0 termasuk pemeriksaan bahwa perintah tidak ikut tersensor.
+
+### Cara memeriksa dari HP
+
+Kirim **`uji kunci`** ke bot. Balasannya sekarang berbentuk misalnya:
+
+```
+*HASIL UJI KUNCI*
+❌ gemini — kunci ditolak saat generateContent (HTTP 400): API key not valid…
+✅ … (penyedia lain yang terpasang)
+```

@@ -188,6 +188,22 @@ function tulisStatusBot(paksa = false) {
           return out;
         } catch (_) { return {}; }
       })(),
+      /* KUNCI TERSAMAR: cukup untuk memastikan kunci yang terpasang memang kunci
+         yang dimaksud (6 huruf awal + panjang), tanpa membocorkan isinya.
+         Berguna karena kesalahan paling sering bukan "kunci salah", melainkan
+         kunci tersimpan dengan tanda kutip, terpotong, atau tertanam di layanan
+         hosting yang salah. */
+      kunciSamar: (() => {
+        try {
+          const st = kunciRuntime.status().kunci;
+          const out = {};
+          for (const [nama, v] of Object.entries(st)) {
+            if (!v.terisi) continue;
+            out[nama] = { samar: v.samar, dari: v.dari || 'env' };
+          }
+          return out;
+        } catch (_) { return {}; }
+      })(),
       airich: (() => {
         try {
           const info = require('./lib/airich').infoWa();
