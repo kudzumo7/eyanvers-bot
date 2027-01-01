@@ -1316,3 +1316,28 @@ Kirim **`uji kunci`** ke bot. Balasannya sekarang berbentuk misalnya:
 ❌ gemini — kunci ditolak saat generateContent (HTTP 400): API key not valid…
 ✅ … (penyedia lain yang terpasang)
 ```
+
+### Akar yang sebenarnya (terukur 2027-01-01)
+
+`/health.detail.kunciSamar` menjawab pertanyaan tanpa perlu bertanya lagi:
+
+```json
+"kunciSamar": { "gemini": { "samar": "<KEY-d…47 karakter", "dari": "berkas" } }
+```
+
+Nilainya **diawali `<KEY-d`** — artinya yang tersimpan bukan kunci Google, melainkan
+teks contoh `<KEY-dari-aistudio>` yang ikut tersalin saat mengirim perintah.
+Panjangnya 47 huruf, sedangkan kunci Gemini ±39 huruf dan selalu diawali `AIza`.
+Karena itu Google menjawab "API key not valid": kuncinya memang tidak pernah ada.
+
+Perbaikan: `simpanKunci()` sekarang memeriksa **bentuk** kunci sebelum menyimpan
+dan menolak dengan menyebut yang diterima:
+
+| Dikirim | Jawaban bot |
+|---|---|
+| `<KEY-dari-aistudio>` | "itu masih teks contoh (pola seperti <KEY…>), bukan kunci asli" |
+| `AIza123` | "kunci Gemini selalu diawali AIza dan panjang ±39 huruf. Yang diterima: AI… (7 huruf)" |
+| `AIzaSyB1cD2eF3…` | diterima |
+
+Jadi kesalahan yang sama tidak bisa terulang tanpa peringatan, dan `uji kunci`
+sekarang menguji `generateContent` sungguhan pada model yang dipakai bot.

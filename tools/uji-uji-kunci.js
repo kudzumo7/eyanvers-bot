@@ -113,7 +113,27 @@ const jawab = (status, isi) => ({
     assert.strictEqual(balasan.length, 0, 'tidak boleh ada permintaan keluar');
   });
 
-  await uji('7. kunci tidak ditaruh di URL (pakai header)', async () => {
+  await uji('7. kunci contoh/tempat-penanda DITOLAK saat disimpan', async () => {
+    const os = require('os'), fs = require('fs'), path = require('path');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'uji-kunci-'));
+    const asli = process.env.DATA_DIR;
+    process.env.DATA_DIR = tmp;
+    try {
+      const a = kunci.simpanKunci('gemini', '<KEY-dari-aistudio>');
+      assert.strictEqual(a.ok, false, 'teks contoh tidak boleh diterima');
+      assert.ok(/teks contoh|AIza/.test(a.alasan), a.alasan);
+      const b = kunci.simpanKunci('gemini', 'AIza123');
+      assert.strictEqual(b.ok, false, 'kunci terpotong harus ditolak');
+      assert.ok(/AIza/.test(b.alasan), b.alasan);
+      const c = kunci.simpanKunci('gemini', 'AIzaSyB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wX');
+      assert.strictEqual(c.ok, true, 'bentuk kunci yang benar harus diterima: ' + JSON.stringify(c));
+    } finally {
+      if (asli === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = asli;
+      try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {}
+    }
+  });
+
+  await uji('8. kunci tidak ditaruh di URL (pakai header)', async () => {
     /* balasan[] hanya mencatat URL; kunci tidak boleh muncul di sana */
     assert.ok(!balasan.join(' ').includes(KUNCI_UJI), 'kunci bocor ke URL');
   });
